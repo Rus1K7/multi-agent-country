@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "event_id": "e2",
+  "process_id": "p17",
+  "plan_id": 17,
+  "revision": 7,
+  "knowledge_version": 1,
+  "rules_version": 2,
+  "policy_version": 3,
+  "fact_version": 2,
+  "created_at": "2027-01-03T10:00:02Z",
+  "valid_until": "2027-12-31T23:59:59Z",
+  "correlation_id": "c7",
+  "causation_id": "e1",
+  "reply_to": "e1",
+  "sender": "SCIENCE",
+  "recipient": "HEALTH",
+  "type": "guarantee.response",
+  "purpose": "check_guarantee",
+  "payload": {
+    "project_code": "B",
+    "unit": "patient",
+    "territory": "NG",
+    "guaranteed": 9000,
+    "confirmation": "confirmed",
+    "evidence_code": "RES-7",
+    "private_record": "TEST-NOT-FOR-DELIVERY"
+  }
+}

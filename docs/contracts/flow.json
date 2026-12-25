@@ -1,0 +1,244 @@
+{
+  "start_body": {
+    "revision": 7,
+    "profile": "expanded_v2",
+    "scenario_codes": [
+      "S0",
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "knowledge_version": 1
+  },
+  "start_response": {
+    "process_id": "p17",
+    "status": "collecting",
+    "location": "/api/v2/processes/p17"
+  },
+  "events": [
+    {
+      "schema_version": "1.0",
+      "event_id": "e1",
+      "process_id": "p17",
+      "plan_id": 17,
+      "revision": 7,
+      "knowledge_version": 1,
+      "rules_version": 2,
+      "policy_version": 3,
+      "fact_version": 1,
+      "created_at": "2027-01-03T10:00:01Z",
+      "valid_until": "2027-12-31T23:59:59Z",
+      "correlation_id": "c7",
+      "causation_id": "process_started",
+      "reply_to": null,
+      "sender": "HEALTH",
+      "recipient": "SCIENCE",
+      "type": "guarantee.request",
+      "purpose": "check_guarantee",
+      "payload": {
+        "project_code": "B",
+        "unit": "patient",
+        "territory": "NG",
+        "minimum": 9000,
+        "deadline": "2027-12-31"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "e2",
+      "process_id": "p17",
+      "plan_id": 17,
+      "revision": 7,
+      "knowledge_version": 1,
+      "rules_version": 2,
+      "policy_version": 3,
+      "fact_version": 2,
+      "created_at": "2027-01-03T10:00:02Z",
+      "valid_until": "2027-12-31T23:59:59Z",
+      "correlation_id": "c7",
+      "causation_id": "e1",
+      "reply_to": "e1",
+      "sender": "SCIENCE",
+      "recipient": "HEALTH",
+      "type": "guarantee.response",
+      "purpose": "check_guarantee",
+      "payload": {
+        "project_code": "B",
+        "unit": "patient",
+        "territory": "NG",
+        "guaranteed": 9000,
+        "confirmation": "confirmed",
+        "evidence_code": "RES-7"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "e3",
+      "process_id": "p17",
+      "plan_id": 17,
+      "revision": 7,
+      "knowledge_version": 1,
+      "rules_version": 2,
+      "policy_version": 3,
+      "fact_version": 2,
+      "created_at": "2027-01-03T10:00:03Z",
+      "valid_until": "2027-12-31T23:59:59Z",
+      "correlation_id": "c7",
+      "causation_id": "e2",
+      "reply_to": null,
+      "sender": "HEALTH",
+      "recipient": "FINANCE",
+      "type": "admission.decision",
+      "purpose": "check_guarantee",
+      "payload": {
+        "project_code": "B",
+        "unit": "patient",
+        "territory": "NG",
+        "minimum": 9000,
+        "guaranteed": 9000,
+        "forecast": 9600,
+        "decision": "allowed",
+        "rule_code": "H03"
+      }
+    }
+  ],
+  "example_user_response": {
+    "revision": 7,
+    "reply_to": "e1",
+    "fact": {
+      "evidence_code": "RES-7",
+      "guaranteed": 9000,
+      "unit": "patient",
+      "territory": "NG",
+      "valid_until": "2027-12-31T23:59:59Z"
+    }
+  },
+  "runs": [
+    {
+      "run_id": 101,
+      "status": "waiting",
+      "result": "insufficient_data",
+      "preliminary": true,
+      "chosen": [
+        "A"
+      ],
+      "effect": "10.00",
+      "snapshot_id": "sn51",
+      "approval_allowed": false
+    },
+    {
+      "run_id": 102,
+      "status": "review",
+      "result": "ok",
+      "preliminary": false,
+      "chosen": [
+        "B",
+        "D"
+      ],
+      "effect": "17.50",
+      "snapshot_id": "sn52",
+      "reserve": "102.90",
+      "hours": 145,
+      "june": "51.45",
+      "worst_scenario": "S3",
+      "approval_allowed": false,
+      "next_action": "review_ok"
+    }
+  ],
+  "alternative_after_request": {
+    "missing": [
+      {
+        "schema_version": "1.0",
+        "event_id": "e4",
+        "process_id": "p17",
+        "plan_id": 17,
+        "revision": 7,
+        "knowledge_version": 1,
+        "rules_version": 2,
+        "policy_version": 3,
+        "fact_version": 1,
+        "created_at": "2027-01-03T10:00:04Z",
+        "valid_until": "2027-12-31T23:59:59Z",
+        "correlation_id": "c7",
+        "causation_id": "e1",
+        "reply_to": "e1",
+        "sender": "SCIENCE",
+        "recipient": "HEALTH",
+        "type": "guarantee.unknown",
+        "purpose": "check_guarantee",
+        "payload": {
+          "project_code": "B",
+          "unit": "patient",
+          "territory": "NG",
+          "reason_code": "awaiting_evidence"
+        }
+      }
+    ],
+    "insufficient": [
+      {
+        "schema_version": "1.0",
+        "event_id": "e5",
+        "process_id": "p17",
+        "plan_id": 17,
+        "revision": 7,
+        "knowledge_version": 1,
+        "rules_version": 2,
+        "policy_version": 3,
+        "fact_version": 2,
+        "created_at": "2027-01-03T10:00:05Z",
+        "valid_until": "2027-12-31T23:59:59Z",
+        "correlation_id": "c7",
+        "causation_id": "e1",
+        "reply_to": "e1",
+        "sender": "SCIENCE",
+        "recipient": "HEALTH",
+        "type": "guarantee.response",
+        "purpose": "check_guarantee",
+        "payload": {
+          "project_code": "B",
+          "unit": "patient",
+          "territory": "NG",
+          "guaranteed": 8999,
+          "confirmation": "confirmed",
+          "evidence_code": "RES-8"
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "event_id": "e6",
+        "process_id": "p17",
+        "plan_id": 17,
+        "revision": 7,
+        "knowledge_version": 1,
+        "rules_version": 2,
+        "policy_version": 3,
+        "fact_version": 2,
+        "created_at": "2027-01-03T10:00:06Z",
+        "valid_until": "2027-12-31T23:59:59Z",
+        "correlation_id": "c7",
+        "causation_id": "e5",
+        "reply_to": null,
+        "sender": "HEALTH",
+        "recipient": "FINANCE",
+        "type": "admission.decision",
+        "purpose": "check_guarantee",
+        "payload": {
+          "project_code": "B",
+          "unit": "patient",
+          "territory": "NG",
+          "minimum": 9000,
+          "guaranteed": 8999,
+          "forecast": 9600,
+          "decision": "denied",
+          "rule_code": "H04"
+        }
+      }
+    ]
+  },
+  "error": {
+    "code": "revision_conflict",
+    "field": "revision",
+    "message": "План изменён. Откройте актуальную версию.",
+    "request_id": "req27"
+  }
+}

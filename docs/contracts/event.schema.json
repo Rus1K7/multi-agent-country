@@ -1,0 +1,524 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Диалог о резерве, версия 1",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "process_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plan_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "knowledge_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policy_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fact_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "causation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reply_to": {
+          "type": "null"
+        },
+        "sender": {
+          "const": "HEALTH"
+        },
+        "recipient": {
+          "const": "SCIENCE"
+        },
+        "type": {
+          "const": "guarantee.request"
+        },
+        "purpose": {
+          "const": "check_guarantee"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "project_code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unit": {
+              "const": "patient"
+            },
+            "territory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minimum": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "deadline": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "project_code",
+            "unit",
+            "territory",
+            "minimum",
+            "deadline"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "process_id",
+        "plan_id",
+        "revision",
+        "knowledge_version",
+        "rules_version",
+        "policy_version",
+        "fact_version",
+        "created_at",
+        "valid_until",
+        "correlation_id",
+        "causation_id",
+        "reply_to",
+        "sender",
+        "recipient",
+        "type",
+        "purpose",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "process_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plan_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "knowledge_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policy_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fact_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "causation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reply_to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sender": {
+          "const": "SCIENCE"
+        },
+        "recipient": {
+          "const": "HEALTH"
+        },
+        "type": {
+          "const": "guarantee.response"
+        },
+        "purpose": {
+          "const": "check_guarantee"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "project_code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unit": {
+              "const": "patient"
+            },
+            "territory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "guaranteed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "confirmation": {
+              "const": "confirmed"
+            },
+            "evidence_code": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "project_code",
+            "unit",
+            "territory",
+            "guaranteed",
+            "confirmation",
+            "evidence_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "process_id",
+        "plan_id",
+        "revision",
+        "knowledge_version",
+        "rules_version",
+        "policy_version",
+        "fact_version",
+        "created_at",
+        "valid_until",
+        "correlation_id",
+        "causation_id",
+        "reply_to",
+        "sender",
+        "recipient",
+        "type",
+        "purpose",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "process_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plan_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "knowledge_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policy_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fact_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "causation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reply_to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sender": {
+          "const": "SCIENCE"
+        },
+        "recipient": {
+          "const": "HEALTH"
+        },
+        "type": {
+          "const": "guarantee.unknown"
+        },
+        "purpose": {
+          "const": "check_guarantee"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "project_code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unit": {
+              "const": "patient"
+            },
+            "territory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason_code": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "project_code",
+            "unit",
+            "territory",
+            "reason_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "process_id",
+        "plan_id",
+        "revision",
+        "knowledge_version",
+        "rules_version",
+        "policy_version",
+        "fact_version",
+        "created_at",
+        "valid_until",
+        "correlation_id",
+        "causation_id",
+        "reply_to",
+        "sender",
+        "recipient",
+        "type",
+        "purpose",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "process_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plan_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "knowledge_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policy_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fact_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "causation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reply_to": {
+          "type": "null"
+        },
+        "sender": {
+          "const": "HEALTH"
+        },
+        "recipient": {
+          "const": "FINANCE"
+        },
+        "type": {
+          "const": "admission.decision"
+        },
+        "purpose": {
+          "const": "check_guarantee"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "project_code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unit": {
+              "const": "patient"
+            },
+            "territory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minimum": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "guaranteed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "forecast": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decision": {
+              "enum": [
+                "allowed",
+                "denied"
+              ]
+            },
+            "rule_code": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "project_code",
+            "unit",
+            "territory",
+            "minimum",
+            "guaranteed",
+            "forecast",
+            "decision",
+            "rule_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "process_id",
+        "plan_id",
+        "revision",
+        "knowledge_version",
+        "rules_version",
+        "policy_version",
+        "fact_version",
+        "created_at",
+        "valid_until",
+        "correlation_id",
+        "causation_id",
+        "reply_to",
+        "sender",
+        "recipient",
+        "type",
+        "purpose",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
