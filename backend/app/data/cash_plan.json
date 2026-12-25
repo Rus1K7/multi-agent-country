@@ -1,0 +1,135 @@
+{
+ "year": "2027",
+ "name": "Кассовый пример 2027 — обязательства 190 млн",
+ "kind": "cash",
+ "selectedScenarios": [
+  "S1"
+ ],
+ "scenarios": [
+  {
+   "code": "S1",
+   "label": "Кассовый пример",
+   "description": "Отдельный фрагмент обязательств на 190 млн. Показаны только выплаты и кассовый календарь.",
+   "ratePct": "0",
+   "previousRatePct": "0",
+   "marginPp": "0",
+   "reviewDate": "2027-01-01",
+   "incomes": [],
+   "fundTransfer": "0",
+   "carryover": "0",
+   "newLoans": "0",
+   "fundContribution": "0",
+   "withholding": "0",
+   "reserve": "0",
+   "extraAid": "0",
+   "debt": "0"
+  }
+ ],
+ "service": {
+  "name": "Кассовый пример",
+  "unit": "",
+  "territory": "Северная провинция",
+  "date": "2027-12-31",
+  "base": "0",
+  "minimum": "0",
+  "target": "0",
+  "weight": "0"
+ },
+ "resource": {
+  "name": "Ресурсы не заданы",
+  "unit": "ч",
+  "territory": "Северная провинция",
+  "period": "2027",
+  "total": "0",
+  "committed": "0",
+  "emergencyReserved": "0"
+ },
+ "projects": [],
+ "obligations": [
+  {
+   "id": "cash-contract-1",
+   "recipient": "Подрядчик по договору № 1",
+   "agency": "Минздрав",
+   "territory": "Северная провинция",
+   "basis": "Договор № 1 от 12.01.2027",
+   "volume": "1",
+   "tariff": "0",
+   "fixed": "120",
+   "category": "current",
+   "paymentKind": "fixed",
+   "schedule": [
+    {
+     "date": "2027-03-31",
+     "amount": "30"
+    },
+    {
+     "date": "2027-06-30",
+     "amount": "30"
+    },
+    {
+     "date": "2027-12-31",
+     "amount": "60"
+    }
+   ],
+   "allowedDates": [],
+   "requested": {},
+   "note": "Фиксированный график: 30 — март, 30 — июнь, 60 — декабрь."
+  },
+  {
+   "id": "cash-contract-2",
+   "recipient": "Подрядчик по договору № 2",
+   "agency": "Минздрав",
+   "territory": "Северная провинция",
+   "basis": "Договор № 2 от 20.02.2027",
+   "volume": "1",
+   "tariff": "0",
+   "fixed": "60",
+   "category": "current",
+   "paymentKind": "flexible",
+   "schedule": [],
+   "allowedDates": [
+    "2027-06-30",
+    "2027-12-31"
+   ],
+   "requested": {
+    "2027-06-30": "40",
+    "2027-12-31": "20"
+   },
+   "note": "Гибкая выплата: разрешено перераспределять между июнем и декабрём."
+  },
+  {
+   "id": "cash-interest",
+   "recipient": "Держатели облигаций",
+   "agency": "Минфин",
+   "territory": "Все территории",
+   "basis": "Купонный доход по государственному займу",
+   "volume": "1",
+   "tariff": "0",
+   "fixed": "10",
+   "category": "current",
+   "paymentKind": "interest",
+   "schedule": [
+    {
+     "date": "2027-12-31",
+     "amount": "10"
+    }
+   ],
+   "allowedDates": [],
+   "requested": {},
+   "note": "Проценты за период: 10 млн в декабре."
+  }
+ ],
+ "cash": {
+  "dates": [
+   "2027-03-31",
+   "2027-06-30",
+   "2027-12-31"
+  ],
+  "cumulativeAvailable": [
+   "30",
+   "90",
+   "190"
+  ]
+ },
+ "revision": 1
+}
