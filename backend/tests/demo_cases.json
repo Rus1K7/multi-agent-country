@@ -1,0 +1,1430 @@
+{
+  "origin": "Самостоятельная реконструкция по PDF",
+  "cases": [
+    {
+      "id": "rate_8",
+      "stage": "alpha",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": []
+      },
+      "scenario_codes": [
+        "S1"
+      ],
+      "expected": {
+        "status": "ok",
+        "alpha": {
+          "S1": {
+            "interest": "10",
+            "obligations": "9800",
+            "income": "9850",
+            "profit_tax": "190",
+            "payment_cap": "10000",
+            "limit": "150"
+          }
+        },
+        "common_limit": "150"
+      }
+    },
+    {
+      "id": "rate_10",
+      "stage": "alpha",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": []
+      },
+      "scenario_codes": [
+        "S1"
+      ],
+      "expected": {
+        "status": "ok",
+        "alpha": {
+          "S1": {
+            "interest": "12",
+            "obligations": "9802",
+            "income": "9850",
+            "profit_tax": "190",
+            "payment_cap": "10000",
+            "limit": "148"
+          }
+        },
+        "common_limit": "148"
+      }
+    },
+    {
+      "id": "july",
+      "stage": "alpha",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-07-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": []
+      },
+      "scenario_codes": [
+        "S1"
+      ],
+      "expected": {
+        "status": "ok",
+        "alpha": {
+          "S1": {
+            "interest": "11",
+            "obligations": "9801",
+            "income": "9850",
+            "profit_tax": "190",
+            "payment_cap": "10000",
+            "limit": "149"
+          }
+        },
+        "common_limit": "149"
+      }
+    },
+    {
+      "id": "limits",
+      "stage": "alpha",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": []
+      },
+      "scenario_codes": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "expected": {
+        "status": "ok",
+        "limits": {
+          "S1": "150",
+          "S2": "148",
+          "S3": "129",
+          "S4": "109"
+        },
+        "common_limit": "109",
+        "alpha": {
+          "S3": {
+            "income": "9831"
+          },
+          "S4": {
+            "payment_cap": "9961"
+          }
+        }
+      }
+    },
+    {
+      "id": "budget_gap",
+      "stage": "alpha",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "210",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": []
+      },
+      "scenario_codes": [
+        "S1"
+      ],
+      "expected": {
+        "status": "budget_gap",
+        "gap": "10",
+        "selected": []
+      }
+    },
+    {
+      "id": "resource_gap",
+      "stage": "alpha",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 9,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": []
+      },
+      "scenario_codes": [
+        "S1"
+      ],
+      "expected": {
+        "status": "resource_gap",
+        "gap": 1,
+        "selected": []
+      }
+    },
+    {
+      "id": "cash_ok",
+      "stage": "cash",
+      "snapshot": {
+        "example": "cash",
+        "dates": [
+          "2027-03-31",
+          "2027-06-30",
+          "2027-12-31"
+        ],
+        "cumulative_cash": [
+          "30",
+          "90",
+          "190"
+        ],
+        "fixed": [
+          "30",
+          "30",
+          "60"
+        ],
+        "interest": [
+          "0",
+          "0",
+          "10"
+        ],
+        "flexible_requested": [
+          "0",
+          "40",
+          "20"
+        ],
+        "first_flexible_index": 1
+      },
+      "scenario_codes": [
+        "S1"
+      ],
+      "expected": {
+        "status": "ok",
+        "flexible_approved": [
+          "0",
+          "30",
+          "30"
+        ],
+        "cumulative_payments": [
+          "30",
+          "90",
+          "190"
+        ],
+        "deviation": "20"
+      }
+    },
+    {
+      "id": "cash_gap",
+      "stage": "cash",
+      "snapshot": {
+        "example": "cash",
+        "dates": [
+          "2027-03-31",
+          "2027-06-30",
+          "2027-12-31"
+        ],
+        "cumulative_cash": [
+          "30",
+          "55",
+          "190"
+        ],
+        "fixed": [
+          "30",
+          "30",
+          "60"
+        ],
+        "interest": [
+          "0",
+          "0",
+          "10"
+        ],
+        "flexible_requested": [
+          "0",
+          "40",
+          "20"
+        ],
+        "first_flexible_index": 1
+      },
+      "scenario_codes": [
+        "S1"
+      ],
+      "expected": {
+        "status": "cash_gap",
+        "date": "2027-06-30",
+        "required": "60",
+        "available": "55",
+        "gap": "5",
+        "rule": "alpha_cash"
+      }
+    },
+    {
+      "id": "budget",
+      "stage": "beta",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": [
+          {
+            "code": "A",
+            "cost": "70",
+            "hours": 6,
+            "patients": 12,
+            "gross_benefit": {
+              "S1": "84",
+              "S2": "82",
+              "S3": "80",
+              "S4": "78"
+            }
+          },
+          {
+            "code": "B",
+            "cost": "60",
+            "hours": 4,
+            "patients": 10,
+            "gross_benefit": {
+              "S1": "80",
+              "S2": "76",
+              "S3": "72",
+              "S4": "65"
+            }
+          }
+        ],
+        "base_patients": 90,
+        "min_patients": 100,
+        "target_patients": 102,
+        "discount_rate": "0"
+      },
+      "scenario_codes": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "expected": {
+        "status": "ok",
+        "selected": [
+          "A"
+        ],
+        "worst_effect": "8",
+        "worst_scenario": "S4",
+        "balances": {
+          "S1": "80",
+          "S4": "39"
+        },
+        "variants": [
+          {
+            "violations": [
+              {
+                "code": "service_min"
+              }
+            ]
+          },
+          {
+            "feasible": true,
+            "patients": 102
+          },
+          {
+            "feasible": true,
+            "worst_effect": "5"
+          },
+          {
+            "violations": [
+              {
+                "code": "project_limit"
+              },
+              {
+                "code": "capacity"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "switch_b",
+      "stage": "beta",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": [
+          {
+            "code": "A",
+            "cost": "70",
+            "hours": 6,
+            "patients": 12,
+            "gross_benefit": {
+              "S1": "84",
+              "S2": "82",
+              "S3": "80",
+              "S4": "78"
+            }
+          },
+          {
+            "code": "B",
+            "cost": "60",
+            "hours": 4,
+            "patients": 10,
+            "gross_benefit": {
+              "S1": "80",
+              "S2": "76",
+              "S3": "72",
+              "S4": "70"
+            }
+          }
+        ],
+        "base_patients": 90,
+        "min_patients": 100,
+        "target_patients": 102,
+        "discount_rate": "0"
+      },
+      "scenario_codes": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "expected": {
+        "status": "ok",
+        "selected": [
+          "B"
+        ],
+        "worst_effect": "10"
+      }
+    },
+    {
+      "id": "minimum_103",
+      "stage": "beta",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": [
+          {
+            "code": "A",
+            "cost": "70",
+            "hours": 6,
+            "patients": 12,
+            "gross_benefit": {
+              "S1": "84",
+              "S2": "82",
+              "S3": "80",
+              "S4": "78"
+            }
+          },
+          {
+            "code": "B",
+            "cost": "60",
+            "hours": 4,
+            "patients": 10,
+            "gross_benefit": {
+              "S1": "80",
+              "S2": "76",
+              "S3": "72",
+              "S4": "65"
+            }
+          }
+        ],
+        "base_patients": 90,
+        "min_patients": 103,
+        "target_patients": 102,
+        "discount_rate": "0"
+      },
+      "scenario_codes": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "expected": {
+        "status": "no_feasible_plan",
+        "selected": [],
+        "variants": [
+          {
+            "feasible": false
+          },
+          {
+            "feasible": false
+          },
+          {
+            "feasible": false
+          },
+          {
+            "feasible": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "five_hours",
+      "stage": "beta",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 3,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": [
+          {
+            "code": "A",
+            "cost": "70",
+            "hours": 6,
+            "patients": 12,
+            "gross_benefit": {
+              "S1": "84",
+              "S2": "82",
+              "S3": "80",
+              "S4": "78"
+            }
+          },
+          {
+            "code": "B",
+            "cost": "60",
+            "hours": 4,
+            "patients": 10,
+            "gross_benefit": {
+              "S1": "80",
+              "S2": "76",
+              "S3": "72",
+              "S4": "65"
+            }
+          }
+        ],
+        "base_patients": 90,
+        "min_patients": 100,
+        "target_patients": 102,
+        "discount_rate": "0"
+      },
+      "scenario_codes": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "expected": {
+        "status": "ok",
+        "selected": [
+          "B"
+        ],
+        "available_hours": 5
+      }
+    },
+    {
+      "id": "missing",
+      "stage": "beta",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": [
+          {
+            "code": "A",
+            "cost": "70",
+            "hours": 6,
+            "patients": 12,
+            "gross_benefit": {
+              "S1": "84",
+              "S2": "82",
+              "S3": "80",
+              "S4": "78"
+            }
+          },
+          {
+            "code": "B",
+            "cost": "60",
+            "hours": 4,
+            "patients": 10,
+            "gross_benefit": {
+              "S1": "80",
+              "S2": "76",
+              "S3": "72"
+            }
+          }
+        ],
+        "base_patients": 90,
+        "min_patients": 100,
+        "target_patients": 102,
+        "discount_rate": "0"
+      },
+      "scenario_codes": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "expected": {
+        "status": "invalid_input",
+        "errors": [
+          {
+            "path": "projects[1].gross_benefit.S4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tie",
+      "stage": "beta",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": [
+          {
+            "code": "A",
+            "cost": "70",
+            "hours": 6,
+            "patients": 12,
+            "gross_benefit": {
+              "S1": "84",
+              "S2": "82",
+              "S3": "80",
+              "S4": "78"
+            }
+          },
+          {
+            "code": "B",
+            "cost": "60",
+            "hours": 4,
+            "patients": 10,
+            "gross_benefit": {
+              "S1": "80",
+              "S2": "76",
+              "S3": "72",
+              "S4": "68"
+            }
+          }
+        ],
+        "base_patients": 90,
+        "min_patients": 100,
+        "target_patients": 102,
+        "discount_rate": "0"
+      },
+      "scenario_codes": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "expected": {
+        "status": "ok",
+        "selected": [
+          "A"
+        ],
+        "worst_effect": "8"
+      }
+    },
+    {
+      "id": "portfolio",
+      "stage": "beta",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 10,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": [
+          {
+            "code": "A",
+            "cost": "70",
+            "hours": 6,
+            "patients": 12,
+            "gross_benefit": {
+              "S1": "70",
+              "S2": "90"
+            }
+          },
+          {
+            "code": "B",
+            "cost": "60",
+            "hours": 4,
+            "patients": 10,
+            "gross_benefit": {
+              "S1": "80",
+              "S2": "60"
+            }
+          }
+        ],
+        "base_patients": 90,
+        "min_patients": 100,
+        "target_patients": 102,
+        "discount_rate": "0"
+      },
+      "scenario_codes": [
+        "S1",
+        "S2"
+      ],
+      "expected": {
+        "status": "ok",
+        "selected": [
+          "A",
+          "B"
+        ],
+        "worst_effect": "20"
+      }
+    },
+    {
+      "id": "empty_ok",
+      "stage": "beta",
+      "snapshot": {
+        "example": "budget",
+        "year": 2027,
+        "income_items": {
+          "other_taxes": "6810",
+          "other_income": "2850"
+        },
+        "tax_pct": "20",
+        "collection_pct": "95",
+        "opening_balance": "100",
+        "borrowing": "80",
+        "fund_contribution": "30",
+        "withheld": "20",
+        "debt": "100",
+        "margin_pp": "2",
+        "initial_rate_pct": "8",
+        "current_payments": "9710",
+        "repayment": "80",
+        "hours": 8,
+        "committed_hours": 0,
+        "emergency_used": 0,
+        "emergency_reserved": 0,
+        "scenarios": {
+          "S1": {
+            "rate_pct": "8",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S2": {
+            "rate_pct": "10",
+            "profit_base": "1000",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S3": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "20",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          },
+          "S4": {
+            "rate_pct": "10",
+            "profit_base": "900",
+            "fund_transfer": "0",
+            "reserve": "50",
+            "aid": "0",
+            "effective_date": "2027-01-01"
+          }
+        },
+        "projects": [
+          {
+            "code": "A",
+            "cost": "70",
+            "hours": 6,
+            "patients": 12,
+            "gross_benefit": {
+              "S1": "84",
+              "S2": "82",
+              "S3": "80",
+              "S4": "69"
+            }
+          },
+          {
+            "code": "B",
+            "cost": "60",
+            "hours": 4,
+            "patients": 10,
+            "gross_benefit": {
+              "S1": "80",
+              "S2": "76",
+              "S3": "72",
+              "S4": "59"
+            }
+          }
+        ],
+        "base_patients": 100,
+        "min_patients": 100,
+        "target_patients": 102,
+        "discount_rate": "0"
+      },
+      "scenario_codes": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "expected": {
+        "status": "ok",
+        "selected": [],
+        "worst_effect": "0"
+      }
+    }
+  ]
+}
