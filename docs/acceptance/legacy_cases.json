@@ -1,0 +1,5188 @@
+[
+  {
+    "code": "budget",
+    "description": "Исходный бюджет",
+    "expected": [
+      "ok|A|8"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Бюджет 2027 — четыре сценария",
+      "kind": "budget",
+      "selectedScenarios": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Базовые условия",
+          "description": "Ставка ЦБ 8 %, прибыль 1 000, перевод из фонда 20.",
+          "ratePct": "8",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S2",
+          "label": "С января ставка ЦБ 10 %",
+          "description": "Ставка выросла с 8 до 10 %, остальные условия базовые.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S3",
+          "label": "Прибыль снизилась до 900",
+          "description": "К условиям S2 добавлено снижение налоговой базы.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S4",
+          "label": "Перевод из фонда равен нулю",
+          "description": "К условиям S3 добавлено отсутствие перевода из инвестиционного фонда.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "0",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        }
+      ],
+      "service": {
+        "name": "Наблюдение после выписки",
+        "unit": "пациентов",
+        "territory": "Северная провинция",
+        "date": "2028-12-31",
+        "base": "90",
+        "minimum": "100",
+        "target": "112",
+        "weight": "1"
+      },
+      "resource": {
+        "name": "Часы профильных специалистов",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "8",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [
+        {
+          "id": "project-a",
+          "code": "A",
+          "name": "Наблюдение после выписки",
+          "agency": "Минздрав",
+          "program": "Национальная программа наблюдения",
+          "territory": "Северная провинция",
+          "executor": "Городская клиническая больница № 1",
+          "budgetArticle": "Здравоохранение / профилактика повторных госпитализаций",
+          "fundingSource": "Фонд развития здравоохранения",
+          "schedule": [
+            {
+              "date": "2027-01-15",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "6",
+          "serviceIncrement": "12",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "84",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "82",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "78",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        },
+        {
+          "id": "project-b",
+          "code": "B",
+          "name": "Внедрение медицинской разработки",
+          "agency": "Миннауки",
+          "program": "Коммерциализация разработок",
+          "territory": "Северная провинция",
+          "executor": "Научный центр биомедицины",
+          "budgetArticle": "Наука / внедрение разработок",
+          "fundingSource": "Фонд научно-технического развития",
+          "schedule": [
+            {
+              "date": "2027-02-01",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "4",
+          "serviceIncrement": "10",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "76",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "72",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "65",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        }
+      ],
+      "obligations": [
+        {
+          "id": "obl-salaries",
+          "recipient": "Работники бюджетной сферы",
+          "agency": "Минтруд",
+          "territory": "Все территории",
+          "basis": "Штатное расписание 2027",
+          "volume": "35000",
+          "tariff": "0.1",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "3500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "35 000 ставок × 0,1 млн. Зарплаты и взносы."
+        },
+        {
+          "id": "obl-institutions",
+          "recipient": "Подведомственные учреждения",
+          "agency": "Минздрав",
+          "territory": "Все территории",
+          "basis": "Содержание сети учреждений",
+          "volume": "250",
+          "tariff": "10",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "250 учреждений × 10 млн на содержание."
+        },
+        {
+          "id": "obl-contracts",
+          "recipient": "Действующие контракты",
+          "agency": "Минстрой",
+          "territory": "Все территории",
+          "basis": "Реестр контрактов",
+          "volume": "100",
+          "tariff": "20",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Ранее принятые обязательства по контрактам."
+        },
+        {
+          "id": "obl-pensions",
+          "recipient": "Пенсионеры и льготники",
+          "agency": "Социальный фонд",
+          "territory": "Все территории",
+          "basis": "Социальные выплаты",
+          "volume": "1",
+          "tariff": "1000",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "1000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-other",
+          "recipient": "Прочие получатели",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Прочие расходы",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "710",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "710"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-debt",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "График погашения государственного займа",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "80",
+          "category": "debt",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "80"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Погашение основного долга не входит в текущие выплаты."
+        }
+      ],
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "cash",
+    "description": "Исходный календарь",
+    "expected": [
+      "ok|190"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Кассовый пример 2027 — обязательства 190 млн",
+      "kind": "cash",
+      "selectedScenarios": [
+        "S1"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Кассовый пример",
+          "description": "Отдельный фрагмент обязательств на 190 млн. Показаны только выплаты и кассовый календарь.",
+          "ratePct": "0",
+          "previousRatePct": "0",
+          "marginPp": "0",
+          "reviewDate": "2027-01-01",
+          "incomes": [],
+          "fundTransfer": "0",
+          "carryover": "0",
+          "newLoans": "0",
+          "fundContribution": "0",
+          "withholding": "0",
+          "reserve": "0",
+          "extraAid": "0",
+          "debt": "0"
+        }
+      ],
+      "service": {
+        "name": "Кассовый пример",
+        "unit": "",
+        "territory": "Северная провинция",
+        "date": "2027-12-31",
+        "base": "0",
+        "minimum": "0",
+        "target": "0",
+        "weight": "0"
+      },
+      "resource": {
+        "name": "Ресурсы не заданы",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "0",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [],
+      "obligations": [
+        {
+          "id": "cash-contract-1",
+          "recipient": "Подрядчик по договору № 1",
+          "agency": "Минздрав",
+          "territory": "Северная провинция",
+          "basis": "Договор № 1 от 12.01.2027",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "120",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-03-31",
+              "amount": "30"
+            },
+            {
+              "date": "2027-06-30",
+              "amount": "30"
+            },
+            {
+              "date": "2027-12-31",
+              "amount": "60"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Фиксированный график: 30 — март, 30 — июнь, 60 — декабрь."
+        },
+        {
+          "id": "cash-contract-2",
+          "recipient": "Подрядчик по договору № 2",
+          "agency": "Минздрав",
+          "territory": "Северная провинция",
+          "basis": "Договор № 2 от 20.02.2027",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "60",
+          "category": "current",
+          "paymentKind": "flexible",
+          "schedule": [],
+          "allowedDates": [
+            "2027-06-30",
+            "2027-12-31"
+          ],
+          "requested": {
+            "2027-06-30": "40",
+            "2027-12-31": "20"
+          },
+          "note": "Гибкая выплата: разрешено перераспределять между июнем и декабрём."
+        },
+        {
+          "id": "cash-interest",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Купонный доход по государственному займу",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "10",
+          "category": "current",
+          "paymentKind": "interest",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "10"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Проценты за период: 10 млн в декабре."
+        }
+      ],
+      "cash": {
+        "dates": [
+          "2027-03-31",
+          "2027-06-30",
+          "2027-12-31"
+        ],
+        "cumulativeAvailable": [
+          "30",
+          "90",
+          "190"
+        ]
+      },
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "empty_low",
+    "description": "Нет проектов, прогноз 90 при минимуме 100",
+    "expected": [
+      "no_feasible_plan"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Бюджет 2027 — четыре сценария",
+      "kind": "budget",
+      "selectedScenarios": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Базовые условия",
+          "description": "Ставка ЦБ 8 %, прибыль 1 000, перевод из фонда 20.",
+          "ratePct": "8",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S2",
+          "label": "С января ставка ЦБ 10 %",
+          "description": "Ставка выросла с 8 до 10 %, остальные условия базовые.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S3",
+          "label": "Прибыль снизилась до 900",
+          "description": "К условиям S2 добавлено снижение налоговой базы.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S4",
+          "label": "Перевод из фонда равен нулю",
+          "description": "К условиям S3 добавлено отсутствие перевода из инвестиционного фонда.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "0",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        }
+      ],
+      "service": {
+        "name": "Наблюдение после выписки",
+        "unit": "пациентов",
+        "territory": "Северная провинция",
+        "date": "2028-12-31",
+        "base": "90",
+        "minimum": "100",
+        "target": "112",
+        "weight": "1"
+      },
+      "resource": {
+        "name": "Часы профильных специалистов",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "8",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [],
+      "obligations": [
+        {
+          "id": "obl-salaries",
+          "recipient": "Работники бюджетной сферы",
+          "agency": "Минтруд",
+          "territory": "Все территории",
+          "basis": "Штатное расписание 2027",
+          "volume": "35000",
+          "tariff": "0.1",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "3500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "35 000 ставок × 0,1 млн. Зарплаты и взносы."
+        },
+        {
+          "id": "obl-institutions",
+          "recipient": "Подведомственные учреждения",
+          "agency": "Минздрав",
+          "territory": "Все территории",
+          "basis": "Содержание сети учреждений",
+          "volume": "250",
+          "tariff": "10",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "250 учреждений × 10 млн на содержание."
+        },
+        {
+          "id": "obl-contracts",
+          "recipient": "Действующие контракты",
+          "agency": "Минстрой",
+          "territory": "Все территории",
+          "basis": "Реестр контрактов",
+          "volume": "100",
+          "tariff": "20",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Ранее принятые обязательства по контрактам."
+        },
+        {
+          "id": "obl-pensions",
+          "recipient": "Пенсионеры и льготники",
+          "agency": "Социальный фонд",
+          "territory": "Все территории",
+          "basis": "Социальные выплаты",
+          "volume": "1",
+          "tariff": "1000",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "1000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-other",
+          "recipient": "Прочие получатели",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Прочие расходы",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "710",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "710"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-debt",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "График погашения государственного займа",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "80",
+          "category": "debt",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "80"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Погашение основного долга не входит в текущие выплаты."
+        }
+      ],
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "empty_ok",
+    "description": "Нет проектов, база равна минимуму",
+    "expected": [
+      "ok|-|0",
+      "ok|-|-"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Бюджет 2027 — четыре сценария",
+      "kind": "budget",
+      "selectedScenarios": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Базовые условия",
+          "description": "Ставка ЦБ 8 %, прибыль 1 000, перевод из фонда 20.",
+          "ratePct": "8",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S2",
+          "label": "С января ставка ЦБ 10 %",
+          "description": "Ставка выросла с 8 до 10 %, остальные условия базовые.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S3",
+          "label": "Прибыль снизилась до 900",
+          "description": "К условиям S2 добавлено снижение налоговой базы.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S4",
+          "label": "Перевод из фонда равен нулю",
+          "description": "К условиям S3 добавлено отсутствие перевода из инвестиционного фонда.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "0",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        }
+      ],
+      "service": {
+        "name": "Наблюдение после выписки",
+        "unit": "пациентов",
+        "territory": "Северная провинция",
+        "date": "2028-12-31",
+        "base": "90",
+        "minimum": "90",
+        "target": "112",
+        "weight": "1"
+      },
+      "resource": {
+        "name": "Часы профильных специалистов",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "8",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [],
+      "obligations": [
+        {
+          "id": "obl-salaries",
+          "recipient": "Работники бюджетной сферы",
+          "agency": "Минтруд",
+          "territory": "Все территории",
+          "basis": "Штатное расписание 2027",
+          "volume": "35000",
+          "tariff": "0.1",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "3500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "35 000 ставок × 0,1 млн. Зарплаты и взносы."
+        },
+        {
+          "id": "obl-institutions",
+          "recipient": "Подведомственные учреждения",
+          "agency": "Минздрав",
+          "territory": "Все территории",
+          "basis": "Содержание сети учреждений",
+          "volume": "250",
+          "tariff": "10",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "250 учреждений × 10 млн на содержание."
+        },
+        {
+          "id": "obl-contracts",
+          "recipient": "Действующие контракты",
+          "agency": "Минстрой",
+          "territory": "Все территории",
+          "basis": "Реестр контрактов",
+          "volume": "100",
+          "tariff": "20",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Ранее принятые обязательства по контрактам."
+        },
+        {
+          "id": "obl-pensions",
+          "recipient": "Пенсионеры и льготники",
+          "agency": "Социальный фонд",
+          "territory": "Все территории",
+          "basis": "Социальные выплаты",
+          "volume": "1",
+          "tariff": "1000",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "1000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-other",
+          "recipient": "Прочие получатели",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Прочие расходы",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "710",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "710"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-debt",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "График погашения государственного займа",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "80",
+          "category": "debt",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "80"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Погашение основного долга не входит в текущие выплаты."
+        }
+      ],
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "early",
+    "description": "30 млн на 29.06 вместо 30.06, доступно 55 млн",
+    "expected": [
+      "invalid_input",
+      "cash_gap"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Кассовый пример 2027 — обязательства 190 млн",
+      "kind": "cash",
+      "selectedScenarios": [
+        "S1"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Кассовый пример",
+          "description": "Отдельный фрагмент обязательств на 190 млн. Показаны только выплаты и кассовый календарь.",
+          "ratePct": "0",
+          "previousRatePct": "0",
+          "marginPp": "0",
+          "reviewDate": "2027-01-01",
+          "incomes": [],
+          "fundTransfer": "0",
+          "carryover": "0",
+          "newLoans": "0",
+          "fundContribution": "0",
+          "withholding": "0",
+          "reserve": "0",
+          "extraAid": "0",
+          "debt": "0"
+        }
+      ],
+      "service": {
+        "name": "Кассовый пример",
+        "unit": "",
+        "territory": "Северная провинция",
+        "date": "2027-12-31",
+        "base": "0",
+        "minimum": "0",
+        "target": "0",
+        "weight": "0"
+      },
+      "resource": {
+        "name": "Ресурсы не заданы",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "0",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [],
+      "obligations": [
+        {
+          "id": "cash-contract-1",
+          "recipient": "Подрядчик по договору № 1",
+          "agency": "Минздрав",
+          "territory": "Северная провинция",
+          "basis": "Договор № 1 от 12.01.2027",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "120",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-03-31",
+              "amount": "30"
+            },
+            {
+              "date": "2027-06-29",
+              "amount": "30"
+            },
+            {
+              "date": "2027-12-31",
+              "amount": "60"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Фиксированный график: 30 — март, 30 — июнь, 60 — декабрь."
+        },
+        {
+          "id": "cash-contract-2",
+          "recipient": "Подрядчик по договору № 2",
+          "agency": "Минздрав",
+          "territory": "Северная провинция",
+          "basis": "Договор № 2 от 20.02.2027",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "60",
+          "category": "current",
+          "paymentKind": "flexible",
+          "schedule": [],
+          "allowedDates": [
+            "2027-06-30",
+            "2027-12-31"
+          ],
+          "requested": {
+            "2027-06-30": "40",
+            "2027-12-31": "20"
+          },
+          "note": "Гибкая выплата: разрешено перераспределять между июнем и декабрём."
+        },
+        {
+          "id": "cash-interest",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Купонный доход по государственному займу",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "10",
+          "category": "current",
+          "paymentKind": "interest",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "10"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Проценты за период: 10 млн в декабре."
+        }
+      ],
+      "cash": {
+        "dates": [
+          "2027-03-31",
+          "2027-06-30",
+          "2027-12-31"
+        ],
+        "cumulativeAvailable": [
+          "30",
+          "55",
+          "190"
+        ]
+      },
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "short",
+    "description": "Сумма второго договора 60, по датам осталось 40",
+    "expected": [
+      "invalid_input",
+      "ok|190"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Кассовый пример 2027 — обязательства 190 млн",
+      "kind": "cash",
+      "selectedScenarios": [
+        "S1"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Кассовый пример",
+          "description": "Отдельный фрагмент обязательств на 190 млн. Показаны только выплаты и кассовый календарь.",
+          "ratePct": "0",
+          "previousRatePct": "0",
+          "marginPp": "0",
+          "reviewDate": "2027-01-01",
+          "incomes": [],
+          "fundTransfer": "0",
+          "carryover": "0",
+          "newLoans": "0",
+          "fundContribution": "0",
+          "withholding": "0",
+          "reserve": "0",
+          "extraAid": "0",
+          "debt": "0"
+        }
+      ],
+      "service": {
+        "name": "Кассовый пример",
+        "unit": "",
+        "territory": "Северная провинция",
+        "date": "2027-12-31",
+        "base": "0",
+        "minimum": "0",
+        "target": "0",
+        "weight": "0"
+      },
+      "resource": {
+        "name": "Ресурсы не заданы",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "0",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [],
+      "obligations": [
+        {
+          "id": "cash-contract-1",
+          "recipient": "Подрядчик по договору № 1",
+          "agency": "Минздрав",
+          "territory": "Северная провинция",
+          "basis": "Договор № 1 от 12.01.2027",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "120",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-03-31",
+              "amount": "30"
+            },
+            {
+              "date": "2027-06-30",
+              "amount": "30"
+            },
+            {
+              "date": "2027-12-31",
+              "amount": "60"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Фиксированный график: 30 — март, 30 — июнь, 60 — декабрь."
+        },
+        {
+          "id": "cash-contract-2",
+          "recipient": "Подрядчик по договору № 2",
+          "agency": "Минздрав",
+          "territory": "Северная провинция",
+          "basis": "Договор № 2 от 20.02.2027",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "60",
+          "category": "current",
+          "paymentKind": "flexible",
+          "schedule": [],
+          "allowedDates": [
+            "2027-06-30",
+            "2027-12-31"
+          ],
+          "requested": {
+            "2027-06-30": "40",
+            "2027-12-31": "0"
+          },
+          "note": "Гибкая выплата: разрешено перераспределять между июнем и декабрём."
+        },
+        {
+          "id": "cash-interest",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Купонный доход по государственному займу",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "10",
+          "category": "current",
+          "paymentKind": "interest",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "10"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Проценты за период: 10 млн в декабре."
+        }
+      ],
+      "cash": {
+        "dates": [
+          "2027-03-31",
+          "2027-06-30",
+          "2027-12-31"
+        ],
+        "cumulativeAvailable": [
+          "30",
+          "90",
+          "190"
+        ]
+      },
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "shares",
+    "description": "Доли 110 % и минус 10 %",
+    "expected": [
+      "invalid_input"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Бюджет 2027 — четыре сценария",
+      "kind": "budget",
+      "selectedScenarios": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Базовые условия",
+          "description": "Ставка ЦБ 8 %, прибыль 1 000, перевод из фонда 20.",
+          "ratePct": "8",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S2",
+          "label": "С января ставка ЦБ 10 %",
+          "description": "Ставка выросла с 8 до 10 %, остальные условия базовые.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S3",
+          "label": "Прибыль снизилась до 900",
+          "description": "К условиям S2 добавлено снижение налоговой базы.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S4",
+          "label": "Перевод из фонда равен нулю",
+          "description": "К условиям S3 добавлено отсутствие перевода из инвестиционного фонда.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "0",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        }
+      ],
+      "service": {
+        "name": "Наблюдение после выписки",
+        "unit": "пациентов",
+        "territory": "Северная провинция",
+        "date": "2028-12-31",
+        "base": "90",
+        "minimum": "100",
+        "target": "112",
+        "weight": "1"
+      },
+      "resource": {
+        "name": "Часы профильных специалистов",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "8",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [
+        {
+          "id": "project-a",
+          "code": "A",
+          "name": "Наблюдение после выписки",
+          "agency": "Минздрав",
+          "program": "Национальная программа наблюдения",
+          "territory": "Северная провинция",
+          "executor": "Городская клиническая больница № 1",
+          "budgetArticle": "Здравоохранение / профилактика повторных госпитализаций",
+          "fundingSource": "Фонд развития здравоохранения",
+          "schedule": [
+            {
+              "date": "2027-02-01",
+              "sharePct": "110"
+            },
+            {
+              "date": "2027-04-01",
+              "sharePct": "-10"
+            }
+          ],
+          "hours": "6",
+          "serviceIncrement": "12",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "84",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "82",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "78",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        },
+        {
+          "id": "project-b",
+          "code": "B",
+          "name": "Внедрение медицинской разработки",
+          "agency": "Миннауки",
+          "program": "Коммерциализация разработок",
+          "territory": "Северная провинция",
+          "executor": "Научный центр биомедицины",
+          "budgetArticle": "Наука / внедрение разработок",
+          "fundingSource": "Фонд научно-технического развития",
+          "schedule": [
+            {
+              "date": "2027-02-01",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "4",
+          "serviceIncrement": "10",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "76",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "72",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "65",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        }
+      ],
+      "obligations": [
+        {
+          "id": "obl-salaries",
+          "recipient": "Работники бюджетной сферы",
+          "agency": "Минтруд",
+          "territory": "Все территории",
+          "basis": "Штатное расписание 2027",
+          "volume": "35000",
+          "tariff": "0.1",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "3500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "35 000 ставок × 0,1 млн. Зарплаты и взносы."
+        },
+        {
+          "id": "obl-institutions",
+          "recipient": "Подведомственные учреждения",
+          "agency": "Минздрав",
+          "territory": "Все территории",
+          "basis": "Содержание сети учреждений",
+          "volume": "250",
+          "tariff": "10",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "250 учреждений × 10 млн на содержание."
+        },
+        {
+          "id": "obl-contracts",
+          "recipient": "Действующие контракты",
+          "agency": "Минстрой",
+          "territory": "Все территории",
+          "basis": "Реестр контрактов",
+          "volume": "100",
+          "tariff": "20",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Ранее принятые обязательства по контрактам."
+        },
+        {
+          "id": "obl-pensions",
+          "recipient": "Пенсионеры и льготники",
+          "agency": "Социальный фонд",
+          "territory": "Все территории",
+          "basis": "Социальные выплаты",
+          "volume": "1",
+          "tariff": "1000",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "1000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-other",
+          "recipient": "Прочие получатели",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Прочие расходы",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "710",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "710"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-debt",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "График погашения государственного займа",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "80",
+          "category": "debt",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "80"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Погашение основного долга не входит в текущие выплаты."
+        }
+      ],
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "source",
+    "description": "У А очищен источник финансирования",
+    "expected": [
+      "invalid_input",
+      "ok|B|5"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Бюджет 2027 — четыре сценария",
+      "kind": "budget",
+      "selectedScenarios": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Базовые условия",
+          "description": "Ставка ЦБ 8 %, прибыль 1 000, перевод из фонда 20.",
+          "ratePct": "8",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S2",
+          "label": "С января ставка ЦБ 10 %",
+          "description": "Ставка выросла с 8 до 10 %, остальные условия базовые.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S3",
+          "label": "Прибыль снизилась до 900",
+          "description": "К условиям S2 добавлено снижение налоговой базы.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S4",
+          "label": "Перевод из фонда равен нулю",
+          "description": "К условиям S3 добавлено отсутствие перевода из инвестиционного фонда.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "0",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        }
+      ],
+      "service": {
+        "name": "Наблюдение после выписки",
+        "unit": "пациентов",
+        "territory": "Северная провинция",
+        "date": "2028-12-31",
+        "base": "90",
+        "minimum": "100",
+        "target": "112",
+        "weight": "1"
+      },
+      "resource": {
+        "name": "Часы профильных специалистов",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "8",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [
+        {
+          "id": "project-a",
+          "code": "A",
+          "name": "Наблюдение после выписки",
+          "agency": "Минздрав",
+          "program": "Национальная программа наблюдения",
+          "territory": "Северная провинция",
+          "executor": "Городская клиническая больница № 1",
+          "budgetArticle": "Здравоохранение / профилактика повторных госпитализаций",
+          "fundingSource": "",
+          "schedule": [
+            {
+              "date": "2027-01-15",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "6",
+          "serviceIncrement": "12",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "84",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "82",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "78",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        },
+        {
+          "id": "project-b",
+          "code": "B",
+          "name": "Внедрение медицинской разработки",
+          "agency": "Миннауки",
+          "program": "Коммерциализация разработок",
+          "territory": "Северная провинция",
+          "executor": "Научный центр биомедицины",
+          "budgetArticle": "Наука / внедрение разработок",
+          "fundingSource": "Фонд научно-технического развития",
+          "schedule": [
+            {
+              "date": "2027-02-01",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "4",
+          "serviceIncrement": "10",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "76",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "72",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "65",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        }
+      ],
+      "obligations": [
+        {
+          "id": "obl-salaries",
+          "recipient": "Работники бюджетной сферы",
+          "agency": "Минтруд",
+          "territory": "Все территории",
+          "basis": "Штатное расписание 2027",
+          "volume": "35000",
+          "tariff": "0.1",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "3500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "35 000 ставок × 0,1 млн. Зарплаты и взносы."
+        },
+        {
+          "id": "obl-institutions",
+          "recipient": "Подведомственные учреждения",
+          "agency": "Минздрав",
+          "territory": "Все территории",
+          "basis": "Содержание сети учреждений",
+          "volume": "250",
+          "tariff": "10",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "250 учреждений × 10 млн на содержание."
+        },
+        {
+          "id": "obl-contracts",
+          "recipient": "Действующие контракты",
+          "agency": "Минстрой",
+          "territory": "Все территории",
+          "basis": "Реестр контрактов",
+          "volume": "100",
+          "tariff": "20",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Ранее принятые обязательства по контрактам."
+        },
+        {
+          "id": "obl-pensions",
+          "recipient": "Пенсионеры и льготники",
+          "agency": "Социальный фонд",
+          "territory": "Все территории",
+          "basis": "Социальные выплаты",
+          "volume": "1",
+          "tariff": "1000",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "1000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-other",
+          "recipient": "Прочие получатели",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Прочие расходы",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "710",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "710"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-debt",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "График погашения государственного займа",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "80",
+          "category": "debt",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "80"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Погашение основного долга не входит в текущие выплаты."
+        }
+      ],
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "split",
+    "description": "Переменные сметы, на оба проекта нужно зарезервировать 140",
+    "expected": [
+      "ok|A|30"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Бюджет 2027 — четыре сценария",
+      "kind": "budget",
+      "selectedScenarios": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Базовые условия",
+          "description": "Ставка ЦБ 8 %, прибыль 1 000, перевод из фонда 20.",
+          "ratePct": "8",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S2",
+          "label": "С января ставка ЦБ 10 %",
+          "description": "Ставка выросла с 8 до 10 %, остальные условия базовые.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S3",
+          "label": "Прибыль снизилась до 900",
+          "description": "К условиям S2 добавлено снижение налоговой базы.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S4",
+          "label": "Перевод из фонда равен нулю",
+          "description": "К условиям S3 добавлено отсутствие перевода из инвестиционного фонда.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "0",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        }
+      ],
+      "service": {
+        "name": "Наблюдение после выписки",
+        "unit": "пациентов",
+        "territory": "Северная провинция",
+        "date": "2028-12-31",
+        "base": "90",
+        "minimum": "100",
+        "target": "112",
+        "weight": "1"
+      },
+      "resource": {
+        "name": "Часы профильных специалистов",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "10",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [
+        {
+          "id": "project-a",
+          "code": "A",
+          "name": "Наблюдение после выписки",
+          "agency": "Минздрав",
+          "program": "Национальная программа наблюдения",
+          "territory": "Северная провинция",
+          "executor": "Городская клиническая больница № 1",
+          "budgetArticle": "Здравоохранение / профилактика повторных госпитализаций",
+          "fundingSource": "Фонд развития здравоохранения",
+          "schedule": [
+            {
+              "date": "2027-01-15",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "6",
+          "serviceIncrement": "12",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "100",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "100",
+              "cost": "30",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "100",
+              "cost": "30",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "100",
+              "cost": "30",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        },
+        {
+          "id": "project-b",
+          "code": "B",
+          "name": "Внедрение медицинской разработки",
+          "agency": "Миннауки",
+          "program": "Коммерциализация разработок",
+          "territory": "Северная провинция",
+          "executor": "Научный центр биомедицины",
+          "budgetArticle": "Наука / внедрение разработок",
+          "fundingSource": "Фонд научно-технического развития",
+          "schedule": [
+            {
+              "date": "2027-02-01",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "4",
+          "serviceIncrement": "10",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "100",
+              "cost": "30",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "100",
+              "cost": "70",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "100",
+              "cost": "70",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "100",
+              "cost": "70",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        }
+      ],
+      "obligations": [
+        {
+          "id": "obl-salaries",
+          "recipient": "Работники бюджетной сферы",
+          "agency": "Минтруд",
+          "territory": "Все территории",
+          "basis": "Штатное расписание 2027",
+          "volume": "35000",
+          "tariff": "0.1",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "3500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "35 000 ставок × 0,1 млн. Зарплаты и взносы."
+        },
+        {
+          "id": "obl-institutions",
+          "recipient": "Подведомственные учреждения",
+          "agency": "Минздрав",
+          "territory": "Все территории",
+          "basis": "Содержание сети учреждений",
+          "volume": "250",
+          "tariff": "10",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "250 учреждений × 10 млн на содержание."
+        },
+        {
+          "id": "obl-contracts",
+          "recipient": "Действующие контракты",
+          "agency": "Минстрой",
+          "territory": "Все территории",
+          "basis": "Реестр контрактов",
+          "volume": "100",
+          "tariff": "20",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Ранее принятые обязательства по контрактам."
+        },
+        {
+          "id": "obl-pensions",
+          "recipient": "Пенсионеры и льготники",
+          "agency": "Социальный фонд",
+          "territory": "Все территории",
+          "basis": "Социальные выплаты",
+          "volume": "1",
+          "tariff": "1000",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "1000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-other",
+          "recipient": "Прочие получатели",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Прочие расходы",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "710",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "710"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-debt",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "График погашения государственного займа",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "80",
+          "category": "debt",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "80"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Погашение основного долга не входит в текущие выплаты."
+        }
+      ],
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "minimum",
+    "description": "Минимум 103 при исходных ресурсах",
+    "expected": [
+      "no_feasible_plan"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Бюджет 2027 — четыре сценария",
+      "kind": "budget",
+      "selectedScenarios": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Базовые условия",
+          "description": "Ставка ЦБ 8 %, прибыль 1 000, перевод из фонда 20.",
+          "ratePct": "8",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S2",
+          "label": "С января ставка ЦБ 10 %",
+          "description": "Ставка выросла с 8 до 10 %, остальные условия базовые.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S3",
+          "label": "Прибыль снизилась до 900",
+          "description": "К условиям S2 добавлено снижение налоговой базы.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S4",
+          "label": "Перевод из фонда равен нулю",
+          "description": "К условиям S3 добавлено отсутствие перевода из инвестиционного фонда.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "0",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        }
+      ],
+      "service": {
+        "name": "Наблюдение после выписки",
+        "unit": "пациентов",
+        "territory": "Северная провинция",
+        "date": "2028-12-31",
+        "base": "90",
+        "minimum": "103",
+        "target": "112",
+        "weight": "1"
+      },
+      "resource": {
+        "name": "Часы профильных специалистов",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "8",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [
+        {
+          "id": "project-a",
+          "code": "A",
+          "name": "Наблюдение после выписки",
+          "agency": "Минздрав",
+          "program": "Национальная программа наблюдения",
+          "territory": "Северная провинция",
+          "executor": "Городская клиническая больница № 1",
+          "budgetArticle": "Здравоохранение / профилактика повторных госпитализаций",
+          "fundingSource": "Фонд развития здравоохранения",
+          "schedule": [
+            {
+              "date": "2027-01-15",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "6",
+          "serviceIncrement": "12",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "84",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "82",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "78",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        },
+        {
+          "id": "project-b",
+          "code": "B",
+          "name": "Внедрение медицинской разработки",
+          "agency": "Миннауки",
+          "program": "Коммерциализация разработок",
+          "territory": "Северная провинция",
+          "executor": "Научный центр биомедицины",
+          "budgetArticle": "Наука / внедрение разработок",
+          "fundingSource": "Фонд научно-технического развития",
+          "schedule": [
+            {
+              "date": "2027-02-01",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "4",
+          "serviceIncrement": "10",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "76",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "72",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "65",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        }
+      ],
+      "obligations": [
+        {
+          "id": "obl-salaries",
+          "recipient": "Работники бюджетной сферы",
+          "agency": "Минтруд",
+          "territory": "Все территории",
+          "basis": "Штатное расписание 2027",
+          "volume": "35000",
+          "tariff": "0.1",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "3500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "35 000 ставок × 0,1 млн. Зарплаты и взносы."
+        },
+        {
+          "id": "obl-institutions",
+          "recipient": "Подведомственные учреждения",
+          "agency": "Минздрав",
+          "territory": "Все территории",
+          "basis": "Содержание сети учреждений",
+          "volume": "250",
+          "tariff": "10",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "250 учреждений × 10 млн на содержание."
+        },
+        {
+          "id": "obl-contracts",
+          "recipient": "Действующие контракты",
+          "agency": "Минстрой",
+          "territory": "Все территории",
+          "basis": "Реестр контрактов",
+          "volume": "100",
+          "tariff": "20",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Ранее принятые обязательства по контрактам."
+        },
+        {
+          "id": "obl-pensions",
+          "recipient": "Пенсионеры и льготники",
+          "agency": "Социальный фонд",
+          "territory": "Все территории",
+          "basis": "Социальные выплаты",
+          "volume": "1",
+          "tariff": "1000",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "1000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-other",
+          "recipient": "Прочие получатели",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Прочие расходы",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "710",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "710"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-debt",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "График погашения государственного займа",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "80",
+          "category": "debt",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "80"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Погашение основного долга не входит в текущие выплаты."
+        }
+      ],
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "change",
+    "description": "Выгода Б в S4 равна 70",
+    "expected": [
+      "ok|B|10"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Бюджет 2027 — четыре сценария",
+      "kind": "budget",
+      "selectedScenarios": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Базовые условия",
+          "description": "Ставка ЦБ 8 %, прибыль 1 000, перевод из фонда 20.",
+          "ratePct": "8",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S2",
+          "label": "С января ставка ЦБ 10 %",
+          "description": "Ставка выросла с 8 до 10 %, остальные условия базовые.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "1000",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S3",
+          "label": "Прибыль снизилась до 900",
+          "description": "К условиям S2 добавлено снижение налоговой базы.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "20",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        },
+        {
+          "code": "S4",
+          "label": "Перевод из фонда равен нулю",
+          "description": "К условиям S3 добавлено отсутствие перевода из инвестиционного фонда.",
+          "ratePct": "10",
+          "previousRatePct": "8",
+          "marginPp": "2",
+          "reviewDate": "2027-01-01",
+          "incomes": [
+            {
+              "id": "taxes",
+              "name": "Налоги (без налога на прибыль)",
+              "kind": "fixed",
+              "amount": "6810",
+              "note": "В базовом примере налоги 7 000, из них 190 — налог на прибыль."
+            },
+            {
+              "id": "profit-tax",
+              "name": "Налог на прибыль",
+              "kind": "profit_tax",
+              "base": "900",
+              "ratePct": "20",
+              "collectionPct": "95",
+              "note": "Прибыль × ставка × собираемость. База 1 000 даёт 190."
+            },
+            {
+              "id": "customs",
+              "name": "Таможенные пошлины",
+              "kind": "fixed",
+              "amount": "600"
+            },
+            {
+              "id": "rent-interest",
+              "name": "Аренда и проценты",
+              "kind": "fixed",
+              "amount": "350"
+            },
+            {
+              "id": "dividends",
+              "name": "Дивиденды",
+              "kind": "fixed",
+              "amount": "400"
+            },
+            {
+              "id": "rent",
+              "name": "Рента",
+              "kind": "fixed",
+              "amount": "800"
+            },
+            {
+              "id": "paid-services",
+              "name": "Платные услуги",
+              "kind": "fixed",
+              "amount": "300"
+            },
+            {
+              "id": "duties",
+              "name": "Пошлины и сборы",
+              "kind": "fixed",
+              "amount": "200"
+            },
+            {
+              "id": "fines",
+              "name": "Штрафы и прочие доходы",
+              "kind": "fixed",
+              "amount": "100"
+            },
+            {
+              "id": "grants",
+              "name": "Гранты",
+              "kind": "fixed",
+              "amount": "100"
+            }
+          ],
+          "fundTransfer": "0",
+          "carryover": "100",
+          "newLoans": "80",
+          "fundContribution": "30",
+          "withholding": "20",
+          "reserve": "50",
+          "extraAid": "0",
+          "debt": "100"
+        }
+      ],
+      "service": {
+        "name": "Наблюдение после выписки",
+        "unit": "пациентов",
+        "territory": "Северная провинция",
+        "date": "2028-12-31",
+        "base": "90",
+        "minimum": "100",
+        "target": "112",
+        "weight": "1"
+      },
+      "resource": {
+        "name": "Часы профильных специалистов",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "8",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [
+        {
+          "id": "project-a",
+          "code": "A",
+          "name": "Наблюдение после выписки",
+          "agency": "Минздрав",
+          "program": "Национальная программа наблюдения",
+          "territory": "Северная провинция",
+          "executor": "Городская клиническая больница № 1",
+          "budgetArticle": "Здравоохранение / профилактика повторных госпитализаций",
+          "fundingSource": "Фонд развития здравоохранения",
+          "schedule": [
+            {
+              "date": "2027-01-15",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "6",
+          "serviceIncrement": "12",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "84",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "82",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "78",
+              "cost": "70",
+              "source": "Пилот Минздрава, 2026",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        },
+        {
+          "id": "project-b",
+          "code": "B",
+          "name": "Внедрение медицинской разработки",
+          "agency": "Миннауки",
+          "program": "Коммерциализация разработок",
+          "territory": "Северная провинция",
+          "executor": "Научный центр биомедицины",
+          "budgetArticle": "Наука / внедрение разработок",
+          "fundingSource": "Фонд научно-технического развития",
+          "schedule": [
+            {
+              "date": "2027-02-01",
+              "sharePct": "100"
+            }
+          ],
+          "hours": "4",
+          "serviceIncrement": "10",
+          "forecasts": {
+            "S1": {
+              "date": "2028-12-31",
+              "grossBenefit": "80",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S2": {
+              "date": "2028-12-31",
+              "grossBenefit": "76",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S3": {
+              "date": "2028-12-31",
+              "grossBenefit": "72",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            },
+            "S4": {
+              "date": "2028-12-31",
+              "grossBenefit": "70",
+              "cost": "60",
+              "source": "Паспорт проекта Миннауки",
+              "assumptions": "Ставка дисконтирования 0 %. Цена оплачивается сразу, выгода поступает через год."
+            }
+          }
+        }
+      ],
+      "obligations": [
+        {
+          "id": "obl-salaries",
+          "recipient": "Работники бюджетной сферы",
+          "agency": "Минтруд",
+          "territory": "Все территории",
+          "basis": "Штатное расписание 2027",
+          "volume": "35000",
+          "tariff": "0.1",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "3500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "35 000 ставок × 0,1 млн. Зарплаты и взносы."
+        },
+        {
+          "id": "obl-institutions",
+          "recipient": "Подведомственные учреждения",
+          "agency": "Минздрав",
+          "territory": "Все территории",
+          "basis": "Содержание сети учреждений",
+          "volume": "250",
+          "tariff": "10",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2500"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "250 учреждений × 10 млн на содержание."
+        },
+        {
+          "id": "obl-contracts",
+          "recipient": "Действующие контракты",
+          "agency": "Минстрой",
+          "territory": "Все территории",
+          "basis": "Реестр контрактов",
+          "volume": "100",
+          "tariff": "20",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "2000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Ранее принятые обязательства по контрактам."
+        },
+        {
+          "id": "obl-pensions",
+          "recipient": "Пенсионеры и льготники",
+          "agency": "Социальный фонд",
+          "territory": "Все территории",
+          "basis": "Социальные выплаты",
+          "volume": "1",
+          "tariff": "1000",
+          "fixed": "0",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "1000"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-other",
+          "recipient": "Прочие получатели",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Прочие расходы",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "710",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "710"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {}
+        },
+        {
+          "id": "obl-debt",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "График погашения государственного займа",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "80",
+          "category": "debt",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "80"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Погашение основного долга не входит в текущие выплаты."
+        }
+      ],
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  },
+  {
+    "code": "june",
+    "description": "К июню доступны 55 млн",
+    "expected": [
+      "cash_gap"
+    ],
+    "plan": {
+      "year": "2027",
+      "name": "Кассовый пример 2027 — обязательства 190 млн",
+      "kind": "cash",
+      "selectedScenarios": [
+        "S1"
+      ],
+      "scenarios": [
+        {
+          "code": "S1",
+          "label": "Кассовый пример",
+          "description": "Отдельный фрагмент обязательств на 190 млн. Показаны только выплаты и кассовый календарь.",
+          "ratePct": "0",
+          "previousRatePct": "0",
+          "marginPp": "0",
+          "reviewDate": "2027-01-01",
+          "incomes": [],
+          "fundTransfer": "0",
+          "carryover": "0",
+          "newLoans": "0",
+          "fundContribution": "0",
+          "withholding": "0",
+          "reserve": "0",
+          "extraAid": "0",
+          "debt": "0"
+        }
+      ],
+      "service": {
+        "name": "Кассовый пример",
+        "unit": "",
+        "territory": "Северная провинция",
+        "date": "2027-12-31",
+        "base": "0",
+        "minimum": "0",
+        "target": "0",
+        "weight": "0"
+      },
+      "resource": {
+        "name": "Ресурсы не заданы",
+        "unit": "ч",
+        "territory": "Северная провинция",
+        "period": "2027",
+        "total": "0",
+        "committed": "0",
+        "emergencyReserved": "0"
+      },
+      "projects": [],
+      "obligations": [
+        {
+          "id": "cash-contract-1",
+          "recipient": "Подрядчик по договору № 1",
+          "agency": "Минздрав",
+          "territory": "Северная провинция",
+          "basis": "Договор № 1 от 12.01.2027",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "120",
+          "category": "current",
+          "paymentKind": "fixed",
+          "schedule": [
+            {
+              "date": "2027-03-31",
+              "amount": "30"
+            },
+            {
+              "date": "2027-06-30",
+              "amount": "30"
+            },
+            {
+              "date": "2027-12-31",
+              "amount": "60"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Фиксированный график: 30 — март, 30 — июнь, 60 — декабрь."
+        },
+        {
+          "id": "cash-contract-2",
+          "recipient": "Подрядчик по договору № 2",
+          "agency": "Минздрав",
+          "territory": "Северная провинция",
+          "basis": "Договор № 2 от 20.02.2027",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "60",
+          "category": "current",
+          "paymentKind": "flexible",
+          "schedule": [],
+          "allowedDates": [
+            "2027-06-30",
+            "2027-12-31"
+          ],
+          "requested": {
+            "2027-06-30": "40",
+            "2027-12-31": "20"
+          },
+          "note": "Гибкая выплата: разрешено перераспределять между июнем и декабрём."
+        },
+        {
+          "id": "cash-interest",
+          "recipient": "Держатели облигаций",
+          "agency": "Минфин",
+          "territory": "Все территории",
+          "basis": "Купонный доход по государственному займу",
+          "volume": "1",
+          "tariff": "0",
+          "fixed": "10",
+          "category": "current",
+          "paymentKind": "interest",
+          "schedule": [
+            {
+              "date": "2027-12-31",
+              "amount": "10"
+            }
+          ],
+          "allowedDates": [],
+          "requested": {},
+          "note": "Проценты за период: 10 млн в декабре."
+        }
+      ],
+      "cash": {
+        "dates": [
+          "2027-03-31",
+          "2027-06-30",
+          "2027-12-31"
+        ],
+        "cumulativeAvailable": [
+          "30",
+          "55",
+          "190"
+        ]
+      },
+      "revision": 1,
+      "id": "demo",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  }
+]
