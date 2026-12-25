@@ -1,0 +1,36 @@
+ server_version 
+----------------
+ 16.2
+(1 row)
+
+BEGIN
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 3
+INSERT 0 1
+INSERT 0 3
+CREATE VIEW
+CREATE TABLE
+CREATE TABLE
+INSERT 0 15
+INSERT 0 12
+CREATE VIEW
+CREATE VIEW
+  actor  | ver |         addresses          
+---------+-----+----------------------------
+ LIMITED |   1 | {agency:HEALTH}
+ LIMITED |   2 | {agency:HEALTH}
+ ROUTER  |   1 | {agency:HEALTH}
+ ROUTER  |   2 | {agency:EDU,agency:HEALTH}
+(4 rows)
+
+DO
+ROLLBACK

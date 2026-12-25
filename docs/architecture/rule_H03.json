@@ -1,0 +1,50 @@
+{
+  "code": "H03",
+  "version": 2,
+  "owner": "HEALTH",
+  "applies_to": "check_guarantee",
+  "status": "draft",
+  "trigger": "guarantee.response",
+  "requires": [
+    "valid_sender",
+    "same_revision",
+    "unexpired",
+    "same_unit",
+    "same_territory",
+    "confirmation"
+  ],
+  "all": [
+    {
+      "op": "eq",
+      "field": "confirmation",
+      "value": "confirmed"
+    },
+    {
+      "op": "gte",
+      "left": "guaranteed",
+      "right": "minimum"
+    }
+  ],
+  "then": [
+    {
+      "action": "derive",
+      "field": "health_admission",
+      "value": "allowed"
+    },
+    {
+      "action": "emit",
+      "type": "admission.decision",
+      "recipient": "FINANCE"
+    }
+  ],
+  "missing": "request_evidence",
+  "below_minimum": "H04",
+  "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда в демонстрационной версии. Сумма взята из таблицы отраслевых минимумов.",
+  "math_ref": "β4 (10)",
+  "tests": [
+    "M04",
+    "M05",
+    "M06",
+    "M09"
+  ]
+}
