@@ -1,0 +1,1370 @@
+{
+  "info": {
+    "name": "Nordgard API",
+    "description": "27 запросов Нордгарда: ставка и история (01–08), проекты и факт (09–16), проверки данных (17–22), календарь (23–27).\n\nЗапускайте папки по порядку 01–27: запросы создают учебные записи и передают id, revision и run_id между запросами через переменные коллекции.\nПеременная base_url — адрес API с префиксом /api без завершающего слеша. По умолчанию: http://localhost:8000/api\n\nПроверки выполняются в скриптах Tests. Перед запуском поднимите сервер: docker compose up -d --build",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01–08. Ставка и история",
+      "description": "Создание бюджета, два расчёта S1 (8 % и 10 %), отказ при устаревшей revision и чтение первого результата.",
+      "item": [
+        {
+          "name": "01. Создать бюджет",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: план создан', () => pm.response.to.have.status(201));",
+                  "const plan = pm.response.json();",
+                  "pm.test('Ревизия 1, четыре сценария', () => {",
+                  "  pm.expect(plan.revision).to.eql(1);",
+                  "  pm.expect(plan.kind).to.eql('budget');",
+                  "  pm.expect(plan.selectedScenarios).to.eql(['S1', 'S2', 'S3', 'S4']);",
+                  "});",
+                  "pm.collectionVariables.set('plan_id_rate', plan.id);",
+                  "pm.collectionVariables.set('revision_rate', plan.revision);",
+                  "pm.collectionVariables.set('revision_rate_initial', plan.revision);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2027,\n  \"example\": \"budget\",\n  \"name\": \"Postman — ставка и история\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02. Расчёт S1 при ставке 8 %",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: расчёт создан', () => pm.response.to.have.status(201));",
+                  "const run = pm.response.json();",
+                  "pm.test('Лимит 150, проценты 10, обязательства 9800', () => {",
+                  "  pm.expect(run.status).to.eql('ok');",
+                  "  pm.expect(run.limits.S1).to.eql('150');",
+                  "  pm.expect(run.alpha.S1.interest).to.eql('10');",
+                  "  pm.expect(run.alpha.S1.obligations).to.eql('9800');",
+                  "});",
+                  "pm.collectionVariables.set('run_id_rate8', run.run_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_rate}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_rate}}",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision_rate}},\n  \"scenario_codes\": [\"S1\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03. Прочитать план перед изменением",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: план прочитан', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "pm.test('В плане ставка 8 %', () => {",
+                  "  pm.expect(plan.scenarios.find(s => s.code === 'S1').ratePct).to.eql('8');",
+                  "});",
+                  "const draft = JSON.parse(JSON.stringify(plan));",
+                  "draft.scenarios.find(s => s.code === 'S1').ratePct = '10';",
+                  "pm.collectionVariables.set('plan_rate10', JSON.stringify(draft));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_rate}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_rate}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04. Сохранить ставку 10 % в S1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: план сохранён', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Новая ревизия 2', () => pm.expect(body.revision).to.eql(2));",
+                  "pm.collectionVariables.set('revision_rate', body.revision);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_rate}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_rate}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{plan_rate10}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05. Повторный расчёт S1 при ставке 10 %",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: расчёт создан', () => pm.response.to.have.status(201));",
+                  "const run = pm.response.json();",
+                  "pm.test('Лимит 148, проценты 12, обязательства 9802', () => {",
+                  "  pm.expect(run.status).to.eql('ok');",
+                  "  pm.expect(run.limits.S1).to.eql('148');",
+                  "  pm.expect(run.alpha.S1.interest).to.eql('12');",
+                  "  pm.expect(run.alpha.S1.obligations).to.eql('9802');",
+                  "});",
+                  "pm.collectionVariables.set('run_id_rate10', run.run_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_rate}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_rate}}",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision_rate}},\n  \"scenario_codes\": [\"S1\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06. История запусков",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: история получена', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().items;",
+                  "pm.test('В истории ровно два запуска', () => pm.expect(items.length).to.eql(2));",
+                  "pm.test('Оба запуска на месте', () => {",
+                  "  const ids = items.map(i => String(i.run_id));",
+                  "  pm.expect(ids).to.include(String(pm.collectionVariables.get('run_id_rate8')));",
+                  "  pm.expect(ids).to.include(String(pm.collectionVariables.get('run_id_rate10')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_rate}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_rate}}",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07. Открыть первый запуск (снимок со ставкой 8 %)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: первый запуск открыт', () => pm.response.to.have.status(200));",
+                  "const run = pm.response.json();",
+                  "pm.test('Снимок хранит ставку 8 % и лимит 150', () => {",
+                  "  pm.expect(run.snapshot.scenarios.find(s => s.code === 'S1').ratePct).to.eql('8');",
+                  "  pm.expect(run.limits.S1).to.eql('150');",
+                  "  pm.expect(run.commonLimit).to.eql('150');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/runs/{{run_id_rate8}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "runs",
+                "{{run_id_rate8}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08. Запуск с устаревшей revision → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409: версия устарела', () => pm.response.to.have.status(409));",
+                  "pm.test('Есть пояснение detail', () => {",
+                  "  pm.expect(pm.response.json().detail).to.include('устарела');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_rate}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_rate}}",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision_rate_initial}},\n  \"scenario_codes\": [\"S1\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09–16. Проекты и факт",
+      "description": "Отбор проекта A, копия запуска, изменение прогноза B в S4, смена выбора на B и внесение факта для исходного запуска.",
+      "item": [
+        {
+          "name": "09. Создать бюджет для выбора проектов",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: план создан', () => pm.response.to.have.status(201));",
+                  "const plan = pm.response.json();",
+                  "pm.collectionVariables.set('plan_id_projects', plan.id);",
+                  "pm.collectionVariables.set('revision_projects', plan.revision);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2027,\n  \"example\": \"budget\",\n  \"name\": \"Postman — проекты и факт\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10. Расчёт по четырём сценариям",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: расчёт создан', () => pm.response.to.have.status(201));",
+                  "const run = pm.response.json();",
+                  "pm.test('Лимиты 150/148/129/109, выбран A с эффектом +8', () => {",
+                  "  pm.expect(run.status).to.eql('ok');",
+                  "  pm.expect(run.limits).to.eql({ S1: '150', S2: '148', S3: '129', S4: '109' });",
+                  "  pm.expect(run.commonLimit).to.eql('109');",
+                  "  pm.expect(run.selected).to.eql(['A']);",
+                  "  pm.expect(run.worstEffect).to.eql('8');",
+                  "  pm.expect(run.worstScenario).to.eql('S4');",
+                  "});",
+                  "pm.test('Остатки S1 80 и S4 39', () => {",
+                  "  pm.expect(run.balances.S1).to.eql('80');",
+                  "  pm.expect(run.balances.S4).to.eql('39');",
+                  "});",
+                  "pm.collectionVariables.set('run_id_original', run.run_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_projects}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_projects}}",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision_projects}},\n  \"scenario_codes\": [\"S1\", \"S2\", \"S3\", \"S4\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "11. Создать копию черновика из запуска",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: копия создана', () => pm.response.to.have.status(201));",
+                  "const copy = pm.response.json();",
+                  "pm.test('Копия — новый черновик версии 1', () => {",
+                  "  pm.expect(copy.revision).to.eql(1);",
+                  "  pm.expect(copy.name).to.include('(копия)');",
+                  "  pm.expect(String(copy.id)).to.not.eql(String(pm.collectionVariables.get('plan_id_projects')));",
+                  "});",
+                  "const draft = JSON.parse(JSON.stringify(copy));",
+                  "draft.projects.find(p => p.code === 'B').forecasts.S4.grossBenefit = '70';",
+                  "pm.collectionVariables.set('plan_id_copy', copy.id);",
+                  "pm.collectionVariables.set('revision_copy', copy.revision);",
+                  "pm.collectionVariables.set('copy_plan_update', JSON.stringify(draft));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/runs/{{run_id_original}}/copy",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "runs",
+                "{{run_id_original}}",
+                "copy"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "12. Изменить прогноз проекта B в S4 (65 → 70)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: копия сохранена', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Ревизия копии 2', () => pm.expect(body.revision).to.eql(2));",
+                  "pm.collectionVariables.set('revision_copy', body.revision);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_copy}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_copy}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{copy_plan_update}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "13. Пересчитать копию — должен выиграть B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: расчёт копии создан', () => pm.response.to.have.status(201));",
+                  "const run = pm.response.json();",
+                  "pm.test('Выбран B с худшим эффектом +10', () => {",
+                  "  pm.expect(run.status).to.eql('ok');",
+                  "  pm.expect(run.selected).to.eql(['B']);",
+                  "  pm.expect(run.worstEffect).to.eql('10');",
+                  "  pm.expect(run.worstScenario).to.eql('S4');",
+                  "});",
+                  "pm.collectionVariables.set('run_id_copy', run.run_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_copy}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_copy}}",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision_copy}},\n  \"scenario_codes\": [\"S1\", \"S2\", \"S3\", \"S4\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "14. Исходный запуск всё ещё показывает A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: исходный запуск открыт', () => pm.response.to.have.status(200));",
+                  "const run = pm.response.json();",
+                  "pm.test('Исходный выбор не изменился', () => {",
+                  "  pm.expect(run.selected).to.eql(['A']);",
+                  "  pm.expect(run.worstEffect).to.eql('8');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/runs/{{run_id_original}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "runs",
+                "{{run_id_original}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "15. Внести факт для исходного запуска",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: факт сохранён', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Прогноз 102, факт 99, отклонение −3', () => {",
+                  "  pm.expect(body.forecast).to.eql('102');",
+                  "  pm.expect(body.fact).to.eql('99');",
+                  "  pm.expect(body.deviation).to.eql('-3');",
+                  "  pm.expect(body.fact_record.forecast).to.eql('102');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/runs/{{run_id_original}}/facts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "runs",
+                "{{run_id_original}}",
+                "facts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"indicator\": \"service\",\n  \"scenario\": \"S1\",\n  \"territory\": \"Северная провинция\",\n  \"date\": \"2028-06-30\",\n  \"value\": \"99\",\n  \"source\": \"Реестр медицинских наблюдений\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "16. Прогноз и факт в исходном запуске раздельно",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: запуск открыт', () => pm.response.to.have.status(200));",
+                  "const run = pm.response.json();",
+                  "pm.test('Факт и исходный прогноз доступны раздельно', () => {",
+                  "  pm.expect(run.facts.length).to.eql(1);",
+                  "  pm.expect(run.facts[0].forecast).to.eql('102');",
+                  "  pm.expect(run.facts[0].value).to.eql('99');",
+                  "  pm.expect(run.facts[0].deviation).to.eql('-3');",
+                  "  pm.expect(run.selected).to.eql(['A']);",
+                  "  pm.expect(run.snapshot.projects.find(p => p.code === 'B').forecasts.S4.grossBenefit).to.eql('65');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/runs/{{run_id_original}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "runs",
+                "{{run_id_original}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "17–22. Данные",
+      "description": "Пропущенный прогноз A в S4 даёт 422, старая версия плана сохраняется, минимум 103 исключает все варианты.",
+      "item": [
+        {
+          "name": "17. Создать бюджет для проверок данных",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: план создан', () => pm.response.to.have.status(201));",
+                  "const plan = pm.response.json();",
+                  "pm.collectionVariables.set('plan_id_data', plan.id);",
+                  "pm.collectionVariables.set('revision_data', plan.revision);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2027,\n  \"example\": \"budget\",\n  \"name\": \"Postman — проверки данных\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "18. Прочитать план и подготовить две правки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: план прочитан', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "const missing = JSON.parse(JSON.stringify(plan));",
+                  "missing.projects[0].forecasts.S4.grossBenefit = '';",
+                  "pm.collectionVariables.set('data_plan_missing', JSON.stringify(missing));",
+                  "const min103 = JSON.parse(JSON.stringify(plan));",
+                  "min103.service.minimum = '103';",
+                  "pm.collectionVariables.set('data_plan_min103', JSON.stringify(min103));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_data}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_data}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "19. PUT с пустым прогнозом A в S4 → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422: прогноз отсутствует', () => pm.response.to.have.status(422));",
+                  "const errors = pm.response.json().errors;",
+                  "pm.test('Путь к полю projects.0.gross_benefit.S4', () => {",
+                  "  pm.expect(errors[0].path).to.eql('projects.0.gross_benefit.S4');",
+                  "  pm.expect(errors[0].message).to.include('Введите прогноз по проекту A для сценария S4');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_data}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_data}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{data_plan_missing}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "20. Старая версия плана сохранилась",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: план прочитан', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "pm.test('Отклонённая правка не изменила план', () => {",
+                  "  pm.expect(String(plan.revision)).to.eql(String(pm.collectionVariables.get('revision_data')));",
+                  "  pm.expect(plan.projects[0].forecasts.S4.grossBenefit).to.eql('78');",
+                  "  pm.expect(plan.service.minimum).to.eql('100');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_data}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_data}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "21. Поднять минимум услуги до 103",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: план сохранён', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Новая ревизия 2', () => pm.expect(body.revision).to.eql(2));",
+                  "pm.collectionVariables.set('revision_data', body.revision);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_data}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_data}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{data_plan_min103}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "22. Расчёт при минимуме 103 → no_feasible_plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: расчёт создан', () => pm.response.to.have.status(201));",
+                  "const run = pm.response.json();",
+                  "pm.test('Нет допустимого набора', () => {",
+                  "  pm.expect(run.status).to.eql('no_feasible_plan');",
+                  "  pm.expect(run.selected).to.eql([]);",
+                  "  pm.expect(run.variants.length).to.eql(4);",
+                  "  pm.expect(run.variants.every(v => v.feasible === false)).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set('run_id_data', run.run_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_data}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_data}}",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision_data}},\n  \"scenario_codes\": [\"S1\", \"S2\", \"S3\", \"S4\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "23–27. Календарь",
+      "description": "Гибкий график 0/30/30, сокращение кассы к июню до 55 и дефицит 5 млн к 30.06.2027.",
+      "item": [
+        {
+          "name": "23. Создать кассовый пример",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: кассовый план создан', () => pm.response.to.have.status(201));",
+                  "const plan = pm.response.json();",
+                  "pm.test('Это кассовый план', () => {",
+                  "  pm.expect(plan.kind).to.eql('cash');",
+                  "  pm.expect(plan.cash.dates).to.eql(['2027-03-31', '2027-06-30', '2027-12-31']);",
+                  "});",
+                  "const reduced = JSON.parse(JSON.stringify(plan));",
+                  "reduced.cash.cumulativeAvailable[1] = '55';",
+                  "pm.collectionVariables.set('plan_id_cash', plan.id);",
+                  "pm.collectionVariables.set('revision_cash', plan.revision);",
+                  "pm.collectionVariables.set('cash_plan_reduced', JSON.stringify(reduced));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2027,\n  \"example\": \"cash\",\n  \"name\": \"Postman — календарь\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "24. Кассовый расчёт (касса 30/90/190)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: расчёт создан', () => pm.response.to.have.status(201));",
+                  "const run = pm.response.json();",
+                  "pm.test('Гибкие выплаты 0/30/30, накопленные 30/90/190', () => {",
+                  "  pm.expect(run.status).to.eql('ok');",
+                  "  pm.expect(run.cash.flexibleApproved).to.eql(['0', '30', '30']);",
+                  "  pm.expect(run.cash.cumulativePayments).to.eql(['30', '90', '190']);",
+                  "});",
+                  "pm.collectionVariables.set('run_id_cash_ok', run.run_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_cash}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_cash}}",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision_cash}},\n  \"scenario_codes\": [\"S1\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "25. Сократить кассу к июню до 55",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: кассовый план сохранён', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Новая ревизия 2', () => pm.expect(body.revision).to.eql(2));",
+                  "pm.collectionVariables.set('revision_cash', body.revision);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_cash}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_cash}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{cash_plan_reduced}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "26. Расчёт с кассой 55 → дефицит 5 млн",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: расчёт создан', () => pm.response.to.have.status(201));",
+                  "const run = pm.response.json();",
+                  "pm.test('cash_gap к 30.06.2027: 60 / 55 / 5', () => {",
+                  "  pm.expect(run.status).to.eql('cash_gap');",
+                  "  pm.expect(run.gap.date).to.eql('2027-06-30');",
+                  "  pm.expect(run.gap.required).to.eql('60');",
+                  "  pm.expect(run.gap.available).to.eql('55');",
+                  "  pm.expect(run.gap.gap).to.eql('5');",
+                  "  pm.expect(run.gap.ruleId).to.eql('alpha_cash');",
+                  "  pm.expect(run.selected).to.eql([]);",
+                  "});",
+                  "pm.collectionVariables.set('run_id_cash_gap', run.run_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id_cash}}/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id_cash}}",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{revision_cash}},\n  \"scenario_codes\": [\"S1\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "27. Сохранённый кассовый разрыв",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: результат сохранён и открывается', () => pm.response.to.have.status(200));",
+                  "const run = pm.response.json();",
+                  "pm.test('Снимок и разрыв на месте', () => {",
+                  "  pm.expect(run.status).to.eql('cash_gap');",
+                  "  pm.expect(run.gap.gap).to.eql('5');",
+                  "  pm.expect(run.cash.status).to.eql('cash_gap');",
+                  "  pm.expect(run.cash.flexibleApproved).to.eql(['0', '0', '0']);",
+                  "  pm.expect(run.cash.cumulativePayments).to.eql(['30', '60', '130']);",
+                  "  pm.expect(run.snapshot.cash.cumulativeAvailable[1]).to.eql('55');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/runs/{{run_id_cash_gap}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "runs",
+                "{{run_id_cash_gap}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "plan_id_rate",
+      "value": ""
+    },
+    {
+      "key": "revision_rate",
+      "value": ""
+    },
+    {
+      "key": "revision_rate_initial",
+      "value": ""
+    },
+    {
+      "key": "run_id_rate8",
+      "value": ""
+    },
+    {
+      "key": "run_id_rate10",
+      "value": ""
+    },
+    {
+      "key": "plan_rate10",
+      "value": ""
+    },
+    {
+      "key": "plan_id_projects",
+      "value": ""
+    },
+    {
+      "key": "revision_projects",
+      "value": ""
+    },
+    {
+      "key": "run_id_original",
+      "value": ""
+    },
+    {
+      "key": "plan_id_copy",
+      "value": ""
+    },
+    {
+      "key": "revision_copy",
+      "value": ""
+    },
+    {
+      "key": "copy_plan_update",
+      "value": ""
+    },
+    {
+      "key": "run_id_copy",
+      "value": ""
+    },
+    {
+      "key": "plan_id_data",
+      "value": ""
+    },
+    {
+      "key": "revision_data",
+      "value": ""
+    },
+    {
+      "key": "data_plan_missing",
+      "value": ""
+    },
+    {
+      "key": "data_plan_min103",
+      "value": ""
+    },
+    {
+      "key": "run_id_data",
+      "value": ""
+    },
+    {
+      "key": "plan_id_cash",
+      "value": ""
+    },
+    {
+      "key": "revision_cash",
+      "value": ""
+    },
+    {
+      "key": "cash_plan_reduced",
+      "value": ""
+    },
+    {
+      "key": "run_id_cash_ok",
+      "value": ""
+    },
+    {
+      "key": "run_id_cash_gap",
+      "value": ""
+    }
+  ]
+}

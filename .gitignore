@@ -1,0 +1,36 @@
+# Локальная конфигурация
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+*.p12
+*.pfx
+*.log
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# React
+node_modules/
+dist/
+.pnpm-store/
+coverage/
+playwright-report/
+test-results/
+# Данные и настройки компьютера
+pgdata/
+*.dump
+*.backup
+*.sqlite*
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
