@@ -1,0 +1,327 @@
+"""Планы expanded_v2, процессы согласования и фоновый исполнитель очереди."""
+import hashlib
+import json
+import logging
+import threading
+
+from psycopg2.errors import UniqueViolation
+from psycopg2.extras import Json
+
+from ..adapters.portfolio_adapter import ChangeError, apply_changes, load_inputs
+from ..agents.process import ProcessError
+from ..dao import processes_dao
+from ..dao.database import connection, cursor
+from ..errors import ApiError
+
+log = logging.getLogger("nordgard.worker")
+PROFILE = "expanded_v2"
+COORDINATOR = "FINANCE"
+MAX_ATTEMPTS = 5
+ERRORS = {"unknown_request": 404, "revision_conflict": 409, "invalid_fact": 422}
+
+
+# ----- повтор запроса -----
+
+def idempotent(user, key, action, body, work):
+    """Выполнить изменение один раз. work(conn) -> (код, ответ, действие после записи).
+
+    Ключ и результат записываются одной транзакцией. Параллельный повтор ждёт её
+    на уникальном ключе, поэтому второго действия не будет."""
+    if not key or len(key) > 200:
+        raise ApiError(422, "idempotency_key_required", "Idempotency-Key",
+                       "Передайте заголовок Idempotency-Key.")
+    digest = hashlib.sha256(json.dumps([action, body], sort_keys=True, ensure_ascii=False)
+                            .encode()).hexdigest()
+    with connection() as conn, cursor(conn) as cur:
+        cur.execute("INSERT INTO idempotency_keys (user_id, key, request_hash) VALUES (%s,%s,%s) "
+                    "ON CONFLICT DO NOTHING", (user["id"], key, digest))
+        if cur.rowcount == 0:
+            cur.execute("SELECT request_hash, status, response FROM idempotency_keys "
+                        "WHERE user_id = %s AND key = %s", (user["id"], key))
+            known = cur.fetchone()
+            if known["request_hash"] != digest:
+                raise ApiError(409, "idempotency_conflict", "Idempotency-Key",
+                               "Этот ключ уже использован для другого запроса.")
+            return known["status"], known["response"]
+        status, response = work(conn)
+        cur.execute("UPDATE idempotency_keys SET status = %s, response = %s "
+                    "WHERE user_id = %s AND key = %s", (status, Json(response), user["id"], key))
+    wake.set()
+    return status, response
+
+
+def _finance_only(user):
+    if user["agency"] != COORDINATOR:
+        raise ApiError(403, "forbidden", None, "Это действие доступно только Минфину.")
+
+
+# ----- планы -----
+
+def _plan(conn, plan_id, lock=False):
+    with cursor(conn) as cur:
+        cur.execute("SELECT id, name, year, revision FROM plans WHERE id = %s AND kind = 'portfolio'"
+                    + (" FOR UPDATE" if lock else ""), (plan_id,))
+        plan = cur.fetchone()
+        if plan is None:
+            raise ApiError(404, "not_found", None, "План не найден.")
+        cur.execute("SELECT profile, inputs FROM plan_revisions WHERE plan_id = %s AND revision = %s",
+                    (plan_id, plan["revision"]))
+        return {**plan, **cur.fetchone()}
+
+
+def _new_revision(conn, plan_id, revision, inputs, changes, user):
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO plan_revisions (plan_id, revision, profile, inputs, changes, author_id) "
+                    "VALUES (%s,%s,%s,%s,%s,%s)",
+                    (plan_id, revision, PROFILE, Json(inputs), Json(changes), user["id"]))
+
+
+def _same_revision(plan, revision):
+    if plan["revision"] != revision:
+        raise ApiError(409, "revision_conflict", "revision",
+                       "План изменён. Откройте актуальную версию.")
+
+
+def list_plans(user):
+    _finance_only(user)
+    with connection() as conn, cursor(conn) as cur:
+        cur.execute("SELECT id, name, year, revision FROM plans WHERE kind = 'portfolio' "
+                    "ORDER BY id DESC LIMIT 50")
+        return {"items": cur.fetchall()}
+
+
+def get_plan(user, plan_id):
+    _finance_only(user)
+    with connection() as conn:
+        return _plan(conn, plan_id)
+
+
+def create_plan(user, key, body):
+    _finance_only(user)
+
+    def work(conn):
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO plans (year, name, kind, revision) "
+                        "VALUES (2027, %s, 'portfolio', 1) RETURNING id",
+                        (body["name"] or "Учебный план 2027, четыре проекта",))
+            plan_id = cur.fetchone()[0]
+        _new_revision(conn, plan_id, 1, load_inputs(), [], user)
+        return 201, {"id": plan_id, "revision": 1}
+    return idempotent(user, key, "plans.create", body, work)
+
+
+def change_plan(user, key, plan_id, body):
+    """Новая ревизия. Процессы прежней ревизии останавливаются, их расчёты остаются."""
+    _finance_only(user)
+
+    def work(conn):
+        plan = _plan(conn, plan_id, lock=True)
+        _same_revision(plan, body["revision"])
+        try:
+            inputs = apply_changes(plan["inputs"], body["changes"])
+        except ChangeError as exc:
+            raise ApiError(422, "invalid_change", exc.field, exc.message) from None
+        revision = plan["revision"] + 1
+        with conn.cursor() as cur:
+            cur.execute("UPDATE plans SET revision = %s, updated_at = now() WHERE id = %s",
+                        (revision, plan_id))
+        _new_revision(conn, plan_id, revision, inputs, body["changes"], user)
+        for number in processes_dao.active_for_plan(conn, plan_id):
+            process = processes_dao.load(conn, number, lock=True)
+            process.supersede()
+            processes_dao.save(conn, process)
+        return 200, {"id": plan_id, "revision": revision}
+    return idempotent(user, key, f"plans.change:{plan_id}", body, work)
+
+
+# ----- процессы -----
+
+def start(user, key, plan_id, body):
+    _finance_only(user)
+
+    def work(conn):
+        plan = _plan(conn, plan_id, lock=True)
+        _same_revision(plan, body["revision"])
+        if body["profile"] != plan["profile"]:
+            raise ApiError(422, "invalid_request", "profile", "План создан в другом профиле.")
+        if not set(body["scenario_codes"]) <= set(plan["inputs"]["scenarios"]) or len(
+                set(body["scenario_codes"])) != len(body["scenario_codes"]):
+            raise ApiError(422, "invalid_request", "scenario_codes", "Проверьте набор сценариев.")
+        try:
+            process = processes_dao.create(conn, plan, body["scenario_codes"],
+                                           body["knowledge_version"], user["id"])
+        except UniqueViolation:
+            raise ApiError(409, "process_exists", None,
+                           "По этой версии плана согласование уже идёт.") from None
+        process.start()
+        processes_dao.save(conn, process)
+        return 202, {"process_id": process.id, "status": process.status,
+                     "location": f"/api/v2/processes/{process.id}"}
+    return idempotent(user, key, f"processes.start:{plan_id}", body, work)
+
+
+def respond(user, key, process_id, body):
+    def work(conn):
+        process = _visible_process(conn, user, process_id, lock=True)
+        try:
+            event_id = process.respond(user["agency"], body)
+        except ProcessError as exc:
+            # Опоздавший ответ остаётся в журнале, поэтому запись нужна и при отказе.
+            processes_dao.save(conn, process)
+            return ERRORS[exc.code], {"error": [exc.code, exc.field, exc.message]}
+        processes_dao.save(conn, process)
+        return 202, {"event_id": event_id, "status": process.status}
+    status, response = idempotent(user, key, f"processes.respond:{process_id}", body, work)
+    if "error" in response:
+        raise ApiError(status, *response["error"])
+    return status, response
+
+
+def _visible_process(conn, user, process_id, lock=False):
+    """Процесс или 404. О чужом процессе не сообщаем, что он есть."""
+    number = processes_dao.number_of(process_id)
+    process = processes_dao.load(conn, number, lock) if number else None
+    if process is None or not (user["agency"] == process.coordinator or any(
+            user["agency"] in (e["sender"], e["recipient"]) for e in process.events)):
+        raise ApiError(404, "not_found", None, "Процесс не найден.")
+    return process
+
+
+def list_processes(user):
+    with connection() as conn:
+        rows = processes_dao.visible(conn, user["agency"], user["agency"] == COORDINATOR)
+    return {"items": [{
+        "process_id": processes_dao.public_id(r["id"]), "status": r["status"],
+        "updated_at": r["updated_at"], "revision": r["revision"],
+        # Название плана принадлежит Минфину.
+        **({"plan_id": r["plan_id"], "plan_name": r["name"]}
+           if user["agency"] == COORDINATOR else {})} for r in rows]}
+
+
+def get_process(user, process_id):
+    with connection() as conn:
+        process = _visible_process(conn, user, process_id)
+        ids = processes_dao.run_ids(conn, processes_dao.number_of(process.id))
+    view = process.view(user["agency"])
+    asked = {e["event_id"]: e for e in view["events"]}
+    shown = {
+        "process_id": process.id, "plan_id": process.plan_id, "revision": process.revision,
+        "status": process.status, "reason": process.reason, "agency": user["agency"],
+        "busy": bool(process.queue),
+        "conclusions": process.states.get(user["agency"], {}).get("projects", {}),
+        "tasks": [{"request_id": task, "sender": asked[task]["sender"],
+                   "escalated": process.waits[task]["escalated"], **asked[task]["payload"]}
+                  for task in view["tasks"]],
+    }
+    if "runs" in view:
+        shown["runs"] = [_run_summary(run, ids[run["run_id"]]) for run in view["runs"]]
+    return shown
+
+
+def _run_summary(run, run_id):
+    return {**{k: v for k, v in run.items() if k not in ("snapshot", "details")},
+            "run_id": run_id, "number": run["run_id"]}
+
+
+def get_events(user, process_id, after):
+    """Своя часть журнала после курсора. Чтение ничего не запускает."""
+    with connection() as conn:
+        process = _visible_process(conn, user, process_id)
+        rows = processes_dao.journal_page(conn, processes_dao.number_of(process.id), after)
+    if rows is None:
+        raise ApiError(422, "invalid_request", "after", "Неизвестный курсор.")
+    view = process.view(user["agency"])
+    mine = {row["seq"] for row in view["journal"]}
+    payloads = {e["event_id"]: e["payload"] for e in view["events"]}
+    items = []
+    for row in rows:
+        entry = row["entry"]
+        if entry["seq"] not in mine:
+            continue
+        item = {k: v for k, v in entry.items() if k != "seq"}
+        if entry["kind"] == "delivered":
+            item["payload"] = payloads.get(entry["event_id"], {})
+        items.append({"cursor": row["cursor"], **item})
+    return {"items": items, "next": items[-1]["cursor"] if items else after,
+            "status": process.status, "busy": bool(process.queue)}
+
+
+def get_run(user, run_id):
+    _finance_only(user)
+    with connection() as conn:
+        row = processes_dao.get_run(conn, run_id)
+    if row is None:
+        raise ApiError(404, "not_found", None, "Расчёт не найден.")
+    return {**_run_summary(row["run"], row["id"]), "created_at": row["created_at"],
+            "process_id": processes_dao.public_id(row["process_id"]),
+            "snapshot": row["run"]["snapshot"], "details": row["run"]["details"]}
+
+
+# ----- исполнитель -----
+
+wake = threading.Event()
+
+
+def process_one():
+    """Обработать одно сообщение. False — очередь пуста или занята другими.
+
+    Взятие и обработка — разные транзакции. Если исполнитель остановится между
+    ними, сообщение вернётся в очередь после истечения аренды."""
+    with connection() as conn:
+        delivery = processes_dao.take(conn)
+    if delivery is None:
+        return False
+    with connection() as conn:
+        process = processes_dao.load(conn, delivery["process_id"], lock=True)
+        if not processes_dao.still_mine(conn, delivery):
+            return True
+        if delivery["attempts"] > MAX_ATTEMPTS:
+            process.fail("handler_error")
+            processes_dao.save(conn, process)
+            return True
+        if delivery["attempts"] > 1:
+            process.note_redelivery(delivery["attempts"])
+        process.step()
+        processes_dao.save(conn, process, done=delivery["id"])
+    return True
+
+
+def tick():
+    """Просроченные ожидания: повтор запроса или передача вопроса человеку."""
+    with connection() as conn:
+        overdue = processes_dao.overdue(conn)
+    for number in overdue:
+        with connection() as conn:
+            process = processes_dao.load(conn, number, lock=True)
+            process.tick()
+            processes_dao.save(conn, process)
+
+
+def run_pending():
+    while process_one():
+        pass
+
+
+class Worker(threading.Thread):
+    """Фоновый поток сервера. Несколько серверов делят одну очередь."""
+
+    def __init__(self, pause=1.0):
+        super().__init__(name="nordgard-worker", daemon=True)
+        self.pause = pause
+        self._stopping = threading.Event()
+
+    def run(self):
+        while not self._stopping.is_set():
+            wake.clear()
+            try:
+                tick()
+                run_pending()
+            except Exception as exc:  # поток обязан пережить сбой базы и обработчика
+                # Текст ошибки может содержать данные ведомства, в лог идёт только тип.
+                log.error("Сбой исполнителя: %s", type(exc).__name__)
+            wake.wait(self.pause)
+
+    def stop(self):
+        self._stopping.set()
+        wake.set()
+        self.join(timeout=5)

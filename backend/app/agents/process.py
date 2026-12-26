@@ -1,7 +1,8 @@
 """Процесс согласования: доставка сообщений, ожидание, версии и повторный отбор.
 
-Состояние хранится в памяти. Очередь, права и журнал в PostgreSQL заменят этот
-класс, обработчик и правила останутся прежними.
+Класс не знает о базе. В памяти (auto=True) он сам разбирает очередь до конца.
+На сервере dao/processes_dao.py восстанавливает его из PostgreSQL, исполнитель
+делает один step() и сохраняет всё изменённое одной транзакцией.
 """
 import copy
 import json
@@ -25,7 +26,7 @@ from .rules import publish
 DATA_DIR = Path(__file__).resolve().parent / "data"
 WAIT = timedelta(seconds=30)
 RETRIES = 1
-MAX_DELIVERIES = 200  # предел на один проход очереди
+MAX_DELIVERIES = 200  # предел сообщений в ответ на одно действие
 ACTIVE = ("collecting", "waiting", "calculating", "review")
 
 
@@ -62,7 +63,8 @@ def _utc_now():
 class Process:
     def __init__(self, process_id, plan_id, revision, *, profile="expanded_v2",
                  scenario_codes=("S0", "S1", "S2", "S3"), knowledge_version=1,
-                 setup=None, inputs=None, rules=None, policies=None, clock=_utc_now):
+                 setup=None, inputs=None, rules=None, policies=None, clock=_utc_now,
+                 auto=True):
         setup = copy.deepcopy(setup or load(profile))
         self.id, self.plan_id, self.revision = process_id, plan_id, revision
         self.scenario_codes = list(scenario_codes)
@@ -71,7 +73,7 @@ class Process:
         self.rules = publish(copy.deepcopy(rules or load("rules")))
         self.policies = copy.deepcopy(policies or load("policies"))
         self.inputs = copy.deepcopy(inputs or load_inputs())
-        self.setup, self.clock = setup, clock
+        self.setup, self.clock, self.auto = setup, clock, auto
         self.facts = setup["facts"]
         self.fact_version = 1
         self.status, self.reason = "created", None
@@ -80,11 +82,11 @@ class Process:
         self.events, self.journal, self.runs = [], [], []
         self.waits = {}      # запрос -> срок, попытка, передан ли человеку
         self.coordinator = setup["coordinator"]
-        self._queue = deque()
-        self._issued = 0       # номер внутреннего события
-        self._seen = set()     # (адресат, событие)
-        self._applied = {}     # (адресат, запрос) -> версия факта последнего ответа
-        self._recalculate = False
+        self.queue = deque()   # {"id": номер доставки в базе или None, "event": ...}
+        self.issued = 0        # номер внутреннего события
+        self.hops = 0          # сообщений после последнего действия снаружи
+        self.applied = {}      # (адресат, запрос) -> версия факта последнего ответа
+        self.recalculate = False
 
     # ----- действия снаружи -----
 
@@ -100,7 +102,7 @@ class Process:
                     self.required.append(code)
                 self._system(owner.split(":", 1)[1], "risk.detected",
                              {"project_code": code, "risk_code": risk})
-        return self._drain()
+        return self._settle()
 
     def respond(self, agency, body):
         """Сотрудник ведомства сообщает факт. Ответ адресату формирует его агент."""
@@ -137,13 +139,14 @@ class Process:
                                 {"project_code": request["payload"]["project_code"]},
                                 reply_to=request["event_id"],
                                 correlation_id=request["correlation_id"])
-        self._drain()
+        self.status = "collecting"
+        self._settle()
         return event_id
 
     def receive(self, event):
         """Принять сообщение из очереди: новое, повторное или опоздавшее."""
         self._enqueue(copy.deepcopy(event))
-        return self._drain()
+        return self._settle()
 
     def tick(self):
         """Срок ожидания: один повтор запроса, затем вопрос уходит человеку."""
@@ -156,11 +159,11 @@ class Process:
                 wait["attempt"] += 1
                 wait["deadline"] = now + WAIT
                 self._log("retry", request, attempt=wait["attempt"])
-                self._queue.append(request)
+                self.queue.append({"id": None, "event": request})
             else:
                 wait["escalated"] = True
                 self._log("escalated", request, to=request["recipient"], reason="no_response")
-        return self._drain()
+        return self._settle()
 
     def supersede(self):
         """План изменён: процесс прежней ревизии больше ничего не решает."""
@@ -192,8 +195,8 @@ class Process:
         return next(e for e in self.events if e["event_id"] == event_id)
 
     def _system(self, recipient, kind, payload, reply_to=None, correlation_id=None):
-        self._issued += 1
-        event_id = f"{self.id}-{self._issued}"
+        self.issued += 1
+        event_id = f"{self.id}-{self.issued}"
         self._enqueue({
             "schema_version": SCHEMA_VERSION, "event_id": event_id, "process_id": self.id,
             "plan_id": self.plan_id, "revision": self.revision,
@@ -222,26 +225,46 @@ class Process:
                     if isinstance(event.get(key), str) and event[key] in known}
             self._log("rejected", code=refusal.code, **safe)
             return
-        self._queue.append(event)
+        self.queue.append({"id": None, "event": event})
 
-    def _drain(self):
-        delivered = 0
-        while self._queue:
-            delivered += 1
-            if delivered > MAX_DELIVERIES:
-                self._queue.clear()
-                self.status, self.reason = "failed", "delivery_limit"
-                self._log("failed", reason=self.reason)
-                return self.status
-            self._deliver(self._queue.popleft())
-        if self._recalculate:
-            self._recalculate = False
-            self._calculate()
+    def _settle(self):
+        """Действие снаружи закончено: в памяти сразу разобрать очередь."""
+        self.hops = 0
+        while self.auto and self.queue:
+            self.step()
         return self.status
+
+    def step(self):
+        """Доставить одно сообщение. Отбор — после последнего сообщения в очереди."""
+        item = self.queue.popleft()
+        self.hops += 1
+        if self.hops > MAX_DELIVERIES:
+            self.fail("delivery_limit")
+            return
+        self._deliver(item["event"])
+        if self.queue:
+            return
+        if self.recalculate:
+            self.recalculate = False
+            self._calculate()
+        elif self.status == "collecting":
+            # Новых решений нет, например ответ не прошёл проверку прав.
+            self.status = self.runs[-1]["status"] if self.runs else "waiting"
+
+    def note_redelivery(self, attempt):
+        """Прежний исполнитель взял сообщение и не закончил."""
+        self._log("redelivered", self.queue[0]["event"], attempt=attempt)
+
+    def fail(self, reason):
+        self.queue.clear()
+        self.waits.clear()
+        self.status, self.reason = "failed", reason
+        self._log("failed", reason=reason)
 
     def _obstacle(self, event, now):
         """Почему сообщение остаётся в журнале без влияния на решение."""
-        if (event["recipient"], event["event_id"]) in self._seen:
+        if any((e["recipient"], e["event_id"]) == (event["recipient"], event["event_id"])
+               for e in self.events):
             return "duplicate"
         if self.status not in ACTIVE or event["revision"] != self.revision:
             return "stale"
@@ -254,7 +277,7 @@ class Process:
                 event["recipient"], event["sender"]}
             if asked is None or not parties <= {asked["sender"], asked["recipient"]}:
                 return "unlinked"
-            if event["fact_version"] <= self._applied.get(
+            if event["fact_version"] <= self.applied.get(
                     (event["recipient"], event["reply_to"]), 0):
                 return "old_fact"
         return None
@@ -268,12 +291,11 @@ class Process:
         state = self.states.get(agency) or new_state(agency)
         result = handle(state, event, self._permitted(agency, event, now), self.rules["rules"])
 
-        # Состояние, событие и исходящие фиксируются вместе. В базе это одна транзакция.
+        # Состояние, событие и исходящие фиксируются вместе: в базе это одна транзакция.
         self.states[agency] = result["state"]
-        self._seen.add((agency, event["event_id"]))
         self.events.append(event)
         if event["type"] in REPLIES and result["explanations"]:
-            self._applied[(agency, event["reply_to"])] = event["fact_version"]
+            self.applied[(agency, event["reply_to"])] = event["fact_version"]
             if event["type"] in FINAL_REPLIES:
                 self.waits.pop(event["reply_to"], None)
         if event["type"] in REQUESTS:
@@ -289,7 +311,7 @@ class Process:
                       **result["escalation"])
         for message in result["outgoing"]:
             self._enqueue(message)
-        self._recalculate = self._recalculate or result["recalculate"]
+        self.recalculate = self.recalculate or result["recalculate"]
 
     def _permitted(self, agency, event, now):
         """Только собственные действующие факты ведомства. Последняя версия факта

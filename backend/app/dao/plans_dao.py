@@ -32,7 +32,7 @@ def list_plans():
         with cursor(conn) as cur:
             cur.execute(
                 "SELECT id, name, year, revision, kind, updated_at "
-                "FROM plans ORDER BY updated_at DESC, id DESC"
+                "FROM plans WHERE kind <> 'portfolio' ORDER BY updated_at DESC, id DESC"
             )
             rows = cur.fetchall()
     return {
@@ -53,7 +53,8 @@ def list_plans():
 def get_plan(plan_id):
     with connection() as conn:
         with cursor(conn) as cur:
-            cur.execute("SELECT * FROM plans WHERE id = %s", (plan_id,))
+            # Планы expanded_v2 открываются только через /api/v2 с проверкой роли.
+            cur.execute("SELECT * FROM plans WHERE id = %s AND kind <> 'portfolio'", (plan_id,))
             plan_row = cur.fetchone()
             if not plan_row:
                 return None
@@ -437,7 +438,8 @@ def insert_plan(plan):
 def update_plan(plan_id, plan, expected_revision):
     with connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT revision FROM plans WHERE id = %s FOR UPDATE", (plan_id,))
+            cur.execute("SELECT revision FROM plans WHERE id = %s AND kind <> 'portfolio' "
+                        "FOR UPDATE", (plan_id,))
             row = cur.fetchone()
             if not row:
                 raise NotFoundError("План не найден.")

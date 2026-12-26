@@ -3,6 +3,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+from ..model.portfolio import calculate
 from ..utils import fmt_decimal
 
 INPUTS_PATH = Path(__file__).resolve().parent.parent / "data" / "expanded_inputs.json"
@@ -11,6 +12,52 @@ JUNE = "2027-06-30"
 
 def load_inputs():
     return json.loads(INPUTS_PATH.read_text(encoding="utf-8"))
+
+
+# Что можно менять в плане: тип объекта -> поле -> где лежит значение.
+EDITABLE = {
+    "project": ("source_allowed", "hours", "savings", "nominal_cost", "additional_income"),
+    "scenario": ("limit",),
+    "resource": ("total",),
+    "cash": ("limit",),
+}
+
+
+class ChangeError(ValueError):
+    """Правка отклонена. field — номер правки, значение в текст не попадает."""
+
+    def __init__(self, index, message):
+        super().__init__(message)
+        self.field, self.message = f"changes.{index}", message
+
+
+def apply_changes(inputs, changes):
+    """Новая версия входов. Одна запрещённая правка отклоняет весь набор."""
+    inputs = json.loads(json.dumps(inputs))
+    for i, change in enumerate(changes):
+        kind, _, code = change["object"].partition(":")
+        field, value = change["field"], change["value"]
+        if field not in EDITABLE.get(kind, ()):
+            raise ChangeError(i, "Это поле нельзя изменить.")
+        if kind == "project" and code in inputs["projects"]:
+            if field in ("nominal_cost", "additional_income"):
+                if not isinstance(value, dict) or not set(value) <= set(inputs["scenarios"]):
+                    raise ChangeError(i, "Укажите значения по сценариям.")
+                value = {**inputs["projects"][code][field], **value}
+            inputs["projects"][code][field] = value
+        elif kind == "scenario" and code in inputs["scenarios"]:
+            inputs["limits"][inputs["scenarios"].index(code)] = value
+        elif kind == "resource" and code == "hours":
+            inputs["hours"]["total"] = value
+        elif kind == "cash" and code == JUNE:
+            inputs["june_limit"] = value
+        else:
+            raise ChangeError(i, "Такого объекта в плане нет.")
+        # Правку проверяет сама модель: типы, единицы и границы описаны в ней.
+        checked = calculate(build_portfolio_snapshot(inputs), list(inputs["scenarios"]))
+        if checked["status"] == "invalid_input":
+            raise ChangeError(i, "Недопустимое значение.")
+    return inputs
 
 
 def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100):
