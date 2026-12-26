@@ -645,7 +645,7 @@ def test_m38_old_database_keeps_its_data():
         tables = ("plans", "runs", "facts", "rules")
         before = [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables]
         assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies",
-                             "005_imports"]
+                             "005_imports", "006_knowledge"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
         assert sql("SELECT count(*) FROM agencies") == [(6,)]

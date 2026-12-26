@@ -1,15 +1,16 @@
 """API версии 2: вход, планы expanded_v2 и согласование между ведомствами."""
-from typing import Annotated, Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, Header, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from ..adapters.income_import import MAX_FILE
 from ..errors import ApiError
-from ..services import auth_service, income_service, process_service, risk_service
+from ..services import (auth_service, income_service, knowledge_service, process_service,
+                        risk_service)
 
 router = APIRouter(prefix="/v2")
 
@@ -54,6 +55,41 @@ class Answer(Body):
 
 class Publish(Body):
     revision: int
+
+
+class AddEdge(Body):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    op: Literal["add"]
+    relation: str
+    start: str = Field(alias="from")
+    end: str = Field(alias="to")
+    public: bool = True
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+class CloseEdge(Body):
+    op: Literal["close"]
+    edge_id: int
+
+
+class GraphDraft(Body):
+    based_on: int
+    basis: str = Field(min_length=3, max_length=500)
+    changes: List[Annotated[Union[AddEdge, CloseEdge], Field(discriminator="op")]] = Field(
+        min_length=1, max_length=50)
+
+
+class NormRef(Body):
+    title: str = Field(min_length=1, max_length=200)
+    url: HttpUrl
+
+
+class NormVersion(Body):
+    version: int
+    body: str = Field(min_length=3, max_length=2000)
+    clause: str = Field(min_length=1, max_length=300)
+    refs: List[NormRef] = Field(max_length=10)
+    effective_from: str
 
 
 class RiskBody(Body):
@@ -193,3 +229,49 @@ def get_import(import_id: int, user: User):
 @router.post("/imports/{import_id}/publish", tags=["v2: загрузка доходов"])
 def publish_import(import_id: int, body: Publish, user: User, response: Response, key: Key = None):
     return _reply(response, income_service.publish(user, key, import_id, body.model_dump()))
+
+
+@router.get("/knowledge/versions", tags=["v2: база знаний"])
+def knowledge_versions(user: User):
+    return knowledge_service.versions(user)
+
+
+@router.get("/knowledge/nodes", tags=["v2: база знаний"])
+def knowledge_nodes(user: User):
+    return knowledge_service.nodes(user)
+
+
+@router.get("/knowledge/relations", tags=["v2: база знаний"])
+def knowledge_relations(user: User):
+    return knowledge_service.relations(user)
+
+
+@router.get("/knowledge", tags=["v2: база знаний"])
+def read_knowledge(root: str, user: User, version: Optional[int] = None, depth: int = 1):
+    return knowledge_service.read(user, root, version, depth)
+
+
+@router.post("/knowledge/versions", status_code=201, tags=["v2: база знаний"])
+def draft_knowledge(body: GraphDraft, user: User, response: Response, key: Key = None):
+    return _reply(response, knowledge_service.create_draft(user, key, body.model_dump(by_alias=True)))
+
+
+@router.post("/knowledge/{draft_id}/publish", tags=["v2: база знаний"])
+def publish_knowledge(draft_id: int, user: User, response: Response, key: Key = None):
+    return _reply(response, knowledge_service.publish(user, key, draft_id))
+
+
+@router.get("/rules/{code}", tags=["v2: база знаний"])
+def rule_card(code: str, user: User, at: Optional[str] = None):
+    return knowledge_service.rule(user, code, at)
+
+
+@router.get("/norms/{code}", tags=["v2: база знаний"])
+def norm_card(code: str, user: User, at: Optional[str] = None):
+    return knowledge_service.norm(user, code, at)
+
+
+@router.post("/norms/{code}", status_code=201, tags=["v2: база знаний"])
+def add_norm_version(code: str, body: NormVersion, user: User, response: Response, key: Key = None):
+    return _reply(response, knowledge_service.add_norm_version(user, key, code,
+                                                               body.model_dump(mode="json")))

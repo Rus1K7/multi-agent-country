@@ -1,0 +1,280 @@
+"""База знаний: видимость, версии, проверка изменений, основания (M01, M23, M31–M33)."""
+import json
+import threading
+import uuid
+from datetime import date, timedelta
+
+import pytest
+
+from app.agents.graph_check import check
+from app.agents.knowledge import Knowledge
+from app.agents.process import load
+from app.dao import health, knowledge_dao
+from app.dao.database import connection
+from app.dao.migrations import migrate
+from app.services import process_service
+from tests.conftest import temporary_database
+from tests.test_api_v2 import API, START, _answer, _chosen, client, seats, sql  # noqa: F401
+
+RELATIONS = [
+    {"relation": "depends_on", "from_kind": "project", "to_kind": "project", "acyclic": True},
+    {"relation": "informs", "from_kind": "project", "to_kind": "project", "acyclic": False},
+    {"relation": "changes", "from_kind": "project", "to_kind": "kpi", "acyclic": False},
+    {"relation": "owned_by", "from_kind": "kpi", "to_kind": "agency", "acyclic": False},
+    {"relation": "proposed_by", "from_kind": "project", "to_kind": "agency", "acyclic": False}]
+KINDS = {**{f"project:{c}": "project" for c in "ABC"}, "kpi:K": "kpi", "agency:X": "agency"}
+EDGES = [{"id": i, "relation": "proposed_by", "from": f"project:{c}", "to": "agency:X", "actors": []}
+         for i, c in enumerate("ABC", 1)] + [
+    {"id": 9, "relation": "owned_by", "from": "kpi:K", "to": "agency:X", "actors": []}]
+
+
+def _add(relation, start, end):
+    return {"op": "add", "relation": relation, "from": start, "to": end, "actors": ["ROUTER"]}
+
+
+# ----- проверка изменений, без базы -----
+
+def test_m33_dependency_cycle_is_shown_with_its_path():
+    changes = [_add("depends_on", "project:A", "project:B"), _add("depends_on", "project:B", "project:C"),
+               _add("depends_on", "project:C", "project:A")]
+    error, = check(EDGES, changes, KINDS, RELATIONS)
+    assert error["path"] == ["project:A", "project:B", "project:C", "project:A"]
+    assert "A → B → C → A" in error["message"]
+    assert check(EDGES, changes[:2], KINDS, RELATIONS) == []
+
+
+def test_m33_mutual_information_is_allowed():
+    changes = [_add("informs", "project:A", "project:B"), _add("informs", "project:B", "project:A")]
+    assert check(EDGES, changes, KINDS, RELATIONS) == []
+
+
+@pytest.mark.parametrize("change, part", [
+    (_add("depends_on", "project:A", "project:A"), "сам с собой"),
+    (_add("changes", "kpi:K", "project:A"), "не соединяет"),
+    (_add("changes", "project:Z", "kpi:K"), "нет в базе"),
+    (_add("proposed_by", "project:A", "agency:X"), "уже есть"),
+    ({"op": "close", "edge_id": 77}, "действующей связи нет"),
+    ({"op": "close", "edge_id": 9}, "K останется без ответственного")])
+def test_wrong_changes_are_explained(change, part):
+    edges = EDGES + [{"id": 10, "relation": "changes", "from": "project:A", "to": "kpi:K", "actors": []}]
+    assert any(part in e["message"] for e in check(edges, [change], KINDS, RELATIONS))
+
+
+# ----- API и база -----
+
+needs_db = pytest.mark.skipif(not health(), reason="PostgreSQL недоступна (docker compose up -d db)")
+
+
+@pytest.fixture
+def fresh(seats):  # noqa: F811
+    """Своя база: версии графа общие для всех, тесты не должны мешать друг другу."""
+    from app.services import auth_service
+    from tests.test_api_v2 import Seat
+    with temporary_database():
+        migrate()
+        password = uuid.uuid4().hex
+        auth_service.ensure_demo_users(password)
+        yield {agency: Seat(login, password) for login, _, agency in auth_service.DEMO_USERS}
+
+
+def _draft(seat, changes, based_on=1, status=201):
+    return seat.send("/knowledge/versions", {
+        "based_on": based_on, "basis": "Учебный опыт", "changes": changes}, status)
+
+
+EDU_LINK = {"op": "add", "relation": "changes", "from": "project:B", "to": "kpi:EDU01"}
+
+
+@needs_db
+def test_first_version_routes_like_the_profile():
+    with connection() as conn:
+        stored = Knowledge(knowledge_dao.edges(conn, 1, routed=True))
+    profile = Knowledge([e for e in load("expanded_v2")["edges"] if e["since"] == 1])
+    assert stored.affected("OUTAGE", 1) == profile.affected("OUTAGE", 1)
+    assert sorted(stored.resources(1)) == sorted(profile.resources(1))
+    assert stored.shared_groups(1) == profile.shared_groups(1)
+
+
+@needs_db
+def test_m01_goal_leads_to_owner_and_project(seats):  # noqa: F811
+    seat = seats["HEALTH"]
+    view = seat.get("/knowledge?root=goal:HEALTH&depth=3")
+    nodes = {n["id"]: n for n in view["nodes"]}
+    assert {"program:OBSERVE", "project:B", "kpi:HEALTH01"} <= set(nodes)
+    kpi = seat.get("/knowledge?root=kpi:HEALTH01")
+    linked = {(e["relation"], e["to"]) for e in kpi["edges"] if e["from"] == "kpi:HEALTH01"}
+    assert {("owned_by", "agency:HEALTH"), ("measured_in", "territory:NG")} <= linked
+    attrs = next(n for n in kpi["nodes"] if n["id"] == "kpi:HEALTH01")["attrs"]
+    assert (attrs["unit"], attrs["minimum"], attrs["deadline"]) == ("чел.", 9000, "2027-12-31")
+    with connection() as conn:  # у каждого показателя графа есть ответственный
+        edges = knowledge_dao.edges(conn, 1)
+    kpis = {e["to"] for e in edges if e["relation"] == "changes"}
+    assert kpis <= {e["from"] for e in edges if e["relation"] == "owned_by"}
+
+
+@needs_db
+def test_closed_part_of_graph_is_not_mentioned(seats):  # noqa: F811
+    for agency, seat in seats.items():
+        seen = json.dumps([seat.get("/knowledge/nodes"), seat.get("/knowledge?root=project:B&depth=3")])
+        assert "PRIVATE" not in seen, agency
+        seat.get("/knowledge?root=kpi:PRIVATE", 404)
+    hidden, missing = (seats["EDU"].get(f"/knowledge?root={r}", 404) for r in ("risk:OUTAGE", "risk:NO"))
+    assert hidden["message"] == missing["message"]
+    around_c = {n["id"] for n in seats["HEALTH"].get("/knowledge?root=project:C&depth=2")["nodes"]}
+    assert "group:GRP-7" not in around_c and "resource:WORKSHOP" not in around_c
+    assert "group:GRP-7" in {n["id"] for n in seats["LABOUR"].get("/knowledge?root=project:C")["nodes"]}
+
+
+@needs_db
+def test_hidden_edge_does_not_open_a_way_around(fresh):
+    # Узел открыт, но связь к нему закрыта: из проекта его не видно.
+    sql("UPDATE kg_edges SET actors = '{}' WHERE from_id = 'project:B' AND to_id = 'kpi:SCIENCE01'")
+    view = fresh["HEALTH"].get("/knowledge?root=project:B&depth=1")
+    assert "kpi:SCIENCE01" not in {n["id"] for n in view["nodes"]}
+
+
+@needs_db
+def test_depth_limit_reports_incomplete_view(seats):  # noqa: F811
+    assert seats["HEALTH"].get("/knowledge?root=goal:HEALTH&depth=1")["complete"] is False
+    seats["HEALTH"].get("/knowledge?root=goal:HEALTH&depth=9", 422)
+
+
+@needs_db
+def test_m31_m32_new_link_changes_who_is_asked(fresh):
+    finance = fresh["FINANCE"]
+    plan = finance.send("/plans", {}, 201)["id"]
+    old = finance.send(f"/plans/{plan}/processes", START, 202)["process_id"]
+    process_service.run_pending()
+
+    draft = _draft(finance, [EDU_LINK])
+    assert [(a["agency"], "EDU01" in a["question"]) for a in draft["added"]] == [("Минобр", True)]
+    assert draft["removed"] == [] and finance.get("/knowledge/versions")["latest"] == 1
+    published = finance.send(f"/knowledge/{draft['id']}/publish", {}, 200)
+    assert published == {"version": 2, "changed": True}
+
+    def asked(process_id):
+        return {r for r, in sql("SELECT recipient FROM process_events WHERE process_id = %s "
+                                "AND event->>'type' = 'risk.detected'", int(process_id[1:]))}
+    second = finance.send("/plans", {}, 201)["id"]
+    new = finance.send(f"/plans/{second}/processes", {**START, "knowledge_version": 2}, 202)["process_id"]
+    process_service.run_pending()
+    assert (asked(old), asked(new)) == ({"HEALTH"}, {"HEALTH", "EDU"})
+    # Начатое согласование закончится на своей версии графа.
+    _answer(fresh, old)
+    process_service.run_pending()
+    assert _chosen(fresh, old)[-1][0] == ["B", "D"]
+    assert finance.get(f"/processes/{old}")["knowledge_version"] == 1
+    # Прежняя версия читается как раньше.
+    for version, seen in ((1, False), (2, True)):
+        view = finance.get(f"/knowledge?root=project:B&version={version}")
+        assert ("kpi:EDU01" in {n["id"] for n in view["nodes"]}) == seen
+
+
+@needs_db
+def test_m31_limited_role_sees_one_recipient(fresh):
+    finance = fresh["FINANCE"]
+    finance.send(f"/knowledge/{_draft(finance, [EDU_LINK])['id']}/publish", {}, 200)
+    with connection() as conn:
+        graph = Knowledge(knowledge_dao.edges(conn, 2))
+    found = {actor: sorted({p[-1] for p in graph.affected("OUTAGE", 2, actor)})
+             for actor in ("ROUTER", "LIMITED")}
+    assert found == {"ROUTER": ["agency:EDU", "agency:HEALTH"], "LIMITED": ["agency:HEALTH"]}
+
+
+@needs_db
+def test_m33_cycle_is_not_published(fresh):
+    finance = fresh["FINANCE"]
+    refusal = _draft(finance, [
+        {"op": "add", "relation": "depends_on", "from": "project:A", "to": "project:B"},
+        {"op": "add", "relation": "depends_on", "from": "project:B", "to": "project:A"}], status=200)
+    assert refusal["id"] is None and refusal["errors"][0]["path"] == ["project:A", "project:B", "project:A"]
+    assert finance.get("/knowledge/versions")["latest"] == 1
+
+
+@needs_db
+def test_closing_the_risk_link_removes_the_question(fresh):
+    finance = fresh["FINANCE"]
+    edge = next(e for e in finance.get("/knowledge?root=risk:OUTAGE")["edges"] if e["relation"] == "affects")
+    draft = _draft(finance, [{"op": "close", "edge_id": edge["id"]}])
+    assert [a["agency"] for a in draft["removed"]] == ["Минздрав"]
+
+
+@needs_db
+def test_graph_version_conflict(fresh):
+    finance = fresh["FINANCE"]
+    first, second = (_draft(finance, [{**EDU_LINK, "to": kpi}]) for kpi in ("kpi:EDU01", "kpi:LABOUR01"))
+    codes = []
+
+    def publish(draft):
+        codes.append(client.post(f"{API}/knowledge/{draft['id']}/publish", headers={
+            **finance.headers, "Idempotency-Key": uuid.uuid4().hex}).status_code)
+    threads = [threading.Thread(target=publish, args=(d,)) for d in (first, second)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert sorted(codes) == [200, 409] and finance.get("/knowledge/versions")["latest"] == 2
+    _draft(finance, [EDU_LINK], based_on=1, status=409)
+
+
+@needs_db
+def test_only_finance_changes_knowledge(seats):  # noqa: F811
+    for path, body in (("/knowledge/versions", {"based_on": 1, "basis": "опыт", "changes": [EDU_LINK]}),
+                       ("/knowledge/1/publish", {}), ("/norms/NG-SRC-01", _edition())):
+        assert seats["EDU"].send(path, body, 403)["code"] == "forbidden"
+
+
+@needs_db
+def test_unknown_graph_version_cannot_be_used(seats):  # noqa: F811
+    plan = seats["FINANCE"].send("/plans", {}, 201)["id"]
+    refusal = seats["FINANCE"].send(f"/plans/{plan}/processes", {**START, "knowledge_version": 99}, 422)
+    assert refusal["field"] == "knowledge_version"
+
+
+@needs_db
+def test_decision_shows_the_path_that_led_to_the_question(seats):  # noqa: F811
+    plan = seats["FINANCE"].send("/plans", {}, 201)["id"]
+    process_id = seats["FINANCE"].send(f"/plans/{plan}/processes", START, 202)["process_id"]
+    process_service.run_pending()
+    _answer(seats, process_id)
+    process_service.run_pending()
+    evidence = seats["FINANCE"].get(f"/processes/{process_id}")["runs"][-1]["evidence"]
+    paths = {(e["kind"], e["subject"]): e["paths"] for e in evidence}
+    assert paths[("admission", "B")] == [["risk:OUTAGE", "project:B", "kpi:HEALTH01", "agency:HEALTH"]]
+    assert paths[("joint_choice", "C+D")] == [["project:C", "group:GRP-7", "project:D"]]
+
+
+# ----- основания правил (M23) -----
+
+def _edition(**change):
+    return {"version": 1, "body": "Новая редакция", "clause": "Пункт 2", "refs": [],
+            "effective_from": (date.today() + timedelta(days=30)).isoformat(), **change}
+
+
+@needs_db
+def test_every_rule_has_a_basis_card(seats):  # noqa: F811
+    for rule in load("rules")["rules"]:
+        card = seats["TREASURY"].get(f"/rules/{rule['code']}")
+        assert card["norm"]["current"]["code"] == rule["basis_code"], rule["code"]
+    card = seats["FINANCE"].get("/rules/K01")
+    assert card["norm"]["current"]["refs"][0]["title"] == "БК РФ, статья 38"
+    assert card["conditions"] == [{"op": "not_in", "left": "purpose", "right": "allowed_purposes"}]
+
+
+@needs_db
+def test_m23_future_edition_does_not_replace_the_reason(fresh):
+    finance = fresh["FINANCE"]
+    saved = finance.send("/norms/NG-SRC-01", _edition(), 201)
+    today = finance.get("/rules/K01")["norm"]
+    assert (today["current"]["version"], [n["version"] for n in today["upcoming"]]) == (1, [2])
+    later = finance.get(f"/rules/K01?at={saved['effective_from']}")["norm"]
+    assert (later["current"]["version"], later["upcoming"]) == (2, [])
+    finance.send("/norms/NG-SRC-01", _edition(), 409)
+    earlier = _edition(version=2, effective_from=(date.today() + timedelta(days=5)).isoformat())
+    assert finance.send("/norms/NG-SRC-01", earlier, 422)["field"] == "effective_from"
+
+
+@needs_db
+@pytest.mark.parametrize("change", [
+    {"effective_from": date.today().isoformat()}, {"effective_from": "завтра"},
+    {"refs": [{"title": "x", "url": "javascript:alert(1)"}]}, {"body": ""}])
+def test_wrong_edition_is_refused(seats, change):  # noqa: F811
+    seats["FINANCE"].send("/norms/NG-CAP-01", _edition(**change), 422)

@@ -2,6 +2,7 @@
 from psycopg2.extras import Json
 
 from ..agents.process import Process, load as load_data
+from . import knowledge_dao
 from .database import cursor
 
 ACTIVE = ("created", "collecting", "waiting", "calculating", "review")
@@ -22,7 +23,9 @@ def create(conn, plan, scenario_codes, knowledge_version, user_id):
     with conn.cursor() as cur:
         cur.execute("SELECT nextval(pg_get_serial_sequence('processes', 'id'))")
         number = cur.fetchone()[0]
-        setup = {**load_data(plan["profile"]), "facts": plan["facts"]}
+        # Процесс хранит свою копию связей: публикация новой версии его не изменит.
+        setup = {**load_data(plan["profile"]), "facts": plan["facts"],
+                 "edges": knowledge_dao.edges(conn, knowledge_version, routed=True)}
         process = Process(public_id(number), plan["id"], plan["revision"], setup=setup,
                           scenario_codes=scenario_codes, knowledge_version=knowledge_version,
                           inputs=plan["inputs"], auto=False)
@@ -60,6 +63,8 @@ def load(conn, number, lock=False):
         # До этапа 2 хранились только коды проектов, которым нужен медицинский допуск.
         process.required = [need if isinstance(need, dict) else {"kind": "admission", "subject": need}
                             for need in state.get("required", [])]
+        process.paths = state.get("paths", {})
+        process.started_at = row["created_at"]
         process.fact_version = state.get("fact_version", 1)
         process.issued, process.hops = state.get("issued", 0), state.get("hops", 0)
         process.recalculate = state.get("recalculate", False)
@@ -92,7 +97,7 @@ def save(conn, process, done=None):
             "UPDATE processes SET status = %s, reason = %s, cursor = %s, updated_at = now() "
             "WHERE id = %s",
             (process.status, process.reason, Json({
-                "required": process.required, "fact_version": process.fact_version,
+                "required": process.required, "paths": process.paths, "fact_version": process.fact_version,
                 "issued": process.issued, "hops": process.hops,
                 "recalculate": process.recalculate,
                 "applied": [[a, r, v] for (a, r), v in process.applied.items()]}), number))

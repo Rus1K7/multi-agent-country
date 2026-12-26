@@ -10,7 +10,7 @@ from psycopg2.extras import Json
 from ..adapters.portfolio_adapter import ChangeError, apply_changes, load_inputs
 from ..agents.facts import change_facts, own_facts
 from ..agents.process import ProcessError, load
-from ..dao import processes_dao
+from ..dao import knowledge_dao, processes_dao
 from ..dao.database import connection, cursor, snapshot
 from ..errors import ApiError
 
@@ -164,6 +164,9 @@ def start(user, key, plan_id, body):
         if not set(body["scenario_codes"]) <= set(plan["inputs"]["scenarios"]) or len(
                 set(body["scenario_codes"])) != len(body["scenario_codes"]):
             raise ApiError(422, "invalid_request", "scenario_codes", "Проверьте набор сценариев.")
+        if body["knowledge_version"] > knowledge_dao.latest(conn):
+            raise ApiError(422, "invalid_request", "knowledge_version",
+                           "Такой версии базы знаний нет.")
         try:
             process = processes_dao.create(conn, plan, body["scenario_codes"],
                                            body["knowledge_version"], user["id"])
@@ -224,7 +227,8 @@ def get_process(user, process_id):
     shown = {
         "process_id": process.id, "plan_id": process.plan_id, "revision": process.revision,
         "status": process.status, "reason": process.reason, "agency": user["agency"],
-        "busy": bool(process.queue),
+        "busy": bool(process.queue), "started_at": process.started_at,
+        "knowledge_version": process.knowledge_version,
         "conclusions": process.states.get(user["agency"], {}).get("projects", {}),
         "tasks": [{"request_id": task, "sender": asked[task]["sender"],
                    "type": asked[task]["type"],

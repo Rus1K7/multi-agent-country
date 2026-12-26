@@ -70,6 +70,7 @@ class Process:
         self.fact_version = max((f["version"] for f in self.facts), default=1)
         self.status, self.reason = "created", None
         self.required = []   # каких решений ждёт отбор: {"kind": ..., "subject": "B" или "C+D"}
+        self.paths = {}      # "admission:B" -> пути в графе, из-за которых задан вопрос
         self.states = {}
         self.events, self.journal, self.runs = [], [], []
         self.waits = {}      # запрос -> срок, попытка, передан ли человеку
@@ -89,26 +90,32 @@ class Process:
         version, projects = self.knowledge_version, self.inputs["projects"]
         self._system(self.coordinator, "process.started", {"profile": self.setup["profile"]})
         for code in sorted(projects):
-            self._ask(self.coordinator, "source", "project.submitted", {"project_code": code})
+            self._ask(self.coordinator, "source", "project.submitted", {"project_code": code},
+                      [f"project:{code}"])
         for risk in self.setup["risks"]:
-            for _, project, _, owner in self.knowledge.affected(risk, version):
-                self._ask(owner.split(":", 1)[1], "admission", "risk.detected",
-                          {"project_code": project.split(":", 1)[1], "risk_code": risk})
+            for path in self.knowledge.affected(risk, version):
+                code = path[1].split(":", 1)[1]
+                if code in projects:
+                    self._ask(path[-1].split(":", 1)[1], "admission", "risk.detected",
+                              {"project_code": code, "risk_code": risk}, path)
         for code, resource, owner in self.knowledge.resources(version):
             if code in projects:
                 self._ask(owner, "readiness", "resource.check",
-                          {"project_code": code, "resource_code": resource})
+                          {"project_code": code, "resource_code": resource},
+                          [f"project:{code}", f"resource:{resource}", f"agency:{owner}"])
         for group, first, second, owner in self.knowledge.shared_groups(version):
             if first in projects and second in projects:
                 self._ask(owner, "joint_choice", "overlap.suspected",
-                          {"project_code": first, "other_project": second, "group_code": group})
+                          {"project_code": first, "other_project": second, "group_code": group},
+                          [f"project:{first}", f"group:{group}", f"project:{second}"])
         return self._settle()
 
-    def _ask(self, agency, kind, event_type, payload):
+    def _ask(self, agency, kind, event_type, payload, path):
         """Поставить вопрос ведомству и запомнить, что без ответа отбор не окончательный."""
         need = {"kind": kind, "subject": subject(payload)}
         if need not in self.required:
             self.required.append(need)
+        self.paths.setdefault(f"{kind}:{need['subject']}", []).append(path)
         self._system(agency, event_type, payload)
 
     def respond(self, agency, body):
@@ -360,6 +367,7 @@ class Process:
             else:
                 evidence.append({**need, "decision": value,
                                  "decided_by": self._event(row["event_id"])["payload"]["rule_code"],
+                                 "paths": self.paths.get(f"{kind}:{about}", []),
                                  "chain": self._chain(row["event_id"])})
         admissions = {code: {"decision": value, "guaranteed": known.get(code, {}).get(
             "confirmed_guarantee", {}).get("value")}

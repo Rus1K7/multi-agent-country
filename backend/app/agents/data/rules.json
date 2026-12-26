@@ -11,7 +11,8 @@
       "all": [{"op": "lt", "left": "base", "right": "minimum"}],
       "then": [{"action": "derive", "field": "deficit", "subtract": ["minimum", "base"]}],
       "explain": "Охват $base ниже минимума $minimum. Дефицит — $deficit.",
-      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
       "math_ref": "β4 (10)",
       "tests": ["M04"]
     },
@@ -32,7 +33,8 @@
         {"action": "emit", "type": "guarantee.request", "recipient": "SCIENCE"}
       ],
       "explain": "Проект $project_code зависит от резервного порядка, гарантия неизвестна. Запрошена сводная гарантия не ниже $minimum. До ответа проект не допускается.",
-      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
       "math_ref": "β4 (10)",
       "tests": ["M04"]
     },
@@ -58,7 +60,8 @@
         }
       ],
       "explain": "Гарантия $guaranteed ≥ минимума $minimum, подтверждение $evidence_code действует. Проект $project_code прошёл медицинскую проверку.",
-      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
       "math_ref": "β4 (10)",
       "tests": ["M04", "M05", "M06", "M09"]
     },
@@ -85,7 +88,8 @@
         }
       ],
       "explain": "Гарантия $guaranteed ниже минимума $minimum, не хватает $shortage. Подтверждение $evidence_code. Проект $project_code не допущен.",
-      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
       "math_ref": "β4 (10)",
       "tests": ["M06"]
     },
@@ -100,7 +104,8 @@
       "all": [{"op": "exists", "field": "reason_code"}],
       "then": [{"action": "derive", "field": "health_admission", "value": "unknown"}],
       "explain": "Подтверждения по проекту $project_code пока нет ($reason_code). Нет ответа — нет согласия, ожидание продолжается.",
-      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
       "math_ref": "β4 (10)",
       "tests": ["M04"]
     },
@@ -122,7 +127,8 @@
         }
       ],
       "explain": "Охват $base без проекта не ниже минимума $minimum. Гарантия от резерва проекта $project_code не требуется.",
-      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
       "math_ref": "β4 (10)",
       "tests": []
     },
@@ -143,7 +149,8 @@
         {"action": "emit", "type": "guarantee.response", "recipient": "HEALTH", "valid_until": "evidence_valid_until"}
       ],
       "explain": "Резерв по проекту $project_code подтверждён документом $evidence_code. Передана сводная гарантия $guaranteed.",
-      "basis": "Порядок обмена сведениями о резерве, учебная редакция.",
+      "basis_code": "NG-DATA-01",
+      "basis": "Минимум сведений в обмене: передаются итоговое число, срок и код документа.",
       "math_ref": "β4 (10)",
       "tests": ["M05", "M06"]
     },
@@ -160,7 +167,8 @@
         {"action": "emit", "type": "guarantee.unknown", "recipient": "HEALTH", "payload": {"reason_code": "answer"}}
       ],
       "explain": "Действующего подтверждения резерва по проекту $project_code нет. Вопрос передан сотруднику ведомства.",
-      "basis": "Порядок обмена сведениями о резерве, учебная редакция.",
+      "basis_code": "NG-DATA-01",
+      "basis": "Минимум сведений в обмене: передаются итоговое число, срок и код документа.",
       "math_ref": "β4 (10)",
       "tests": ["M04"]
     },
@@ -174,7 +182,8 @@
       "all": [{"op": "exists", "field": "profile"}],
       "then": [{"action": "recalculate"}],
       "explain": "Процесс начат, профиль $profile. Отбор идёт среди подтверждённых заявок.",
-      "basis": "Порядок отбора проектов, учебная редакция.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "β5 (11)",
       "tests": ["M04"]
     },
@@ -192,7 +201,8 @@
         {"action": "recalculate"}
       ],
       "explain": "Получено решение по проекту $project_code: $decision, правило $rule_code. Отбор повторяется.",
-      "basis": "Порядок отбора проектов, учебная редакция.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "β5 (11)",
       "tests": ["M05", "M06"]
     },
@@ -206,7 +216,8 @@
       "all": [{"op": "exists", "field": "source_code"}, {"op": "exists", "field": "purpose"}],
       "then": [{"action": "emit", "type": "source.request", "recipient": "TREASURY"}],
       "explain": "Проект $project_code хочет использовать источник $source_code на цель «$purpose». Запрошено разрешение Казначейства.",
-      "basis": "Порядок отбора проектов, учебная редакция.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "β4 (10)",
       "tests": ["M10"]
     },
@@ -221,7 +232,8 @@
       "all": [{"op": "exists", "field": "decision"}],
       "then": [{"action": "derive", "field": "source", "from": "decision"}, {"action": "recalculate"}],
       "explain": "Казначейство решило по источнику проекта $project_code: $decision, правило $rule_code.",
-      "basis": "Порядок отбора проектов, учебная редакция.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "β4 (10)",
       "tests": ["M10"]
     },
@@ -236,7 +248,8 @@
       "all": [{"op": "exists", "field": "reason_code"}],
       "then": [{"action": "derive", "field": "source", "value": "unknown"}, {"action": "recalculate"}],
       "explain": "Перечня целей источника $source_code пока нет. Проект $project_code ждёт разрешения.",
-      "basis": "Порядок отбора проектов, учебная редакция.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "β4 (10)",
       "tests": ["M10"]
     },
@@ -250,7 +263,8 @@
       "all": [{"op": "exists", "field": "decision"}],
       "then": [{"action": "derive", "field": "readiness", "from": "decision"}, {"action": "recalculate"}],
       "explain": "Готовность проекта $project_code: $decision, правило $rule_code.",
-      "basis": "Порядок отбора проектов, учебная редакция.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "β4 (10)",
       "tests": ["M21", "M41"]
     },
@@ -264,7 +278,8 @@
       "all": [{"op": "exists", "field": "decision"}],
       "then": [{"action": "derive", "field": "joint_choice", "from": "decision"}, {"action": "recalculate"}],
       "explain": "Совместный выбор $project_code и $other_project: $decision, правило $rule_code. Оба проекта остаются кандидатами.",
-      "basis": "Порядок отбора проектов, учебная редакция.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "β4 (10)",
       "tests": ["M07"]
     },
@@ -286,6 +301,7 @@
         }
       ],
       "explain": "Источник $source_code не разрешает цель «$purpose». В перечне: $allowed_purposes.",
+      "basis_code": "NG-SRC-01",
       "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
       "math_ref": "β4 (10)",
       "tests": ["M10"]
@@ -308,6 +324,7 @@
         }
       ],
       "explain": "Источник $source_code разрешает цель «$purpose».",
+      "basis_code": "NG-SRC-01",
       "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
       "math_ref": "β4 (10)",
       "tests": ["M10"]
@@ -330,6 +347,7 @@
         }
       ],
       "explain": "Перечня целей источника $source_code нет. Отсутствие перечня — не разрешение, вопрос передан сотруднику.",
+      "basis_code": "NG-SRC-01",
       "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
       "math_ref": "β4 (10)",
       "tests": ["M10"]
@@ -347,7 +365,8 @@
         {"action": "emit", "type": "overlap.request", "recipient": "LABOUR"}
       ],
       "explain": "Проекты $project_code и $other_project набирают одну группу $group_code на период $period. Запрошена проверка пересечения.",
-      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
       "math_ref": "β3 (8)",
       "tests": ["M07"]
     },
@@ -362,7 +381,8 @@
       "all": [{"op": "eq", "field": "overlap", "value": true}],
       "then": [{"action": "derive", "field": "joint_choice", "value": "denied"}],
       "explain": "Минтруд подтвердил пересечение: $people человек. Вместе $project_code и $other_project выбирать нельзя, по отдельности можно.",
-      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
       "math_ref": "β3 (8)",
       "tests": ["M07"]
     },
@@ -377,7 +397,8 @@
       "all": [{"op": "eq", "field": "overlap", "value": false}],
       "then": [{"action": "derive", "field": "joint_choice", "value": "allowed"}],
       "explain": "Пересечения группы $group_code нет. Проекты $project_code и $other_project можно выбрать вместе.",
-      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
       "math_ref": "β3 (8)",
       "tests": ["M07"]
     },
@@ -392,7 +413,8 @@
       "all": [{"op": "exists", "field": "reason_code"}],
       "then": [{"action": "derive", "field": "joint_choice", "value": "unknown"}],
       "explain": "Минтруд ещё не проверил группу $group_code. Ожидание продолжается.",
-      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
       "math_ref": "β3 (8)",
       "tests": ["M07"]
     },
@@ -410,7 +432,8 @@
         {"action": "emit", "type": "joint.decision", "recipient": "FINANCE", "payload": {"decision": "joint_choice"}}
       ],
       "explain": "Группа $group_code общая: $people человек. Одни и те же люди не засчитываются дважды, совместный выбор $project_code и $other_project запрещён.",
-      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
       "math_ref": "β3 (8)",
       "tests": ["M07"]
     },
@@ -428,7 +451,8 @@
         {"action": "emit", "type": "joint.decision", "recipient": "FINANCE", "payload": {"decision": "joint_choice"}}
       ],
       "explain": "Пересечения группы $group_code не найдено. Совместный выбор $project_code и $other_project разрешён.",
-      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
       "math_ref": "β3 (8)",
       "tests": ["M07"]
     },
@@ -445,7 +469,8 @@
         {"action": "emit", "type": "overlap.unknown", "recipient": "EDU", "payload": {"reason_code": "joint_choice"}}
       ],
       "explain": "Группа $group_code ещё не сверена. Вопрос передан сотруднику.",
-      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
       "math_ref": "β3 (8)",
       "tests": ["M07"]
     },
@@ -462,7 +487,8 @@
         {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
       ],
       "explain": "Проекту $project_code нужно $required, подтверждено $confirmed ($resource_name). Мощности хватает.",
-      "basis": "Проект запускается только при подтверждённой мощности, учебная редакция.",
+      "basis_code": "NG-CAP-01",
+      "basis": "Проект запускается только при подтверждённой мощности.",
       "math_ref": "α5 (5)",
       "tests": ["M21", "M41"]
     },
@@ -480,7 +506,8 @@
         {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
       ],
       "explain": "Проекту $project_code нужно $required, подтверждено $confirmed ($resource_name). Не хватает $shortage, запускать нельзя.",
-      "basis": "Проект запускается только при подтверждённой мощности, учебная редакция.",
+      "basis_code": "NG-CAP-01",
+      "basis": "Проект запускается только при подтверждённой мощности.",
       "math_ref": "α5 (5)",
       "tests": ["M21", "M41"]
     },
@@ -497,7 +524,8 @@
         {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
       ],
       "explain": "Мощность для проекта $project_code не подтверждена. Нужно разрешённое подтверждение.",
-      "basis": "Проект запускается только при подтверждённой мощности, учебная редакция.",
+      "basis_code": "NG-CAP-01",
+      "basis": "Проект запускается только при подтверждённой мощности.",
       "math_ref": "α5 (5)",
       "tests": ["M41"]
     }
