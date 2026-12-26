@@ -6,6 +6,8 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
+from psycopg2.extras import RealDictCursor
+
 from app.dao import health, processes_dao
 from app.dao.database import connection
 from app.dao.migrations import SQL_DIR, migrate
@@ -260,7 +262,7 @@ def test_m36_new_revision_stops_old_process(seats):
     plan_id, process_id = _start(seats)
     request_id = seats["SCIENCE"].get(f"/processes/{process_id}")["tasks"][0]["request_id"]
     change = {"revision": 1, "changes": [
-        {"object": "fact:source_terms:D", "field": "allowed_purposes", "value": ["обучение"]}]}
+        {"object": "fact:source_terms:S-EDU", "field": "allowed_purposes", "value": ["обучение"]}]}
     codes = []
 
     def edit():
@@ -373,6 +375,24 @@ def test_silence_repeats_once_then_goes_to_a_person(seats):
     assert _chosen(seats, process_id)[-1][0] == ["B", "D"]
 
 
+@pytest.mark.parametrize("part", ["", "/events"])
+def test_reading_during_processing_sees_one_moment(seats, monkeypatch, part):
+    """Исполнитель записывает шаги ровно между двумя запросами одного чтения."""
+    _, process_id = _start(seats, run=False)
+    fired = []
+
+    class Racing(RealDictCursor):
+        def execute(self, query, args=None):
+            super().execute(query, args)
+            if "FROM process_events" in str(query) and not fired:
+                fired.append(True)
+                process_service.run_pending()
+    monkeypatch.setattr(processes_dao, "cursor", lambda conn: conn.cursor(cursor_factory=Racing))
+    seen = seats["FINANCE"].get(f"/processes/{process_id}{part}")
+    assert fired and seen["status"] == "collecting" and seen["busy"]
+    assert seats["FINANCE"].get(f"/processes/{process_id}{part}")["status"] == "waiting"
+
+
 def test_background_worker_finishes_dialogue_by_itself(seats):
     _, process_id = _start(seats, run=False)
     worker = process_service.Worker(pause=0.05)
@@ -427,20 +447,23 @@ def test_missing_source_list_is_asked_from_treasury(seats):
     plan = seats["FINANCE"].send("/plans", {}, 201)
     path = f"/plans/{plan['id']}"
     seats["TREASURY"].send(path, {"revision": 1, "changes": [
-        {"object": "fact:source_terms:D", "field": "allowed_purposes", "value": None}]}, 200, "PATCH")
+        {"object": "fact:source_terms:S-EDU", "field": "allowed_purposes", "value": None}]}, 200, "PATCH")
     process_id = seats["FINANCE"].send(f"{path}/processes", {**START, "revision": 2}, 202)["process_id"]
     process_service.run_pending()
     _answer(seats, process_id, revision=2)
     process_service.run_pending()
     run = seats["FINANCE"].get(f"/processes/{process_id}")["runs"][-1]
-    assert (run["preliminary"], run["waiting_for"]) == (True, [{"kind": "source", "subject": "D"}])
+    assert (run["preliminary"], [n["subject"] for n in run["waiting_for"]]) == (True, ["C", "D"])
 
-    task, = seats["TREASURY"].get(f"/processes/{process_id}")["tasks"]
-    assert (task["type"], task["purpose"]) == ("source.request", "стажировки")
-    seats["TREASURY"].send(f"/processes/{process_id}/responses", {
-        "revision": 2, "reply_to": task["request_id"], "fact": {
-            "evidence_code": "NG-SRC-01", "territory": "NG", "allowed_purposes": ["стажировки"],
-            "valid_until": "2027-12-31T23:59:59Z"}}, 202)
+    tasks = seats["TREASURY"].get(f"/processes/{process_id}")["tasks"]
+    assert [(t["type"], t["purpose"]) for t in tasks] == [
+        ("source.request", "обучение"), ("source.request", "стажировки")]
+    for task in tasks:
+        seats["TREASURY"].send(f"/processes/{process_id}/responses", {
+            "revision": 2, "reply_to": task["request_id"], "fact": {
+                "evidence_code": "NG-SRC-01", "territory": "NG",
+                "allowed_purposes": ["обучение", "стажировки"],
+                "valid_until": "2027-12-31T23:59:59Z"}}, 202)
     process_service.run_pending()
     assert _chosen(seats, process_id)[-1] == (["B", "D"], "17.50", False)
 

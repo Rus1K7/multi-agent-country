@@ -17,11 +17,12 @@ CHECKS = {"count": _count, "flag": lambda value: type(value) is bool, "list": _l
 
 
 def fact_id(fact):
-    return f"fact:{fact['name']}:{fact['project_code'] or ''}"
+    return f"fact:{fact['name']}:{fact.get('key') or fact['project_code'] or ''}"
 
 
 def own_facts(facts, agency):
-    return [{"object": fact_id(f), **{k: f[k] for k in ("project_code", "version", "source", "values")},
+    return [{"object": fact_id(f), **{k: f[k] for k in ("version", "source", "values")},
+             "projects": f.get("projects") or ([f["project_code"]] if f["project_code"] else []),
              "title": f.get("title", f["name"]), "editable": f.get("editable", {})}
             for f in facts if f["owner"] == agency]
 

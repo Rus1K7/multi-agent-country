@@ -11,7 +11,7 @@ from ..adapters.portfolio_adapter import ChangeError, apply_changes, load_inputs
 from ..agents.facts import change_facts, own_facts
 from ..agents.process import ProcessError, load
 from ..dao import processes_dao
-from ..dao.database import connection, cursor
+from ..dao.database import connection, cursor, snapshot
 from ..errors import ApiError
 
 log = logging.getLogger("nordgard.worker")
@@ -96,7 +96,7 @@ def list_plans(user):
 
 def get_plan(user, plan_id):
     """Минфин видит сметы и лимиты, ведомство — только свои сведения."""
-    with connection() as conn:
+    with snapshot() as conn:
         plan = _plan(conn, plan_id)
     shown = {k: plan[k] for k in ("id", "year", "revision", "profile")}
     shown["facts"] = own_facts(plan["facts"], user["agency"])
@@ -212,7 +212,7 @@ def list_processes(user):
 
 
 def get_process(user, process_id):
-    with connection() as conn:
+    with snapshot() as conn:
         process = _visible_process(conn, user, process_id)
         ids = processes_dao.run_ids(conn, processes_dao.number_of(process.id))
     view = process.view(user["agency"])
@@ -239,7 +239,7 @@ def _run_summary(run, run_id):
 
 def get_events(user, process_id, after):
     """Своя часть журнала после курсора. Чтение ничего не запускает."""
-    with connection() as conn:
+    with snapshot() as conn:
         process = _visible_process(conn, user, process_id)
         rows = processes_dao.journal_page(conn, processes_dao.number_of(process.id), after)
     if rows is None:

@@ -58,12 +58,12 @@ def _answer(process, guaranteed=9000, evidence="RES-7", **fact):
 
 
 def _setup(**changes):
-    """Профиль с изменёнными сведениями: {"places": {"confirmed": 8}}."""
+    """Профиль с изменёнными сведениями: places={"confirmed": 8}, source_terms__S_EDU={...}."""
     setup = load("expanded_v2")
     for name, values in changes.items():
-        name, _, project = name.partition("__")
+        name, _, key = name.partition("__")
         for fact in setup["facts"]:
-            if fact["name"] == name and project in ("", fact["project_code"]):
+            if fact["name"] == name and key.replace("_", "-") in ("", fact.get("key")):
                 fact["values"].update(values)
     return setup
 
@@ -270,7 +270,7 @@ def test_unchecked_group_waits_for_labour():
 
 
 def test_m10_source_not_in_the_list():
-    process = _started(setup=_setup(source_terms__D={"allowed_purposes": ["обучение"]}))
+    process = _started(setup=_setup(source_terms__S_EDU={"allowed_purposes": ["обучение"]}))
     _answer(process)
     assert (process.status, process.runs[-1]["chosen"], process.runs[-1]["effect"]) == (
         "review", ["B", "C"], "15.00")
@@ -279,19 +279,21 @@ def test_m10_source_not_in_the_list():
 
 
 def test_m10_missing_list_is_not_a_permission():
-    process = _started(setup=_setup(source_terms__D={"allowed_purposes": None}))
+    process = _started(setup=_setup(source_terms__S_EDU={"allowed_purposes": None}))
     _answer(process)
     run = process.runs[-1]
     assert (process.status, run["waiting_for"], run["approval_allowed"]) == (
-        "waiting", [{"kind": "source", "subject": "D"}], False)
-    _respond(process, "TREASURY", "source.request", allowed_purposes=["стажировки"])
+        "waiting", [{"kind": "source", "subject": "C"}, {"kind": "source", "subject": "D"}], False)
+    for _ in "CD":  # перечня нет у источника, поэтому спрашивают по обоим проектам
+        assert process.status == "waiting"
+        _respond(process, "TREASURY", "source.request", allowed_purposes=["обучение", "стажировки"])
     assert (process.status, process.runs[-1]["chosen"]) == ("review", ["B", "D"])
 
 
 @pytest.mark.parametrize("supplied, chosen, effect", [(8, ["A"], "10.00"), (10, ["B", "C"], "15.00")])
 def test_m21_supply_between_regions(supplied, chosen, effect):
     process = _started(setup=_setup(workshop={"confirmed": supplied},
-                                    source_terms__D={"allowed_purposes": []}))
+                                    source_terms__S_EDU={"allowed_purposes": ["обучение"]}))
     _answer(process)
     assert (process.runs[-1]["chosen"], process.runs[-1]["effect"]) == (chosen, effect)
     if supplied == 8:

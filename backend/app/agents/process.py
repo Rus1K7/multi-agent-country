@@ -322,7 +322,10 @@ class Process:
         project = event["payload"].get("project_code")
         latest = {}
         for fact in self.facts:
-            if fact["owner"] == agency and fact["project_code"] in (None, project):
+            # Общее сведение, например перечень источника, действует для своих проектов.
+            applies = (project in fact["projects"] if "projects" in fact
+                       else fact["project_code"] in (None, project))
+            if fact["owner"] == agency and applies:
                 key = (fact["name"], fact["project_code"])
                 if key not in latest or fact["version"] > latest[key]["version"]:
                     latest[key] = fact
