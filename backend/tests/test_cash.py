@@ -180,6 +180,9 @@ def test_unknown_cash_is_not_a_consent():
     run = process.runs[-1]
     assert (process.status, run["preliminary"]) == ("waiting", True)
     assert run["waiting_for"] == [{"kind": "cash", "subject": f"CASH-{JUNE}"}]
+    # О неподтверждённом сроке расчёт не утверждает, что денег хватает.
+    assert [r["date"] for r in run["snapshot"]["calendar"] if r["source"] == "CONTRACTS"] == [
+        "2027-03-31", "2027-12-31"]
 
 
 def test_money_tied_to_contracts_is_not_free():
@@ -268,7 +271,13 @@ def test_older_plans_get_missing_parts_but_not_removed_rows():
 
 def test_june_cash_follows_the_book_calendar():
     data = read_book(build())["data"]
-    early = [sum(F(r["calendar"][t]) for r in data["rows"]) for t in (0, 1)]
-    snapshot = build_portfolio_snapshot(apply_income(plan_inputs(), data, 1))
-    june = next(r for r in snapshot["calendar"] if (r["date"], r["source"]) == (JUNE, "GENERAL"))
-    assert F(june["total"]) == 80 + sum(early)
+    row = next(r for r in data["rows"] if F(r["calendar"][1]) >= 10)
+
+    def june():
+        snapshot = build_portfolio_snapshot(apply_income(plan_inputs(), data, 1))
+        found = next(r for r in snapshot["calendar"] if (r["date"], r["source"]) == (JUNE, "GENERAL"))
+        return F(found["total"]), F(found["left"])
+    before = june()
+    first, second, third = map(F, row["calendar"])
+    row["calendar"] = [str(first), str(second - 10), str(third + 10)]  # 10 млн придут позже
+    assert june() == (before[0] - 10, before[1] - 10)
