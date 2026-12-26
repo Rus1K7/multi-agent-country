@@ -2,17 +2,31 @@
 import json
 import re
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 
-from ..model.portfolio import calculate
+from ..model.alpha import emergency_reserve, fund_transfer
+from ..model.portfolio import calculate, text
 from ..utils import fmt_decimal
 
-INPUTS_PATH = Path(__file__).resolve().parent.parent / "data" / "expanded_inputs.json"
+DATA = Path(__file__).resolve().parent.parent / "data"
+INPUTS_PATH = DATA / "expanded_inputs.json"
 JUNE = "2027-06-30"
+DATES = ("2027-03-31", JUNE, "2027-12-31")
 
 
 def load_inputs():
     return json.loads(INPUTS_PATH.read_text(encoding="utf-8"))
+
+
+def load_budget():
+    """Плановый баланс: из чего складываются лимиты 150, 148, 129 и 109."""
+    return json.loads((DATA / "budget_2027.json").read_text(encoding="utf-8"))
+
+
+def plan_inputs():
+    """Входы нового плана: заявки и баланс."""
+    return {**load_inputs(), "budget": load_budget()}
 
 
 # Что можно менять в плане: тип объекта -> поле -> где лежит значение.
@@ -22,7 +36,10 @@ EDITABLE = {
     "resource": ("total",),
     "cash": ("limit",),
     "subsidy": ("terms",),
+    "fund": ("share_pct", "ceiling", "approved"),
+    "reserve": ("coverage_pct", "approved", "extra"),
 }
+MONEY = re.compile(r"\d{1,12}(\.\d{1,6})?")
 REGIONS = ("NORTH", "SOUTH")
 
 
@@ -59,7 +76,9 @@ def apply_changes(inputs, changes):
         elif kind == "subsidy":
             inputs["subsidies"] = _subsidies(inputs.get("subsidies", {}), code, value, i)
         elif kind == "cash" and code == JUNE:
-            inputs["june_limit"] = value
+            inputs["june_limit"] = _money(value, i)
+        elif change["object"] in ("fund:FUND", "reserve:RESERVE") and inputs.get("budget"):
+            inputs["budget"]["policy"][kind][field] = _policy(kind, field, value, i)
         else:
             raise ChangeError(i, "Такого объекта в плане нет.")
         # Правку проверяет сама модель: типы, единицы и границы описаны в ней.
@@ -67,6 +86,37 @@ def apply_changes(inputs, changes):
         if checked["status"] == "invalid_input":
             raise ChangeError(i, "Недопустимое значение.")
     return inputs
+
+
+def _money(value, index):
+    if not isinstance(value, str) or not MONEY.fullmatch(value):
+        raise ChangeError(index, "Укажите сумму в млн, не меньше нуля.")
+    return value
+
+
+def _policy(kind, field, value, index):
+    """Разрешения парламента и правительства по фонду и резерву."""
+    if field in ("share_pct", "coverage_pct"):
+        top = 50 if field == "share_pct" else 100
+        share = Decimal(_money(value, index))
+        if share > top or (field == "coverage_pct" and not share):
+            raise ChangeError(index, "Доля дохода фонда — от 0 до 50 %." if field == "share_pct"
+                              else "Покрытие — больше 0 и не больше 100 %.")
+        return value
+    if kind == "fund":
+        return _money(value, index)
+    if value is None:
+        return None
+    # Сумма резерва без документа — догадка, а не решение.
+    names = {"amount", "basis"} | ({"from"} if field == "extra" else set())
+    if not isinstance(value, dict) or set(value) != names:
+        raise ChangeError(index, "Укажите сумму, документ и дату, с которой нужны деньги."
+                          if field == "extra" else "Укажите сумму и документ.")
+    if not isinstance(value["basis"], str) or not 0 < len(value["basis"].strip()) <= 200:
+        raise ChangeError(index, "Укажите документ, которым утверждена сумма.")
+    if field == "extra" and value["from"] not in DATES:
+        raise ChangeError(index, "Дата должна совпадать со сроком кассового плана.")
+    return {**value, "amount": _money(value["amount"], index), "basis": value["basis"].strip()}
 
 
 def _subsidies(known, code, terms, index):
@@ -98,7 +148,7 @@ def _strictest(*decisions):
 
 def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, *,
                              readiness=None, sources=None, conflicts=None, supply=None,
-                             accepted=None, subsidies=None):
+                             accepted=None, subsidies=None, fund=None, emergency=None):
     """Решения ведомств переводятся в ограничения модели.
 
     admissions — допуск с гарантией: {"B": {"decision": "allowed", "guaranteed": 9000}}.
@@ -107,6 +157,7 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, 
     supply — решения о сроке поставки. accepted — принятые результаты {"B": 1}: до приёмки
     вклад в науку не учитывается. subsidies — решения по субсидиям, их федеральная часть
     вычитается из лимита один раз, до отбора проектов.
+    fund и emergency — отчёты управляющего фондом и службы ЧС. Без них берётся плановый баланс.
     scale переводит людей в единицу модели (сотни пациентов)."""
     admissions, readiness, supply = admissions or {}, readiness or {}, supply or {}
     if conflicts is None:
@@ -140,16 +191,21 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, 
         }
     funded = [_subsidy(code, terms, (subsidies or {}).get(code, {}))
               for code, terms in sorted(inputs.get("subsidies", {}).items())]
-    federal = sum((Decimal(s["federal"]) for s in funded), Decimal(0))
+    federal = sum((Fraction(s["federal"]) for s in funded), Fraction(0))
+    alpha = _alpha(inputs, fund, emergency, federal)
     return {
-        "scenarios": {code: {"limit": fmt_decimal(Decimal(limit) - federal)}
-                      for code, limit in zip(inputs["scenarios"], inputs["limits"])},
+        "scenarios": {code: {"limit": limit} for code, limit in alpha["limits"].items()},
+        "budget": alpha["budget"],
+        "fund": alpha["fund"],
+        "reserve": alpha["reserve"],
+        "calendar": alpha["calendar"],
         "subsidies": funded,
-        "unconfirmed": [s["code"] for s in funded if s["decision"] == "unknown"],
+        "unconfirmed": alpha["unconfirmed"] + [s["code"] for s in funded
+                                               if s["decision"] == "unknown"],
         "price_index": inputs["price_index"],
         "discount_rate": inputs["discount_rate"],
-        "hours": dict(inputs["hours"]),
-        "cash": [{"date": JUNE, "share": inputs["june_share"], "limit": inputs["june_limit"]}],
+        "hours": {**inputs["hours"], **alpha["hours"]},
+        "cash": [{"date": JUNE, "share": inputs["june_share"], "limit": alpha["june"]}],
         "incompatible": [p.split("+") for p, d in conflicts.items() if d == "denied"],
         "unclear_pairs": [p.split("+") for p, d in conflicts.items() if d == "unknown"],
         "goals": goals,
@@ -174,3 +230,94 @@ def _subsidy(code, terms, answer):
             "regional": None if regional is None else fmt_decimal(regional),
             "shortage": fmt_decimal(required - regional) if decision == "denied" else None,
             "federal": fmt_decimal(federal)}
+
+
+def _alpha(inputs, fund, emergency, federal):
+    """Лимиты проектов после уточнения перевода фонда и резерва ЧС.
+
+    План уже содержит оба числа, поэтому меняется только разница. Лимит, заданный
+    вручную, остаётся в силе: расхождение с балансом показано строкой manual."""
+    limits = {c: Fraction(x) for c, x in zip(inputs["scenarios"], inputs["limits"])}
+    budget = inputs.get("budget")
+    if budget is None:  # план прежней версии: баланса в нём нет
+        return {"limits": {c: text(x - federal) for c, x in limits.items()}, "budget": None,
+                "fund": None, "reserve": None, "calendar": [], "unconfirmed": [], "hours": {},
+                "june": inputs["june_limit"]}
+    plan = inputs.get("income") or budget
+    policy = budget["policy"]
+    planned = {c: Fraction(plan["scenarios"][c]["reserve"]) for c in limits}
+    transfers = {c: _transfer(fund, policy["fund"], c, plan["scenarios"][c]) for c in limits}
+    reserve = _reserve(emergency, policy["reserve"])
+    extra = policy["reserve"]["extra"]
+    aid = Fraction(extra["amount"]) if extra else Fraction(0)
+
+    rows, result = {}, {}
+    for code, base in limits.items():
+        row = plan["scenarios"][code]
+        kept = planned[code] if reserve["amount"] is None else reserve["amount"]
+        result[code] = (base + transfers[code]["total"] - Fraction(row["fund_transfer"])
+                        + planned[code] - kept - aid - federal)
+        parts = {
+            "income": Fraction(row["income"]), "fund": transfers[code]["total"],
+            "opening": Fraction(plan["parameters"]["opening_balance"]),
+            "borrowing": Fraction(plan["parameters"]["borrowing"]),
+            "contribution": Fraction(plan["parameters"]["fund_contribution"])}
+        cap = sum(parts.values()) - 2 * parts["contribution"]
+        rows[code] = {k: text(x) for k, x in {
+            **parts, "cap": cap, "obligations": Fraction(row["obligations"]), "reserve": kept,
+            "extra": aid, "subsidies": federal, "manual": base - Fraction(row["limit"]),
+            "limit": result[code]}.items()}
+
+    # Резерв держат на каждую дату: деньги могут понадобиться в любой день.
+    growth = Fraction(0) if reserve["amount"] is None else reserve["amount"] - min(planned.values())
+    bases = {**budget["calendar"], JUNE: inputs["june_limit"]}
+    left = {day: Fraction(base) - growth - (aid if extra and extra["from"] <= day else 0)
+            for day, base in sorted(bases.items())}
+    unconfirmed = [code for code, unclear in (
+        ("FUND", fund is not None and fund["decision"] == "unknown"),
+        ("RESERVE", emergency is not None and reserve["amount"] is None)) if unclear]
+    return {
+        "limits": {c: text(x) for c, x in result.items()}, "budget": rows,
+        "fund": None if fund is None else {
+            "decision": fund["decision"], "deficit": fund.get("deficit"),
+            **{key: {c: text(t[key]) for c, t in transfers.items()} for key in ("future", "total")}},
+        "reserve": {k: text(x) if isinstance(x, Fraction) else x for k, x in reserve.items()},
+        "calendar": [{"date": day, "left": text(x)} for day, x in left.items()],
+        "june": text(left[JUNE]), "unconfirmed": unconfirmed,
+        "hours": {key: emergency[name] for key, name in (
+            ("emergency_used", "hours_used"), ("emergency_reserved", "hours_reserved"))
+            if emergency and emergency.get(name) is not None}}
+
+
+def _transfer(report, policy, code, planned):
+    """Перевод фонда за год в сценарии. Нет сведений — нет и будущего перевода."""
+    if report is None:
+        total = Fraction(planned["fund_transfer"])
+        return {"future": total, "total": total}
+    paid = Fraction(report.get("paid") or 0)
+    if report["decision"] != "allowed":
+        return {"future": Fraction(0), "total": paid}
+    return fund_transfer(
+        assets=Fraction(report["net_assets"]), rate=Fraction(report["real_return_pct"]) / 100,
+        liquidity=Fraction(report["liquidity"]), paid=paid,
+        share=Fraction(policy["share_pct"]) / 100, ceiling=Fraction(policy["ceiling"]),
+        approved=Fraction(policy["approved"]),
+        stopped=code in (report.get("stressed_scenarios") or []))
+
+
+def _reserve(report, policy):
+    """Сумма резерва и то, на чём она держится. amount=None — решения пока нет."""
+    if report is None or report["decision"] == "unknown":
+        return {"basis": "plan", "amount": None}
+    old = Fraction(report["old_claims"])
+    if report["decision"] == "history":
+        losses = [Fraction(x) for x in report["losses"]]
+        amount = emergency_reserve(old, losses, Fraction(policy["coverage_pct"]) / 100)
+        return {"basis": "history", "amount": amount, "old_claims": old, "new_losses": amount - old,
+                "years": len(losses), "coverage_pct": policy["coverage_pct"]}
+    approved = policy["approved"]
+    if approved is None:
+        return {"basis": "needs_approval", "amount": None, "old_claims": old}
+    new = Fraction(approved["amount"])
+    return {"basis": "approved", "amount": old + new, "old_claims": old, "new_losses": new,
+            "document": approved["basis"]}

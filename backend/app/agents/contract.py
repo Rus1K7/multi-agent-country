@@ -44,6 +44,8 @@ Count = Annotated[int, Field(ge=0)]
 UtcTime = Annotated[str, AfterValidator(_time)]
 Day = Annotated[str, AfterValidator(_day)]
 Money = Annotated[str, Field(pattern=r"^\d{1,12}(\.\d{1,6})?$")]  # млн, десятичная строка
+Rate = Annotated[str, Field(pattern=r"^-?\d{1,3}(\.\d{1,6})?$")]  # проценты, возможен минус
+Scenario = Literal["S0", "S1", "S2", "S3"]
 
 
 class Strict(BaseModel):
@@ -219,6 +221,28 @@ class SubsidyDecision(Topic):
     rule_code: Text
 
 
+class FundReport(Topic):
+    """Итог проверки капитала. Состав портфеля и сделки остаются у управляющего."""
+    decision: Literal["allowed", "denied", "unknown"]
+    net_assets: Optional[Money] = None
+    real_return_pct: Optional[Rate] = None
+    liquidity: Optional[Money] = None
+    paid: Optional[Money] = None
+    deficit: Optional[Money] = None
+    stressed_scenarios: Optional[list[Scenario]] = None
+    rule_code: Text
+
+
+class EmergencyReport(Topic):
+    """Годовые суммы потерь. Сведений о событиях и пострадавших в них нет."""
+    decision: Literal["history", "no_history", "unknown"]
+    old_claims: Optional[Money] = None
+    losses: Optional[Annotated[list[Money], Field(min_length=1, max_length=100)]] = None
+    hours_used: Optional[Count] = None
+    hours_reserved: Optional[Count] = None
+    rule_code: Text
+
+
 class ProcessStarted(Strict):
     profile: Text
 
@@ -260,6 +284,10 @@ class SubsidyCheck(Topic):
     full_cost: Money
     share_pct: Count
     region: Text
+
+
+class MoneyCheck(Topic):
+    """Вопрос держателю денег вне отбора: FUND — фонд, RESERVE — резерв ЧС."""
 
 
 class EvidenceRecorded(Strict):
@@ -330,6 +358,8 @@ PAYLOADS = {
     "cofinancing.response": CofinancingResponse,
     "cofinancing.unknown": CofinancingUnknown,
     "subsidy.decision": SubsidyDecision,
+    "fund.report": FundReport,
+    "emergency.report": EmergencyReport,
     # Внутренние события диспетчера, ведомствам друг от друга не приходят.
     "project.submitted": ProjectSubmitted,
     "resource.check": ResourceCheck,
@@ -337,13 +367,15 @@ PAYLOADS = {
     "supply.check": SupplyCheck,
     "acceptance.check": AcceptanceCheck,
     "subsidy.check": SubsidyCheck,
+    "fund.check": MoneyCheck,
+    "emergency.check": MoneyCheck,
     "process.started": ProcessStarted,
     "risk.detected": RiskDetected,
     "evidence.recorded": EvidenceRecorded,
 }
 INTERNAL = {"process.started", "project.submitted", "risk.detected", "resource.check",
             "overlap.suspected", "supply.check", "acceptance.check", "subsidy.check",
-            "evidence.recorded"}
+            "fund.check", "emergency.check", "evidence.recorded"}
 REQUESTS = set(ANSWERS)
 FINAL_REPLIES = {"guarantee.response", "source.decision", "overlap.response", "supply.response",
                  "cofinancing.response"}

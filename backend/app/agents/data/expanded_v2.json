@@ -1,7 +1,7 @@
 {
   "profile": "expanded_v2",
   "note": "Учебные данные. Ответа о резервной мощности Б в начале опыта нет.",
-  "agencies": ["HEALTH", "SCIENCE", "EDU", "LABOUR", "TREASURY", "FINANCE", "COURTS", "NORTH", "SOUTH"],
+  "agencies": ["HEALTH", "SCIENCE", "EDU", "LABOUR", "TREASURY", "FINANCE", "COURTS", "NORTH", "SOUTH", "FUND", "EMERGENCY"],
   "coordinator": "FINANCE",
   "valid_until": "2027-12-31T23:59:59Z",
   "risks": ["OUTAGE"],
@@ -172,6 +172,49 @@
       "source": "Акт внедрения",
       "values": {"accepted": false, "base": 4, "added": 1, "territory": "NG"},
       "editable": {"accepted": "flag"}
+    },
+    {
+      "owner": "FUND",
+      "name": "fund",
+      "project_code": "FUND",
+      "version": 1,
+      "title": "Инвестиционный фонд",
+      "source": "Отчёт управляющего, капитал в постоянных ценах",
+      "values": {
+        "net_assets": "1000",
+        "real_return_pct": "4",
+        "liquidity": "30",
+        "paid": "0",
+        "protected": "1000",
+        "real_capital": "1000",
+        "stressed_scenarios": ["S3"],
+        "territory": "NG"
+      },
+      "editable": {
+        "net_assets": "money",
+        "real_return_pct": "rate",
+        "liquidity": "money",
+        "paid": "money",
+        "protected": "money",
+        "real_capital": "money",
+        "stressed_scenarios": "scenarios"
+      }
+    },
+    {
+      "owner": "EMERGENCY",
+      "name": "losses",
+      "project_code": "RESERVE",
+      "version": 1,
+      "title": "Чрезвычайный резерв",
+      "source": "Реестр требований, пять полных лет в ценах 2027 года",
+      "values": {
+        "old_claims": "10",
+        "losses": ["40", "0", "60", "20", "10"],
+        "hours_used": 20,
+        "hours_reserved": 30,
+        "territory": "NG"
+      },
+      "editable": {"old_claims": "money", "losses": "series", "hours_used": "count", "hours_reserved": "count"}
     }
   ],
   "edges": [
@@ -244,6 +287,14 @@
       "from": "territory:NORTH",
       "relation": "observed_by",
       "to": "agency:COURTS",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {"from": "source:FUND", "relation": "controlled_by", "to": "agency:FUND", "since": 1, "actors": ["ROUTER"]},
+    {
+      "from": "source:RESERVE",
+      "relation": "controlled_by",
+      "to": "agency:EMERGENCY",
       "since": 1,
       "actors": ["ROUTER"]
     }

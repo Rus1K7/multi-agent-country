@@ -1,5 +1,6 @@
 """Сведения ведомства в плане: что оно видит и что может изменить."""
 import copy
+import re
 
 from ..adapters.portfolio_adapter import ChangeError
 
@@ -13,7 +14,23 @@ def _list(value):
             and all(isinstance(v, str) and v.strip() and len(v) <= 200 for v in value))
 
 
-CHECKS = {"count": _count, "flag": lambda value: type(value) is bool, "list": _list}
+def _text(pattern):
+    return lambda value: isinstance(value, str) and re.fullmatch(pattern, value) is not None
+
+
+_money = _text(r"\d{1,12}(\.\d{1,6})?")
+
+
+def _series(value):
+    """Ряд по годам: повторы и нули в нём обычны, порядок значения не имеет."""
+    return isinstance(value, list) and 0 < len(value) <= 100 and all(map(_money, value))
+
+
+CHECKS = {
+    "count": _count, "flag": lambda value: type(value) is bool, "list": _list,
+    "money": _money, "rate": _text(r"-?\d{1,3}(\.\d{1,6})?"), "series": _series,
+    "scenarios": lambda value: _list(value) and set(value) <= {"S0", "S1", "S2", "S3"},
+}
 
 
 def fact_id(fact):

@@ -232,7 +232,8 @@ def test_every_agency_makes_its_own_decision():
     assert decided == {
         ("source", "A"): "K02", ("source", "B"): "K02", ("source", "C"): "K02",
         ("source", "D"): "K02", ("admission", "B"): "H03", ("readiness", "C"): "C01",
-        ("readiness", "D"): "C01", ("joint_choice", "C+D"): "L01", ("supply", "C"): "E06"}
+        ("readiness", "D"): "C01", ("joint_choice", "C+D"): "L01", ("supply", "C"): "E06",
+        ("fund", "FUND"): "I02", ("reserve", "RESERVE"): "N01"}
 
 
 def test_m07_shared_group_forbids_only_joint_choice():

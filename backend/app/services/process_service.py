@@ -7,7 +7,7 @@ import threading
 from psycopg2.errors import UniqueViolation
 from psycopg2.extras import Json
 
-from ..adapters.portfolio_adapter import ChangeError, apply_changes, load_inputs
+from ..adapters.portfolio_adapter import ChangeError, apply_changes, load_budget, plan_inputs
 from ..agents.contract import ANSWERS
 from ..agents.facts import change_facts, own_facts, with_defaults
 from ..agents.process import ProcessError, load
@@ -69,6 +69,8 @@ def load_plan(conn, plan_id, lock=False):
         cur.execute("SELECT profile, inputs, facts FROM plan_revisions "
                     "WHERE plan_id = %s AND revision = %s", (plan_id, plan["revision"]))
         content = cur.fetchone()
+        # План, созданный раньше, получает баланс и сведения, которых в нём ещё не было.
+        content["inputs"] = {"budget": load_budget(), **content["inputs"]}
         content["facts"] = with_defaults(content["facts"] or [], load(content["profile"])["facts"])
         return {**plan, **content}
 
@@ -129,7 +131,7 @@ def create_plan(user, key, body):
                         "VALUES (2027, %s, 'portfolio', 1) RETURNING id",
                         (body["name"] or "Учебный план 2027, четыре проекта",))
             plan_id = cur.fetchone()[0]
-        _store_revision(conn, plan_id, 1, load_inputs(), load(PROFILE)["facts"], [], user)
+        _store_revision(conn, plan_id, 1, plan_inputs(), load(PROFILE)["facts"], [], user)
         return 201, {"id": plan_id, "revision": 1}
     return idempotent(user, key, "plans.create", body, work)
 

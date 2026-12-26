@@ -58,7 +58,7 @@ def seats():
 
 
 START = {"revision": 1, "profile": "expanded_v2", "scenario_codes": ["S0", "S1", "S2", "S3"],
-         "knowledge_version": 2}
+         "knowledge_version": 3}
 
 
 def _start(seats, run=True, **body):
@@ -596,6 +596,53 @@ def test_m22_subsidy_through_api(seats):
     assert facts == [("1",), ("2",)]
 
 
+# ----- фонд и чрезвычайный резерв (A10, M12) -----
+
+def test_fund_manager_and_emergency_service_have_own_seats(seats):
+    finance, fund, rescue = seats["FINANCE"], seats["FUND"], seats["EMERGENCY"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    assert [f["object"] for f in fund.get(f"/plans/{plan_id}")["facts"]] == ["fact:fund:FUND"]
+    assert [f["object"] for f in rescue.get(f"/plans/{plan_id}")["facts"]] == ["fact:losses:RESERVE"]
+    for wrong in ({"field": "paid", "value": 8}, {"field": "stressed_scenarios", "value": ["S9"]},
+                  {"field": "real_return_pct", "value": "4%"}):
+        fund.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+            {"object": "fact:fund:FUND", **wrong}]}, 422, "PATCH")
+    rescue.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+        {"object": "fact:fund:FUND", "field": "paid", "value": "8"}]}, 422, "PATCH")
+    fund.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+        {"object": "fact:fund:FUND", "field": "paid", "value": "8"},
+        {"object": "fact:fund:FUND", "field": "real_capital", "value": "990"}]}, 200, "PATCH")
+    process_id = _start_plan(seats, plan_id, 2)
+    run = finance.get(f"/processes/{process_id}")["runs"][-1]
+    details = finance.get(f"/runs/{run['run_id']}")["snapshot"]
+    assert [details["scenarios"][c]["limit"] for c in ("S0", "S3")] == ["138", "117"]
+    assert details["fund"]["deficit"] == "10"
+
+
+def test_m12_reserve_waits_for_approval(seats):
+    finance, rescue = seats["FINANCE"], seats["EMERGENCY"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    rescue.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+        {"object": "fact:losses:RESERVE", "field": "losses", "value": None}]}, 200, "PATCH")
+    view = finance.get(f"/processes/{_start_plan(seats, plan_id, 2)}")
+    assert view["status"] == "waiting"
+    assert view["runs"][-1]["waiting_for"] == [{"kind": "reserve_approval", "subject": "RESERVE"}]
+    finance.send(f"/plans/{plan_id}", {"revision": 2, "changes": [
+        {"object": "reserve:RESERVE", "field": "approved",
+         "value": {"amount": "35", "basis": "Постановление 7"}}]}, 200, "PATCH")
+    view = finance.get(f"/processes/{_start_plan(seats, plan_id, 3)}")
+    assert (view["status"], view["runs"][-1]["preliminary"]) == ("review", False)
+
+
+def test_a09_gap_stops_the_choice(seats):
+    finance, rescue = seats["FINANCE"], seats["EMERGENCY"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    rescue.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+        {"object": "fact:losses:RESERVE", "field": "old_claims", "value": "170"}]}, 200, "PATCH")
+    run = finance.get(f"/processes/{_start_plan(seats, plan_id, 2)}")["runs"][-1]
+    assert (run["result"], run["chosen"], run["gap"]["amount"]) == ("budget_gap", [], "51")
+
+
 # ----- загрузка доходов (M43) -----
 
 def _upload(seat, plan_id, content, status=201, name="Доходы.xlsx"):
@@ -703,7 +750,7 @@ def test_m38_old_database_keeps_its_data():
         before = [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables]
         assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies",
                              "005_imports", "006_knowledge",
-                             "007_regions"]
+                             "007_regions", "008_alpha"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
-        assert sql("SELECT count(*) FROM agencies") == [(9,)]
+        assert sql("SELECT count(*) FROM agencies") == [(11,)]

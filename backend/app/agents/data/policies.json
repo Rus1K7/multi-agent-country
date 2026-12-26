@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "grants": [
     {
       "sender": "HEALTH",
@@ -319,6 +319,39 @@
       "valid_from": "2026-12-01T00:00:00Z",
       "valid_until": "2028-01-01T00:00:00Z",
       "basis": "M22: региональная часть"
+    },
+    {
+      "sender": "FUND",
+      "recipient": "FINANCE",
+      "type": "fund.report",
+      "purpose": "check_fund",
+      "fields": [
+        "project_code",
+        "territory",
+        "decision",
+        "net_assets",
+        "real_return_pct",
+        "liquidity",
+        "paid",
+        "deficit",
+        "stressed_scenarios",
+        "rule_code"
+      ],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ИФ1: сведения для расчёта перевода"
+    },
+    {
+      "sender": "EMERGENCY",
+      "recipient": "FINANCE",
+      "type": "emergency.report",
+      "purpose": "check_reserve",
+      "fields": ["project_code", "territory", "decision", "old_claims", "losses", "hours_used", "hours_reserved", "rule_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "α4: годовые суммы потерь без сведений о событиях"
     }
   ]
 }

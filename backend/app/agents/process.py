@@ -13,7 +13,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from ..adapters.portfolio_adapter import build_portfolio_snapshot, load_inputs
+from ..adapters.portfolio_adapter import build_portfolio_snapshot, plan_inputs
 from ..model.portfolio import calculate
 from .contract import (ANSWERS, FINAL_REPLIES, INTERNAL, PAYLOADS, REPLIES, REQUESTS,
                        SCHEMA_VERSION, SYSTEM, Count, Rejected, Strict, Text, check_event,
@@ -27,6 +27,8 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 WAIT = timedelta(seconds=30)
 RETRIES = 1
 MAX_DELIVERIES = 200  # предел сообщений в ответ на одно действие
+# Деньги вне отбора: вид решения -> предмет и вопрос держателю.
+MONEY = {"fund": ("FUND", "fund.check"), "reserve": ("RESERVE", "emergency.check")}
 ACTIVE = ("collecting", "waiting", "calculating", "review")
 
 
@@ -64,7 +66,7 @@ class Process:
         self.knowledge = Knowledge(setup["edges"])
         self.rules = publish(copy.deepcopy(rules or load("rules")))
         self.policies = copy.deepcopy(policies or load("policies"))
-        self.inputs = copy.deepcopy(inputs or load_inputs())
+        self.inputs = copy.deepcopy(inputs or plan_inputs())
         self.setup, self.clock, self.auto = setup, clock, auto
         self.facts = setup["facts"]
         self.fact_version = max((f["version"] for f in self.facts), default=1)
@@ -120,6 +122,13 @@ class Process:
                     "project_code": code, "territory": "NG", "full_cost": terms["full_cost"],
                     "share_pct": terms["share_pct"], "region": terms["region"]},
                     [*path, f"agency:{terms['region']}"])
+        if self.inputs.get("budget"):
+            for kind, (code, event_type) in MONEY.items():
+                need = {"kind": kind, "subject": code}
+                self.required.append(need)  # ждём, даже если граф не знает, кого спросить
+                for path in self.knowledge.controllers(code, version):
+                    self._ask(path[-1].split(":", 1)[1], kind, event_type,
+                              {"project_code": code, "territory": "NG"}, path)
         for group, first, second, owner in self.knowledge.shared_groups(version):
             if first in projects and second in projects:
                 self._ask(owner, "joint_choice", "overlap.suspected",
@@ -393,13 +402,22 @@ class Process:
                     if "accepted_count" in row}
         regional = {code: known.get(code, {}).get("regional", {}).get("value")
                     for code in decisions.get("cofinancing", {})}
+        reports = {}
+        for kind, (code, _) in MONEY.items():
+            if kind in decisions:
+                row = known.get(code, {}).get(kind)
+                reports[kind] = (self._event(row["event_id"])["payload"] if row
+                                 else {"decision": "unknown"})
         snapshot = build_portfolio_snapshot(
-            self.inputs, admissions, accepted=accepted, supply=decisions.get("supply"),
+            self.inputs, admissions, fund=reports.get("fund"), emergency=reports.get("reserve"),
+            accepted=accepted, supply=decisions.get("supply"),
             subsidies={code: {"decision": value, "regional": regional[code]}
                        for code, value in decisions.get("cofinancing", {}).items()},
             readiness=decisions.get("readiness"),
             sources=decisions.get("source"), conflicts=decisions.get("joint_choice"),
             **self.setup["guarantee"])
+        if snapshot["reserve"] and snapshot["reserve"]["basis"] == "needs_approval":
+            waiting_for.append({"kind": "reserve_approval", "subject": "RESERVE"})
         result = calculate(copy.deepcopy(snapshot), self.scenario_codes)
         preliminary = result["status"] == "insufficient_data"
         self.status = {"insufficient_data": "waiting", "invalid_input": "failed"}.get(
@@ -414,6 +432,9 @@ class Process:
             "next_action": self._next_action(result),
             "pending": result.get("pending", []), "waiting_for": waiting_for,
             "subsidies": snapshot["subsidies"],
+            # «Альфа» не сошлась: отбор остановлен, победителя нет.
+            "gap": {"rule": result["rule"], "amount": str(result["gap"]), "date": result.get("date")}
+            if "gap" in result else None,
             "evidence": evidence,
             "versions": {"revision": self.revision, "knowledge": self.knowledge_version,
                          "rules": self.rules["version"], "policy": self.policies["version"],

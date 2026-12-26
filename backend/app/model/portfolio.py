@@ -45,8 +45,18 @@ def _portfolio(s, codes):
     common = min(limits.values())
     result = dict(status="ok", limits={c: text(x) for c, x in limits.items()},
                   common_limit=text(common), selected=[])
+    # Дефицит по неподтверждённым суммам ещё не окончательный.
+    unconfirmed = list(s.get("unconfirmed", []))
+
+    def stop(status, **details):
+        return dict(result, status="insufficient_data" if unconfirmed else status,
+                    pending=unconfirmed, **details)
     if common < 0:
-        return dict(result, status="budget_gap", gap=text(-common), rule="alpha_budget")
+        return stop("budget_gap", gap=text(-common), rule="alpha_budget")
+    for i, row in enumerate(s.get("calendar", [])):
+        left = number(row, "left", f"calendar[{i}]", signed=True)
+        if left < 0:
+            return stop("cash_gap", gap=text(-left), date=row["date"], rule="alpha_cash")
 
     hours = field(s, "hours")
     free = integer(field(hours, "total", "hours"), "hours.total")
@@ -54,7 +64,7 @@ def _portfolio(s, codes):
         free -= integer(field(hours, key, "hours"), f"hours.{key}")
     result["available_hours"] = free
     if free < 0:
-        return dict(result, status="resource_gap", gap=-free, rule="alpha_resource")
+        return stop("resource_gap", gap=-free, rule="alpha_resource")
 
     projects = _projects(s, codes)
     goals = _goals(s)
@@ -69,7 +79,7 @@ def _portfolio(s, codes):
     # Ответа нет — нет и согласия: такой проект не участвует, а итог предварительный.
     pending = [k for k, p in projects.items()
                if p["admission"] == "unknown" or p["source_allowed"] is None]
-    pending += s.get("unconfirmed", [])  # расходы вне отбора, которые ещё не подтверждены
+    pending += unconfirmed  # суммы вне отбора, которые ещё не подтверждены
     pending += ["+".join(pair) for pair, code in conflicts.items() if code == "pair_unknown"]
     variants, candidates = [], []
     for size in range(len(projects) + 1):

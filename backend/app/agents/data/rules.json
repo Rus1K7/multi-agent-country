@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "rules": [
     {
       "code": "H01",
@@ -894,6 +894,193 @@
       "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "β4 (10)",
       "tests": ["M22"]
+    },
+    {
+      "code": "I01",
+      "version": 1,
+      "owner": "FUND",
+      "applies_to": "check_fund",
+      "level": "obligation",
+      "trigger": "fund.check",
+      "all": [{"op": "lt", "left": "real_capital", "right": "protected"}, {"op": "exists", "field": "paid"}],
+      "then": [
+        {"action": "derive", "field": "deficit", "subtract": ["protected", "real_capital"]},
+        {"action": "derive", "field": "transfer", "value": "denied"},
+        {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
+      ],
+      "explain": "Капитал фонда в постоянных ценах $real_capital млн, это меньше защищённой базы $protected. Не хватает $deficit млн, новые переводы остановлены. Уже перечисленные $paid млн остаются в казне.",
+      "basis_code": "NG-FUND-01",
+      "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
+      "math_ref": "(ИФ1), (ИФ3)",
+      "tests": ["A10"]
+    },
+    {
+      "code": "I02",
+      "version": 1,
+      "owner": "FUND",
+      "applies_to": "check_fund",
+      "level": "obligation",
+      "trigger": "fund.check",
+      "all": [
+        {"op": "gte", "left": "real_capital", "right": "protected"},
+        {"op": "exists", "field": "paid"},
+        {"op": "exists", "field": "net_assets"},
+        {"op": "exists", "field": "real_return_pct"},
+        {"op": "exists", "field": "liquidity"}
+      ],
+      "then": [
+        {"action": "derive", "field": "deficit", "value": "0"},
+        {"action": "derive", "field": "transfer", "value": "allowed"},
+        {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
+      ],
+      "explain": "Капитал фонда $real_capital млн не ниже защищённой базы $protected. Перевод возможен в пределах доходности, ликвидности и разрешения парламента.",
+      "basis_code": "NG-FUND-01",
+      "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
+      "math_ref": "(ИФ1), (ИФ1а)",
+      "tests": ["S0", "S3"]
+    },
+    {
+      "code": "I03",
+      "version": 1,
+      "owner": "FUND",
+      "applies_to": "check_fund",
+      "level": "obligation",
+      "trigger": "fund.check",
+      "any": [
+        {"op": "missing", "field": "protected"},
+        {"op": "missing", "field": "real_capital"},
+        {"op": "missing", "field": "paid"}
+      ],
+      "then": [
+        {"action": "derive", "field": "transfer", "value": "unknown"},
+        {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
+      ],
+      "explain": "Капитал или исполненные переводы фонда не подтверждены. Будущий перевод в расчёт не входит.",
+      "basis_code": "NG-FUND-01",
+      "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
+      "math_ref": "(ИФ1)",
+      "tests": ["A10"]
+    },
+    {
+      "code": "I04",
+      "version": 1,
+      "owner": "FUND",
+      "applies_to": "check_fund",
+      "level": "obligation",
+      "trigger": "fund.check",
+      "all": [{"op": "gte", "left": "real_capital", "right": "protected"}, {"op": "exists", "field": "paid"}],
+      "any": [
+        {"op": "missing", "field": "net_assets"},
+        {"op": "missing", "field": "real_return_pct"},
+        {"op": "missing", "field": "liquidity"}
+      ],
+      "then": [
+        {"action": "derive", "field": "transfer", "value": "unknown"},
+        {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
+      ],
+      "explain": "Капитал сохранён, но активы, доходность или ликвидность фонда не подтверждены. Будущий перевод в расчёт не входит.",
+      "basis_code": "NG-FUND-01",
+      "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
+      "math_ref": "(ИФ1)",
+      "tests": ["A10"]
+    },
+    {
+      "code": "N01",
+      "version": 1,
+      "owner": "EMERGENCY",
+      "applies_to": "check_reserve",
+      "level": "obligation",
+      "trigger": "emergency.check",
+      "all": [
+        {"op": "exists", "field": "losses"},
+        {"op": "exists", "field": "old_claims"},
+        {"op": "exists", "field": "hours_used"},
+        {"op": "exists", "field": "hours_reserved"}
+      ],
+      "then": [
+        {"action": "derive", "field": "history", "value": "history"},
+        {"action": "emit", "type": "emergency.report", "recipient": "FINANCE", "payload": {"decision": "history"}}
+      ],
+      "explain": "История чистых потерь по годам: $losses млн. Старые непогашенные требования — $old_claims млн.",
+      "basis_code": "NG-RESERVE-01",
+      "basis": "Резерв ЧС считают по истории годовых потерь, без неё нужна утверждённая сумма.",
+      "math_ref": "α4, (4)",
+      "tests": ["A06"]
+    },
+    {
+      "code": "N02",
+      "version": 1,
+      "owner": "EMERGENCY",
+      "applies_to": "check_reserve",
+      "level": "obligation",
+      "trigger": "emergency.check",
+      "all": [
+        {"op": "missing", "field": "losses"},
+        {"op": "exists", "field": "old_claims"},
+        {"op": "exists", "field": "hours_used"},
+        {"op": "exists", "field": "hours_reserved"}
+      ],
+      "then": [
+        {"action": "derive", "field": "history", "value": "no_history"},
+        {"action": "emit", "type": "emergency.report", "recipient": "FINANCE", "payload": {"decision": "history"}}
+      ],
+      "explain": "Сопоставимой истории потерь нет. Это не означает, что потерь не будет: сумму резерва должно утвердить правительство.",
+      "basis_code": "NG-RESERVE-01",
+      "basis": "Резерв ЧС считают по истории годовых потерь, без неё нужна утверждённая сумма.",
+      "math_ref": "α4, (4)",
+      "tests": ["M12"]
+    },
+    {
+      "code": "N03",
+      "version": 1,
+      "owner": "EMERGENCY",
+      "applies_to": "check_reserve",
+      "level": "obligation",
+      "trigger": "emergency.check",
+      "any": [
+        {"op": "missing", "field": "old_claims"},
+        {"op": "missing", "field": "hours_used"},
+        {"op": "missing", "field": "hours_reserved"}
+      ],
+      "then": [
+        {"action": "derive", "field": "history", "value": "unknown"},
+        {"action": "emit", "type": "emergency.report", "recipient": "FINANCE", "payload": {"decision": "history"}}
+      ],
+      "explain": "Старые требования или занятые часы не подтверждены. Резерв посчитать нельзя.",
+      "basis_code": "NG-RESERVE-01",
+      "basis": "Резерв ЧС считают по истории годовых потерь, без неё нужна утверждённая сумма.",
+      "math_ref": "α4, (4)",
+      "tests": ["A06"]
+    },
+    {
+      "code": "F10",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "fund.report",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "fund", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Получен отчёт инвестиционного фонда, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "(1), (Б1)",
+      "tests": ["S3", "A10"]
+    },
+    {
+      "code": "F11",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "emergency.report",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "reserve", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Получен отчёт службы ЧС, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "(1), (4)",
+      "tests": ["A06", "M12"]
     }
   ]
 }
