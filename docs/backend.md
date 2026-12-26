@@ -130,14 +130,14 @@ cd backend
 .venv/bin/python -m pytest -q
 ```
 
-403 теста: адаптеры и контрольные примеры модели (16 кейсов `demo_cases.json`), сценарии
+447 тестов: адаптеры и контрольные примеры модели (16 кейсов `demo_cases.json`), сценарии
 ставки 8→10 %, выбор проектов, копия и `switch_b`, минимум 103, часы 5, касса 30/90/190 и
 разрыв 5 млн, 422 с путём к полю, 404, факт 102/99 → −3, конкурентная правка 409 и откат при
 исключении в модели. `test_regressions.py` прогоняет 12 случаев из
 `docs/acceptance/legacy_cases.json`, в том числе дефекты R01–R06. `test_portfolio.py` сверяет
 числа T01–T08 и M14–M18, `test_agents.py` — обмен ведомств, судов и регионов, `test_alpha.py` — фонд, резерв ЧС и
 лимиты, `test_cash.py` — сроки платежей и касса, `test_rate.py` — проценты
-и пределы долга. Этим шести файлам база не нужна.
+и пределы долга, `test_search.py` — объёмы и выбор графика. Этим семи файлам база не нужна.
 `test_api_v2.py` проверяет тот же обмен через API и PostgreSQL: права, повторы, сбой исполнителя,
 сведения ведомств, риски, загрузка доходов, миграции. `test_income_import.py` проверяет книгу доходов,
 `test_knowledge.py` — базу знаний.
@@ -227,6 +227,21 @@ docker compose run --rm --no-deps backend python -m app.agents.demo 8999
 начинается: в расчёте есть `gap` с причиной, суммой и датой. Полный баланс по сценариям — в
 `snapshot.budget` ответа `GET /runs/{id}`.
 
+### Отбор проектов
+
+Все наборы перебираются полностью, код в `app/model/portfolio.py`. Проект можно разрешить запускать частями:
+поле `volume` задаёт наименьший объём и шаг в процентах.
+
+- **Поиск объёма.** `app/model/search.py` делит диапазон пополам и для каждой части знает верхнюю границу
+  эффекта. Граница берётся из ослабленной задачи, где объём можно дробить. Расчёт идёт в точных дробях.
+- **Доказательство.** `certainty: optimal` значит, что лучшего плана нет. Если предел шагов исчерпан, результат —
+  `search_incomplete`, `certainty: bounded`, а `bound` показывает, больше какого эффекта получить нельзя.
+- **График и проекты вместе.** Набор допустим, если касса сходится хотя бы при одном разрешённом графике. Сам
+  график выбирается потом, ближайший к заявке.
+- **Порядок при равенстве.** Деньги, закрытые разрывы целей, близость графика к заявкам, меньшая сумма, вектор сумм
+  по кодам. Если для сравнения целей нужны веса, а они не утверждены, расчёт их запросит.
+- **Нет сметы.** Проект с пустой сметой или эффектом ждёт сведений, ноль не подставляется.
+
 ### Ставка и долг
 
 Формулы — в `app/model/debt.py`.
@@ -305,14 +320,16 @@ docker compose run --rm --no-deps backend python -m app.agents.demo 8999
 | `GET` | `/risks`, `/risks/{code}/history` | Свои риски. Минфину дополнительно сводки других ведомств |
 | `POST` | `/risks` | `{version, risk}`. Новая версия своего риска, `version: 0` — новый риск |
 
-Минфин может менять `project:A` (`hours`, `savings`, `nominal_cost`, `additional_income`),
+Минфин может менять `project:A` (`hours`, `savings`, `nominal_cost`, `additional_income`, `volume` —
+`{min_pct, step_pct}` или `null`),
 `scenario:S3` (`limit`), `resource:hours` (`total`), `cash:2027-06-30` (`limit`) и `subsidy:SUB-1`
 (`terms`: `full_cost`, `share_pct`, `region`, `source_code`; `null` убирает субсидию), `fund:FUND` (`share_pct`, `ceiling`, `approved`) и
 `reserve:RESERVE` (`coverage_pct`; `approved` — `{amount, basis}`; `extra` — `{amount, basis, from}`).
 Условия займа — `debt:LOAN` (`fixings` — первые числа месяцев, `balance_limit`, `borrowing_limit`,
 `service_pct`), кредита подрядчика — `credit:D` (`base`, `agreed_pct`, `index_pct`, `pass_pct`, `from`).
 Строку реестра `obligation:RP-3` добавляет поле `new`, меняет `terms`, а `terms: null` убирает. В строке
-`title`, `agency`, `basis`, `source`, `quantity`, `tariff`, `fixed` и `schedule` — `{kind, values, min, max}`.
+`title`, `agency`, `basis`, `source`, `quantity`, `tariff`, `fixed` и `schedule` — `{kind, values, min, max}`,
+а для `kind: options` ещё `options` — другие разрешённые графики.
 Ведомство меняет
 объекты `fact:…` из ответа `GET /plans/{id}`, поля перечислены в `editable`. Значение `null` означает
 «сведений нет», а не ноль. Одна неверная правка отклоняет весь набор.
