@@ -262,3 +262,9 @@ export function fieldValue(value: string | number | boolean | string[] | null): 
   if (typeof value === 'number') return formatNumber(value);
   return VALUES[String(value)] ?? String(value);
 }
+
+/** Доля с одним знаком. Без знаменателя доли нет. */
+export function share(part: string, total: string): string {
+  if (!(Number(total) > 0)) return 'не применяется';
+  return `${((Number(part) / Number(total)) * 100).toFixed(1).replace('.', ',')} %`;
+}

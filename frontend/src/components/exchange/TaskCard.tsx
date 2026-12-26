@@ -84,9 +84,15 @@ export function TaskCard({
         valid_until: `${validUntil}T23:59:59Z`,
       }, key.current());
       key.reset();
+      // Поля очищаются: если вопрос останется открытым, второй ответ не уйдёт случайно.
+      setAmount('');
+      setPurposes('');
+      setOverlap('');
+      setEvidence('');
       onSent();
     } catch (reason) {
       failure.report(reason);
+    } finally {
       setSending(false);
     }
   }

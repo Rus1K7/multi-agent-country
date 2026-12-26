@@ -3928,3 +3928,35 @@ dialog.dialog::backdrop {
   border-radius: 12px;
   background: var(--surface-2);
 }
+
+.exchange-import,
+.exchange-income {
+  display: grid;
+  gap: 14px;
+}
+
+.exchange-import {
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid var(--teal-line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.exchange-import h3,
+.exchange-income h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.exchange-import p {
+  margin: 0;
+}
+
+.exchange-income summary {
+  margin-bottom: 10px;
+  color: var(--teal-dark);
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+}

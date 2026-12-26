@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   exchangeApi,
@@ -12,6 +12,7 @@ import {
   type SessionUser,
 } from '../api/exchangeClient';
 import { AgencyFacts } from '../components/exchange/AgencyFacts';
+import { Income } from '../components/exchange/Income';
 import { Risks } from '../components/exchange/Risks';
 import { TaskCard } from '../components/exchange/TaskCard';
 import { SelectField, TextField } from '../components/fields';
@@ -174,6 +175,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [pulse, setPulse] = useState(0);
+  const after = useRef<string | null>(null);
   const planKey = useActionKey();
   const startKey = useActionKey();
   const canStart = user.actions.includes('start_process');
@@ -218,25 +220,29 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     };
   }, [selected, pulse, open, report]);
 
-  // Открытый процесс. Опрос прекращается, когда он завершён.
+  // Другой процесс — другие данные. После действия в том же процессе экран не сбрасывается.
   useEffect(() => {
     setView(null);
     setJournal([]);
+    after.current = null;
+  }, [selected]);
+
+  // Открытый процесс. Опрос прекращается, когда он завершён, и возобновляется после действия.
+  useEffect(() => {
     setError(null);
     if (!selected) return;
     let active = true;
     let timer = 0;
-    let after: string | null = null;
     const load = async (): Promise<void> => {
       let pause = SLOW;
       try {
         const [next, page] = await Promise.all([
           exchangeApi.getProcess(selected),
-          exchangeApi.getEvents(selected, after),
+          exchangeApi.getEvents(selected, after.current),
         ]);
         // Ответ по прежнему процессу на экран не попадает.
         if (!active) return;
-        after = page.next;
+        after.current = page.next;
         setView(next);
         if (page.items.length) setJournal((previous) => [...previous, ...page.items]);
         setUpdatedAt(new Date().toISOString());
@@ -369,7 +375,14 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           <Conclusions view={view} />
         </>
       ) : null}
-      {canStart ? null : (
+      {canStart ? (
+        <Income
+          planId={view?.plan_id}
+          disabled={offline}
+          onPublished={() => setPulse((value) => value + 1)}
+          onError={report}
+        />
+      ) : (
         <AgencyFacts
           planId={view?.plan_id}
           disabled={offline}

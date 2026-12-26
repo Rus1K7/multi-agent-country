@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { JournalEntry } from '../api/exchangeClient';
 import { parseList } from './actions';
 import { formatDateTime } from './dates';
-import { describeEntry, describeViolation, fieldLabel, fieldValue, signed } from './exchange';
+import { describeEntry, describeViolation, fieldLabel, fieldValue, share, signed } from './exchange';
 
 function entry(patch: Partial<JournalEntry>): JournalEntry {
   return { cursor: 'c', at: '2027-01-03T10:00:00Z', kind: 'delivered', ...patch };
@@ -79,5 +79,12 @@ describe('сведения ведомств', () => {
   it('объясняет непроверенную пару', () => {
     expect(describeViolation({ code: 'pair_unknown', unit: 'permission', projects: ['C', 'D'] }))
       .toBe('C и D: пересечение групп не проверено');
+  });
+});
+
+describe('доли доходов', () => {
+  it('считает долю и не делит на ноль', () => {
+    expect(share('7000', '9850')).toBe('71,1 %');
+    expect(share('5', '0')).toBe('не применяется');
   });
 });

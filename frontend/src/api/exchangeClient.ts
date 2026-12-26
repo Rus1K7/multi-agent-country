@@ -154,6 +154,66 @@ export interface AgencyFact {
   editable: Record<string, 'count' | 'flag' | 'list'>;
 }
 
+export interface IncomeRow {
+  code: string;
+  article: string;
+  name: string;
+  base_unit: string;
+  base: string;
+  rate_unit: string;
+  rate: string;
+  paid: string;
+  other: string;
+  amount: string;
+  source: string;
+  calendar: string[];
+}
+
+export interface IncomeScenario {
+  rate: string;
+  profit_base: string;
+  fund_transfer: string;
+  reserve: string;
+  income: string;
+  payment_cap: string;
+  obligations: string;
+  limit: string;
+}
+
+export interface IncomeData {
+  import_id: number;
+  rows: IncomeRow[];
+  articles: Record<string, string>;
+  scenarios: Record<string, IncomeScenario>;
+}
+
+export interface ImportError {
+  sheet: string;
+  row: number | null;
+  cell: string | null;
+  code: string | null;
+  period: string | null;
+  message: string;
+}
+
+export interface ImportReport {
+  id: number;
+  plan_id: number;
+  file_name: string;
+  status: 'rejected' | 'checked' | 'published';
+  errors: ImportError[];
+  warnings: string[];
+  rows: number;
+  scenarios: Record<string, IncomeScenario> | null;
+  changes: {
+    first: boolean;
+    rows: Array<{ code: string; name: string; before: string | null; after: string }>;
+    limits: Array<{ scenario: string; before: string; after: string }>;
+  } | null;
+  plan_revision: number;
+  in_use: boolean;
+}
+
 export interface PlanView {
   id: number;
   year: number;
@@ -161,6 +221,7 @@ export interface PlanView {
   profile: string;
   name?: string;
   facts: AgencyFact[];
+  inputs?: { limits: string[]; income?: IncomeData };
 }
 
 export interface PlanChange {
@@ -237,18 +298,29 @@ export function writeToken(token: string | null): void {
   }
 }
 
-async function request<T>(path: string, options: { method?: string; body?: unknown; key?: string } = {}): Promise<T> {
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  file?: File;
+  key?: string;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {};
   const token = readToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.key) headers['Idempotency-Key'] = options.key;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.file) {
+    headers['Content-Type'] = 'application/octet-stream';
+    headers['X-File-Name'] = encodeURIComponent(options.file.name);
+  }
   let response: Response;
   try {
     response = await fetch(`${getServerBaseUrl()}/v2${path}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.file ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
     });
   } catch {
     throw new ApiError({ message: 'Сервер не отвечает.', kind: 'network' });
@@ -290,6 +362,15 @@ export const exchangeApi = {
   getPlan: (planId: number) => request<PlanView>(`/plans/${planId}`),
   changePlan: (planId: number, revision: number, changes: PlanChange[], key: string) =>
     request<{ revision: number }>(`/plans/${planId}`, { method: 'PATCH', body: { revision, changes }, key }),
+  uploadIncome: (planId: number, file: File, key: string) =>
+    request<{ id: number; repeated: boolean }>(`/imports?plan_id=${planId}`, { method: 'POST', file, key }),
+  getImport: (importId: number) => request<ImportReport>(`/imports/${importId}`),
+  publishImport: (importId: number, revision: number, key: string) =>
+    request<{ revision: number; changed: boolean }>(`/imports/${importId}/publish`, {
+      method: 'POST',
+      body: { revision },
+      key,
+    }),
   listRisks: () => request<RiskList>('/risks'),
   saveRisk: (risk: RiskInput, version: number, key: string) =>
     request<{ version: number }>('/risks', { method: 'POST', body: { version, risk }, key }),
