@@ -10,7 +10,7 @@ FastAPI + PostgreSQL. Сервер принимает черновики бюд�
 backend/
   app/
     main.py                 FastAPI-приложение, CORS, обработчик ошибок
-    config.py               DATABASE_URL и CORS_ORIGINS из окружения
+    config.py               DATABASE_URL, CORS_ORIGINS и DEMO_PASSWORD из окружения
     schemas.py              Pydantic-схемы запросов
     errors.py               AppError -> HTTP 404/409/422/500
     utils.py                Decimal, строки денег, даты
@@ -28,11 +28,15 @@ backend/
       plans_dao.py          сохранение/чтение плана по нормализованным таблицам
       runs_dao.py           запуски и история, проверка revision под FOR UPDATE
       facts_dao.py          факты
-    services/               бизнес-логика: plan_service, run_service, fact_service
-    routers/                контроллеры: plans, runs, health
+      processes_dao.py      процессы согласования, очередь и аренда сообщений
+      migrations.py         применение миграций при запуске сервера
+    services/               бизнес-логика: plan_service, run_service, fact_service,
+                            auth_service (вход), process_service (согласование и исполнитель)
+    routers/                контроллеры: plans, runs, health и v2 (/api/v2)
   sql/
     schema.sql              таблицы, ключи, индексы (идемпотентно)
     seed.sql                справочник правил
+    migrations/             изменения схемы после первой версии
   tests/                    unit-тесты адаптеров и интеграционные тесты API
   requirements.txt
   Dockerfile
@@ -53,15 +57,29 @@ docker compose up -d --build
 - PostgreSQL с хоста: `localhost:5433`, база `nordgard`, пользователь `nordgard` / `nordgard`
   (переопределяется в `.env`).
 
+Сервер при запуске сам приводит базу к текущей схеме, см. «Миграции».
 При первой инициализации пустого тома PostgreSQL автоматически выполняет
 `backend/sql/schema.sql` и `backend/sql/seed.sql` (монтируются в
 `/docker-entrypoint-initdb.d/`). Данные планов и история сохраняются в томе `pgdata`.
 
-Ручная инициализация/применение схемы на существующую БД:
+### Миграции
+
+Файлы из `backend/sql/migrations` выполняются по порядку, каждый один раз. Список применённых
+хранится в таблице `schema_migrations`. База прежней версии обновляется без потери планов,
+запусков и фактов. Перед обновлением сохраните копию:
 
 ```bash
-docker compose exec -T db psql -U nordgard -d nordgard -v ON_ERROR_STOP=1 < backend/sql/schema.sql
-docker compose exec -T db psql -U nordgard -d nordgard -v ON_ERROR_STOP=1 < backend/sql/seed.sql
+docker compose exec -T db pg_dump -U nordgard -Fc nordgard > nordgard.backup
+```
+
+Чтобы вернуться к копии, остановите сервер и восстановите базу:
+
+```bash
+docker compose stop backend
+docker compose exec -T db dropdb -U nordgard --force nordgard
+docker compose exec -T db createdb -U nordgard nordgard
+docker compose exec -T db pg_restore -U nordgard -d nordgard < nordgard.backup
+docker compose start backend
 ```
 
 ## Коллекция Postman
@@ -102,24 +120,27 @@ DATABASE_URL=postgresql://nordgard:nordgard@localhost:5433/nordgard \
 
 ## Тесты
 
-Нужна запущенная БД (`docker compose up -d db`). Интеграционные тесты создают учебные
-планы в тестовой базе.
+Нужна запущенная БД (`docker compose up -d db`). Тесты создают на этом сервере временную базу
+`nordgard_test_…` и удаляют её, рабочие данные не затрагиваются.
 
 ```bash
 cd backend
 .venv/bin/python -m pytest -q
 ```
 
-112 тестов: адаптеры и контрольные примеры модели (16 кейсов `demo_cases.json`), сценарии
+143 теста: адаптеры и контрольные примеры модели (16 кейсов `demo_cases.json`), сценарии
 ставки 8→10 %, выбор проектов, копия и `switch_b`, минимум 103, часы 5, касса 30/90/190 и
 разрыв 5 млн, 422 с путём к полю, 404, факт 102/99 → −3, конкурентная правка 409 и откат при
 исключении в модели. `test_regressions.py` прогоняет 12 случаев из
 `docs/acceptance/legacy_cases.json`, в том числе дефекты R01–R06. `test_portfolio.py` сверяет
 числа T01–T08 и M14–M18, `test_agents.py` — первый диалог ведомств. Этим трём файлам база не нужна.
+`test_api_v2.py` проверяет тот же диалог через API и PostgreSQL: права, повторы, сбой исполнителя,
+миграции.
 
 ## Агенты (этап 1)
 
-Первый диалог из ТЗ работает без браузера и базы. Показать его в терминале:
+Первый диалог из ТЗ хранится в базе и открывается через `/api/v2` и экран «Обмен агентов».
+Сама логика от базы и браузера не зависит, её можно показать в терминале:
 
 ```bash
 docker compose build backend
@@ -139,16 +160,45 @@ docker compose run --rm --no-deps backend python -m app.agents.demo 8999
 Новое ведомство добавляется данными: правилами, фактами, связями графа и разрешениями.
 Код диспетчера и обработчика при этом не меняется.
 
-Что нужно для подключения к API и PostgreSQL:
+### Как сообщение проходит через базу
 
-- `Process` хранит всё в памяти. Методы `start`, `respond`, `tick`, `supersede` и `view`
-  соответствуют маршрутам `/api/v2/processes`, `ProcessError` содержит `code`, `field`, `message`.
-- Состояние агента, событие и исходящие сообщения надо записывать одной транзакцией.
-  Повтор безопасен: `handle` на тех же входах даёт те же `event_id`.
-- `respond(agency, ...)` и `view(agency)` получают ведомство от сервера по сессии, а не из тела запроса.
+1. Запрос пользователя записывает действие и сообщения в очередь `deliveries` и сразу отвечает 202.
+2. Фоновый исполнитель берёт одно сообщение в аренду на 30 секунд.
+3. Во второй транзакции он восстанавливает процесс, вызывает агента и вместе записывает новое
+   состояние, событие, журнал, расчёт и исходящие сообщения.
+4. Если исполнитель остановился, сообщение возвращается в очередь после окончания аренды. После
+   пяти неудачных попыток процесс получает статус `failed`.
 
-Пока не сделано: Минобр, Минтруд и Казначейство, утверждение плана людьми. Запрет пары В + Г
-задан во входных данных, а не получен от Минтруда. Источник Г тоже задан во входных данных.
+Правила, права и граф сохраняются в процессе при запуске, входы — в `plan_revisions`. Поэтому
+старый расчёт воспроизводится и после изменения правил.
+
+### API v2
+
+Все маршруты, кроме входа, требуют заголовок `Authorization: Bearer <token>`. Изменения требуют
+`Idempotency-Key`: повтор с тем же телом вернёт прежний ответ, с другим — 409. Ошибка содержит
+`code`, `field`, `message`, `request_id`. Присланные значения в неё не попадают.
+
+| Метод | Маршрут `/api/v2` | Кому доступно |
+|---|---|---|
+| `POST` | `/sessions` | Вход по логину и паролю, сессия на 8 часов |
+| `GET`, `DELETE` | `/me`, `/sessions/current` | Всем вошедшим |
+| `GET`, `POST` | `/plans`, `/plans/{id}` | Минфин. План создаётся из профиля `expanded_v2` |
+| `PATCH` | `/plans/{id}` | Минфин. `{revision, changes: [{object, field, value}]}`, новая ревизия останавливает прежний процесс |
+| `POST` | `/plans/{id}/processes` | Минфин. Тело — `start_body` из [flow.json](contracts/flow.json) |
+| `GET` | `/processes`, `/processes/{id}` | Минфину все, остальным те, где они участвуют |
+| `GET` | `/processes/{id}/events?after=` | Своя часть журнала после курсора |
+| `POST` | `/processes/{id}/responses` | Ведомство, которому адресован запрос |
+| `GET` | `/runs/{id}` | Минфин: снимок входов, все наборы и причины отказа |
+
+В `changes` можно менять `project:A` (`source_allowed`, `hours`, `savings`, `nominal_cost`,
+`additional_income`), `scenario:S3` (`limit`), `resource:hours` (`total`) и `cash:2027-06-30`
+(`limit`). Одна неверная правка отклоняет весь набор.
+
+Старые маршруты `/api/plans` и `/api/runs` пока открыты без входа. Планы `expanded_v2` через них
+не видны.
+
+Запрет пары В + Г и разрешение источника Г заданы во входных данных. По ТЗ их должны сообщать
+Минтруд и Казначейство. Что ещё не сделано, перечислено в [состоянии работ](status.md).
 
 ## API (префикс `/api`)
 
