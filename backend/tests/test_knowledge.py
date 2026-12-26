@@ -83,7 +83,7 @@ def _draft(seat, changes, based_on=None, status=201):
         "based_on": based_on, "basis": "Учебный опыт", "changes": changes}, status)
 
 
-SEEDED = 4  # версия графа после всех миграций
+SEEDED = 5  # версия графа после всех миграций
 EDU_LINK = {"op": "add", "relation": "changes", "from": "project:B", "to": "kpi:EDU01"}
 
 

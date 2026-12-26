@@ -1077,5 +1077,92 @@
     ],
     "title": "CashDecision",
     "type": "object"
+  },
+  "rate.report": {
+    "additionalProperties": false,
+    "description": "Опубликованные решения о ключевой ставке. Нет нового решения — нет и трёх полей о нём.",
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "known",
+          "unknown"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "rate_pct": {
+        "anyOf": [
+          {
+            "pattern": "^-?\\d{1,3}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Rate Pct"
+      },
+      "next_rate_pct": {
+        "anyOf": [
+          {
+            "pattern": "^-?\\d{1,3}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Next Rate Pct"
+      },
+      "announced": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Announced"
+      },
+      "effective": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Effective"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "decision",
+      "rule_code"
+    ],
+    "title": "RateReport",
+    "type": "object"
   }
 }

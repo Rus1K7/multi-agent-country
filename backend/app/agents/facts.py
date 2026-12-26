@@ -1,6 +1,7 @@
 """Сведения ведомства в плане: что оно видит и что может изменить."""
 import copy
 import re
+from datetime import date
 
 from ..adapters.portfolio_adapter import ChangeError
 
@@ -26,9 +27,17 @@ def _series(value):
     return isinstance(value, list) and 0 < len(value) <= 100 and all(map(_money, value))
 
 
+def _day(value):
+    try:
+        return date.fromisoformat(value).isoformat() == value and value[:4] in ("2026", "2027")
+    except (TypeError, ValueError):
+        return False
+
+
 CHECKS = {
     "count": _count, "flag": lambda value: type(value) is bool, "list": _list,
     "money": _money, "rate": _text(r"-?\d{1,3}(\.\d{1,6})?"), "series": _series,
+    "day": _day,
     "scenarios": lambda value: _list(value) and set(value) <= {"S0", "S1", "S2", "S3"},
 }
 

@@ -53,6 +53,10 @@ def _portfolio(s, codes):
                     pending=unconfirmed, **details)
     if common < 0:
         return stop("budget_gap", gap=text(-common), rule="alpha_budget")
+    for i, row in enumerate((s.get("debt") or {}).get("checks", [])):
+        over = number(row, "need", f"debt[{i}]") - number(row, "limit", f"debt[{i}]")
+        if over > 0:
+            return stop("budget_gap", gap=text(over), rule="alpha_debt", source=row["code"])
     for i, row in enumerate(s.get("calendar", [])):
         left = number(row, "left", f"calendar[{i}]", signed=True)
         if left < 0:
@@ -128,6 +132,7 @@ def _portfolio(s, codes):
         worst_effect=winner["worst_effect"], worst_scenario=winner["worst_scenario"],
         required_hours=winner["required_hours"], hours_left=free - winner["required_hours"],
         cash=winner["cash"], service=winner["service"],
+        progress={g: _progress(goals[g], leaders[0][1][g]["forecast"]) for g in goals},
         balances={c: text(x - cost) for c, x in limits.items()},
         certainty="optimal")  # перебраны все наборы
     return result
@@ -178,6 +183,14 @@ def _service(goal, chosen, g):
     def total(kind):
         return min(goal["ceiling"], goal["base"] + sum((p[kind].get(g, ZERO) for p in chosen), ZERO))
     return dict(forecast=total("expected"), guaranteed=total("guaranteed"))
+
+
+def _progress(goal, forecast):
+    """Доля цели и закрытая часть разрыва, в процентах. Без разрыва второй доли нет."""
+    gap = goal["target"] - goal["base"]
+    closed = None if gap <= 0 else min(Fraction(1), max(ZERO, (forecast - goal["base"]) / gap))
+    return dict(target_pct=text(100 * forecast / goal["target"]) if goal["target"] else None,
+                closed_pct=None if closed is None else text(100 * closed))
 
 
 def _violations(group, projects, goals, service, conflicts, cash, cost, need, free, limits):

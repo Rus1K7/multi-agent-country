@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "rules": [
     {
       "code": "H01",
@@ -1151,6 +1151,148 @@
       "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "(1), (К1)",
       "tests": ["A02"]
+    },
+    {
+      "code": "V01",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [
+        {"op": "exists", "field": "rate_pct"},
+        {"op": "missing", "field": "next_rate_pct"},
+        {"op": "missing", "field": "announced"},
+        {"op": "missing", "field": "effective"}
+      ],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "known"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Ставка ЦБ $rate_pct %, новых решений нет.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["S0", "M19"]
+    },
+    {
+      "code": "V02",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [
+        {"op": "exists", "field": "rate_pct"},
+        {"op": "exists", "field": "next_rate_pct"},
+        {"op": "exists", "field": "announced"},
+        {"op": "exists", "field": "effective"},
+        {"op": "lte", "left": "announced", "right": "effective"}
+      ],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "known"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Ставка ЦБ $rate_pct %. С $effective она станет $next_rate_pct %, решение объявлено $announced. Купон изменится в ближайшую дату пересмотра.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04", "A05"]
+    },
+    {
+      "code": "V03",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [{"op": "missing", "field": "rate_pct"}],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "unknown"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Действующая ставка ЦБ не указана.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04"]
+    },
+    {
+      "code": "V04",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [{"op": "exists", "field": "rate_pct"}, {"op": "exists", "field": "next_rate_pct"}],
+      "any": [{"op": "missing", "field": "announced"}, {"op": "missing", "field": "effective"}],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "unknown"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "О новой ставке не хватает даты объявления или вступления в силу.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04"]
+    },
+    {
+      "code": "V05",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [{"op": "exists", "field": "rate_pct"}, {"op": "missing", "field": "next_rate_pct"}],
+      "any": [{"op": "exists", "field": "announced"}, {"op": "exists", "field": "effective"}],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "unknown"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Указаны даты решения, но нет самой новой ставки.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04"]
+    },
+    {
+      "code": "V06",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [
+        {"op": "exists", "field": "rate_pct"},
+        {"op": "exists", "field": "next_rate_pct"},
+        {"op": "exists", "field": "announced"},
+        {"op": "exists", "field": "effective"},
+        {"op": "gt", "left": "announced", "right": "effective"}
+      ],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "unknown"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Решение объявлено $announced, позже дня вступления в силу $effective. Даты нужно сверить.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04"]
+    },
+    {
+      "code": "F13",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "rate.report",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "rate", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Получено решение ЦБ о ставке, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "(1), (ДГ2)",
+      "tests": ["A04", "A05", "M19"]
     }
   ]
 }

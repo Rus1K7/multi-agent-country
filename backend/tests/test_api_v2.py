@@ -58,7 +58,7 @@ def seats():
 
 
 START = {"revision": 1, "profile": "expanded_v2", "scenario_codes": ["S0", "S1", "S2", "S3"],
-         "knowledge_version": 4}
+         "knowledge_version": 5}
 
 
 def _start(seats, run=True, **body):
@@ -692,6 +692,32 @@ def test_register_is_edited_by_finance_only(seats):
     assert [x["code"] for x in details["details"]["payments"]["lines"]] == ["OB-1", "OB-2", "RP-3"]
 
 
+# ----- ставка ЦБ и условия займа (A04, A05) -----
+
+def test_a04_a05_through_api(seats):
+    finance, bank = seats["FINANCE"], seats["BANK"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    own, = bank.get(f"/plans/{plan_id}")["facts"]
+    assert own["object"] == "fact:rate:RATE"
+    decision = {"next_rate_pct": "10", "announced": "2027-06-20", "effective": "2027-07-01"}
+    for field, wrong in (("effective", "2027-02-30"), ("effective", "01.07.2027"), ("effective", 7),
+                         ("next_rate_pct", "10 %")):
+        bank.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+            {"object": "fact:rate:RATE", "field": field, "value": wrong}]}, 422, "PATCH")
+    bank.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+        {"object": "fact:rate:RATE", "field": k, "value": v} for k, v in decision.items()]}, 200, "PATCH")
+
+    def limit(revision):
+        run = finance.get(f"/processes/{_start_plan(seats, plan_id, revision)}")["runs"][-1]
+        return finance.get(f"/runs/{run['run_id']}")["snapshot"]["scenarios"]["S0"]["limit"]
+    assert limit(2) == "150"
+    bank.send(f"/plans/{plan_id}", {"revision": 2, "changes": [
+        {"object": "debt:LOAN", "field": "fixings", "value": ["2027-01-01"]}]}, 422, "PATCH")
+    finance.send(f"/plans/{plan_id}", {"revision": 2, "changes": [
+        {"object": "debt:LOAN", "field": "fixings", "value": ["2027-01-01", "2027-07-01"]}]}, 200, "PATCH")
+    assert limit(3) == "149"
+
+
 # ----- загрузка доходов (M43) -----
 
 def _upload(seat, plan_id, content, status=201, name="Доходы.xlsx"):
@@ -799,7 +825,8 @@ def test_m38_old_database_keeps_its_data():
         before = [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables]
         assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies",
                              "005_imports", "006_knowledge",
-                             "007_regions", "008_alpha", "009_cash"]
+                             "007_regions", "008_alpha", "009_cash",
+                             "010_rate"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
-        assert sql("SELECT count(*) FROM agencies") == [(11,)]
+        assert sql("SELECT count(*) FROM agencies") == [(12,)]

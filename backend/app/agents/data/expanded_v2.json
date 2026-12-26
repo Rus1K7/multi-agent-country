@@ -1,7 +1,20 @@
 {
   "profile": "expanded_v2",
   "note": "Учебные данные. Ответа о резервной мощности Б в начале опыта нет.",
-  "agencies": ["HEALTH", "SCIENCE", "EDU", "LABOUR", "TREASURY", "FINANCE", "COURTS", "NORTH", "SOUTH", "FUND", "EMERGENCY"],
+  "agencies": [
+    "HEALTH",
+    "SCIENCE",
+    "EDU",
+    "LABOUR",
+    "TREASURY",
+    "FINANCE",
+    "COURTS",
+    "NORTH",
+    "SOUTH",
+    "FUND",
+    "EMERGENCY",
+    "BANK"
+  ],
   "coordinator": "FINANCE",
   "valid_until": "2027-12-31T23:59:59Z",
   "risks": ["OUTAGE"],
@@ -245,6 +258,16 @@
       "source": "Кассовый план, нарастающим итогом с начала года",
       "values": {"available": "180", "territory": "NG"},
       "editable": {"available": "money"}
+    },
+    {
+      "owner": "BANK",
+      "name": "rate",
+      "project_code": "RATE",
+      "version": 1,
+      "title": "Ключевая ставка",
+      "source": "Решения Центрального банка",
+      "values": {"rate_pct": "8", "next_rate_pct": null, "announced": null, "effective": null, "territory": "NG"},
+      "editable": {"rate_pct": "rate", "next_rate_pct": "rate", "announced": "day", "effective": "day"}
     }
   ],
   "edges": [
@@ -334,6 +357,7 @@
       "to": "agency:TREASURY",
       "since": 1,
       "actors": ["ROUTER"]
-    }
+    },
+    {"from": "kpi:RATE", "relation": "owned_by", "to": "agency:BANK", "since": 1, "actors": ["ROUTER"]}
   ]
 }

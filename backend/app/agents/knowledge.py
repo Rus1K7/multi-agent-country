@@ -56,8 +56,12 @@ class Knowledge:
                 for owner in self._next(e["to"], "owned_by", version, actor)]
 
     def controllers(self, source, version, actor="ROUTER"):
-        return [[f"source:{source}", owner]
-                for owner in self._next(f"source:{source}", "controlled_by", version, actor)]
+        return self.holders(f"source:{source}", version, actor)
+
+    def holders(self, node, version, actor="ROUTER"):
+        """Кто отвечает за источник денег или показатель: пути [объект, ведомство]."""
+        relation = {"source": "controlled_by", "kpi": "owned_by"}[node.split(":", 1)[0]]
+        return [[node, owner] for owner in self._next(node, relation, version, actor)]
 
     def shared_groups(self, version, actor="ROUTER"):
         """(группа, проект, проект, ведомство первого): возможен повторный учёт людей."""

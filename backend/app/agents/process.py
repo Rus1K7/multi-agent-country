@@ -28,8 +28,9 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 WAIT = timedelta(seconds=30)
 RETRIES = 1
 MAX_DELIVERIES = 200  # предел сообщений в ответ на одно действие
-# Деньги вне отбора: вид решения -> предмет и вопрос держателю.
-MONEY = {"fund": ("FUND", "fund.check"), "reserve": ("RESERVE", "emergency.check")}
+# Условия баланса: вид решения -> объект графа и вопрос тому, кто за него отвечает.
+BALANCE = {"rate": ("kpi:RATE", "rate.check"), "fund": ("source:FUND", "fund.check"),
+           "reserve": ("source:RESERVE", "emergency.check")}
 ACTIVE = ("collecting", "waiting", "calculating", "review")
 
 
@@ -124,10 +125,11 @@ class Process:
                     "share_pct": terms["share_pct"], "region": terms["region"]},
                     [*path, f"agency:{terms['region']}"])
         if self.inputs.get("budget"):
-            for kind, (code, event_type) in MONEY.items():
+            for kind, (node, event_type) in BALANCE.items():
+                code = node.split(":", 1)[1]
                 need = {"kind": kind, "subject": code}
                 self.required.append(need)  # ждём, даже если граф не знает, кого спросить
-                for path in self.knowledge.controllers(code, version):
+                for path in self.knowledge.holders(node, version):
                     self._ask(path[-1].split(":", 1)[1], kind, event_type,
                               {"project_code": code, "territory": "NG"}, path)
             for day, required in contract_needs(self.inputs).items():
@@ -410,9 +412,9 @@ class Process:
         regional = {code: known.get(code, {}).get("regional", {}).get("value")
                     for code in decisions.get("cofinancing", {})}
         reports = {}
-        for kind, (code, _) in MONEY.items():
+        for kind, (node, _) in BALANCE.items():
             if kind in decisions:
-                row = known.get(code, {}).get(kind)
+                row = known.get(node.split(":", 1)[1], {}).get(kind)
                 reports[kind] = (self._event(row["event_id"])["payload"] if row
                                  else {"decision": "unknown"})
         cash = None
@@ -422,7 +424,7 @@ class Process:
             cash = {answer["date"]: answer for answer in answers}
         snapshot = build_portfolio_snapshot(
             self.inputs, admissions, fund=reports.get("fund"), emergency=reports.get("reserve"),
-            cash=cash,
+            cash=cash, rate=reports.get("rate"),
             accepted=accepted, supply=decisions.get("supply"),
             subsidies={code: {"decision": value, "regional": regional[code]}
                        for code, value in decisions.get("cofinancing", {}).items()},

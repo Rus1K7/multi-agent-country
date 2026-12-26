@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "grants": [
     {
       "sender": "HEALTH",
@@ -363,6 +363,17 @@
       "valid_from": "2026-12-01T00:00:00Z",
       "valid_until": "2028-01-01T00:00:00Z",
       "basis": "α3: доступная касса, дата и разрыв"
+    },
+    {
+      "sender": "BANK",
+      "recipient": "FINANCE",
+      "type": "rate.report",
+      "purpose": "check_rate",
+      "fields": ["project_code", "territory", "decision", "rate_pct", "next_rate_pct", "announced", "effective", "rule_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ЦБ2: опубликованная ставка и даты"
     }
   ]
 }

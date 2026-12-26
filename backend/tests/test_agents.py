@@ -233,7 +233,7 @@ def test_every_agency_makes_its_own_decision():
         ("source", "A"): "K02", ("source", "B"): "K02", ("source", "C"): "K02",
         ("source", "D"): "K02", ("admission", "B"): "H03", ("readiness", "C"): "C01",
         ("readiness", "D"): "C01", ("joint_choice", "C+D"): "L01", ("supply", "C"): "E06",
-        ("fund", "FUND"): "I02", ("reserve", "RESERVE"): "N01",
+        ("fund", "FUND"): "I02", ("reserve", "RESERVE"): "N01", ("rate", "RATE"): "V01",
         **{("cash", f"CASH-2027-{day}"): "K09" for day in ("03-31", "06-30", "12-31")}}
 
 

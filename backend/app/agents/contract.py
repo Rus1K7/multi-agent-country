@@ -253,6 +253,16 @@ class CashDecision(Topic):
     rule_code: Text
 
 
+class RateReport(Topic):
+    """Опубликованные решения о ключевой ставке. Нет нового решения — нет и трёх полей о нём."""
+    decision: Literal["known", "unknown"]
+    rate_pct: Optional[Rate] = None
+    next_rate_pct: Optional[Rate] = None
+    announced: Optional[Day] = None
+    effective: Optional[Day] = None
+    rule_code: Text
+
+
 class ProcessStarted(Strict):
     profile: Text
 
@@ -297,7 +307,7 @@ class SubsidyCheck(Topic):
 
 
 class MoneyCheck(Topic):
-    """Вопрос держателю денег вне отбора: FUND — фонд, RESERVE — резерв ЧС."""
+    """Вопрос об условиях баланса: FUND — фонд, RESERVE — резерв ЧС, RATE — ставка ЦБ."""
 
 
 class CashCheck(Topic):
@@ -376,6 +386,7 @@ PAYLOADS = {
     "fund.report": FundReport,
     "emergency.report": EmergencyReport,
     "cash.decision": CashDecision,
+    "rate.report": RateReport,
     # Внутренние события диспетчера, ведомствам друг от друга не приходят.
     "project.submitted": ProjectSubmitted,
     "resource.check": ResourceCheck,
@@ -386,13 +397,15 @@ PAYLOADS = {
     "fund.check": MoneyCheck,
     "emergency.check": MoneyCheck,
     "cash.check": CashCheck,
+    "rate.check": MoneyCheck,
     "process.started": ProcessStarted,
     "risk.detected": RiskDetected,
     "evidence.recorded": EvidenceRecorded,
 }
 INTERNAL = {"process.started", "project.submitted", "risk.detected", "resource.check",
             "overlap.suspected", "supply.check", "acceptance.check", "subsidy.check",
-            "fund.check", "emergency.check", "cash.check", "evidence.recorded"}
+            "fund.check", "emergency.check", "cash.check", "rate.check",
+            "evidence.recorded"}
 REQUESTS = set(ANSWERS)
 FINAL_REPLIES = {"guarantee.response", "source.decision", "overlap.response", "supply.response",
                  "cofinancing.response"}
