@@ -1,7 +1,7 @@
 {
   "profile": "expanded_v2",
   "note": "Учебные данные. Ответа о резервной мощности Б в начале опыта нет.",
-  "agencies": ["HEALTH", "SCIENCE", "EDU", "LABOUR", "TREASURY", "FINANCE"],
+  "agencies": ["HEALTH", "SCIENCE", "EDU", "LABOUR", "TREASURY", "FINANCE", "COURTS", "NORTH", "SOUTH"],
   "coordinator": "FINANCE",
   "valid_until": "2027-12-31T23:59:59Z",
   "risks": ["OUTAGE"],
@@ -117,7 +117,8 @@
         "resource_name": "материал для мастерской, поставка Север — Юг",
         "required": 10,
         "confirmed": 10,
-        "territory": "NG"
+        "territory": "NG",
+        "needed_by": "2027-04-01"
       },
       "editable": {"confirmed": "count"}
     },
@@ -140,6 +141,37 @@
       "source": "Сверка реестров",
       "values": {"overlap": true, "people": 120, "evidence_code": "GRP-7/1"},
       "editable": {"overlap": "flag"}
+    },
+    {
+      "owner": "EDU",
+      "name": "supply_policy",
+      "project_code": "C",
+      "version": 1,
+      "title": "Порог споров о поставках",
+      "source": "Норма NG-SUPPLY-01",
+      "values": {"dispute_threshold_pct": 10}
+    },
+    {
+      "owner": "COURTS",
+      "name": "disputes",
+      "key": "NORTH",
+      "project_code": null,
+      "projects": ["C"],
+      "version": 1,
+      "title": "Споры о поставках, Север",
+      "source": "Судебная статистика",
+      "values": {"disputes": 8, "cases": 100, "period": "2026 год", "territory": "NG"},
+      "editable": {"disputes": "count", "cases": "count"}
+    },
+    {
+      "owner": "SCIENCE",
+      "name": "acceptance",
+      "project_code": "B",
+      "version": 1,
+      "title": "Приёмка внедрения по проекту B",
+      "source": "Акт внедрения",
+      "values": {"accepted": false, "base": 4, "added": 1, "territory": "NG"},
+      "editable": {"accepted": "flag"}
     }
   ],
   "edges": [
@@ -194,6 +226,24 @@
       "from": "source:S-EDU",
       "relation": "controlled_by",
       "to": "agency:TREASURY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {"from": "project:B", "relation": "delivers", "to": "kpi:SCIENCE01", "since": 1, "actors": ["ROUTER"]},
+    {"from": "kpi:SCIENCE01", "relation": "owned_by", "to": "agency:SCIENCE", "since": 1, "actors": ["ROUTER"]},
+    {
+      "from": "resource:WORKSHOP",
+      "relation": "supplied_from",
+      "to": "territory:NORTH",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {"from": "territory:NORTH", "relation": "governed_by", "to": "agency:NORTH", "since": 1, "actors": ["ROUTER"]},
+    {"from": "territory:SOUTH", "relation": "governed_by", "to": "agency:SOUTH", "since": 1, "actors": ["ROUTER"]},
+    {
+      "from": "territory:NORTH",
+      "relation": "observed_by",
+      "to": "agency:COURTS",
       "since": 1,
       "actors": ["ROUTER"]
     }

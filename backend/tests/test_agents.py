@@ -2,6 +2,7 @@
 import copy
 import json
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ from jsonschema import Draft202012Validator
 
 from app.adapters.portfolio_adapter import load_inputs
 from app.agents.contract import INTERNAL, PAYLOADS, Rejected, check_event
+from app.agents.facts import with_defaults
 from app.agents.handler import handle, new_state
 from app.agents.knowledge import Knowledge
 from app.agents.process import Process, ProcessError, load
@@ -128,7 +130,7 @@ def test_m04_health_finds_deficit_and_asks_by_itself():
     assert process.states["HEALTH"]["projects"]["B"]["deficit"]["value"] == 1000
     assert _request(process)["payload"] == FLOW["events"][0]["payload"]
     assert _rules_fired(process, "HEALTH") == ["H01", "H02", "H05"]
-    assert _rules_fired(process, "SCIENCE") == ["S02"]
+    assert set(_rules_fired(process, "SCIENCE")) == {"S02", "S04"}
     run, = process.runs
     expected = {k: v for k, v in FLOW["runs"][0].items() if k not in ("run_id", "snapshot_id")}
     assert {k: run[k] for k in expected} == expected
@@ -230,7 +232,7 @@ def test_every_agency_makes_its_own_decision():
     assert decided == {
         ("source", "A"): "K02", ("source", "B"): "K02", ("source", "C"): "K02",
         ("source", "D"): "K02", ("admission", "B"): "H03", ("readiness", "C"): "C01",
-        ("readiness", "D"): "C01", ("joint_choice", "C+D"): "L01"}
+        ("readiness", "D"): "C01", ("joint_choice", "C+D"): "L01", ("supply", "C"): "E06"}
 
 
 def test_m07_shared_group_forbids_only_joint_choice():
@@ -326,6 +328,151 @@ def test_m41_new_agency_is_only_data(trips, decision, rule):
     assert process.status == ("waiting" if trips is None else "review")
     if trips is None:
         assert process.runs[-1]["next_action"] == "resolve_manually"
+
+
+def _service(process, goal):
+    return process.runs[-1]["details"]["service"][goal]
+
+
+def test_m08_fifth_installation_counts_only_after_acceptance():
+    before, after = _started(), _started(setup=_setup(acceptance={"accepted": True}))
+    for process in (before, after):
+        _answer(process)
+    assert (_service(before, "science")["forecast"], _service(after, "science")["forecast"]) == ("4", "5")
+    assert _rules_fired(before, "SCIENCE")[0] == "S04" and _rules_fired(after, "SCIENCE")[0] == "S03"
+    # Принятый результат подтверждён, поэтому меняется и гарантия. До приёмки она 4.
+    assert (_service(before, "science")["guaranteed"], _service(after, "science")["guaranteed"]) == ("4", "5")
+    for process in (before, after):  # ожидание охвата не подменяет гарантию
+        assert _service(process, "health") == {"forecast": "96", "guaranteed": "90"}
+        assert process.runs[-1]["chosen"] == ["B", "D"]
+    missing = _started(setup=_setup(acceptance={"accepted": None}))
+    assert _rules_fired(missing, "SCIENCE")[0] == "S04"  # нет сведений — не засчитано
+
+
+def test_m08_expected_values_follow_from_probability():
+    project = load_inputs()["projects"]["B"]
+    chance = Decimal(project["success_probability"])
+
+    def expected(success, failure):
+        return chance * Decimal(project[success]) + (1 - chance) * Decimal(project[failure])
+    assert expected("savings_if_success", "savings_if_failure") == Decimal(project["savings"]) == 40
+    assert expected("health_increment_if_success", "health_increment_if_failure") == Decimal(
+        project["service_increment"]["health"]) == 16
+
+
+@pytest.mark.parametrize("disputes, cases, asked", [
+    (12, 100, True), (10, 100, False), (101, 1000, True), (100, 1000, False), (1, 9, True)])
+def test_m20_threshold_is_compared_exactly(disputes, cases, asked):
+    process = _started(setup=_setup(disputes={"disputes": disputes, "cases": cases}))
+    assert bool(_events(process, "supply.request")) == asked
+
+
+def test_m20_many_disputes_lead_to_a_question_not_a_penalty():
+    base = _started()
+    process = _started(setup=_setup(disputes={"disputes": 12}))
+    _answer(process)
+    run = process.runs[-1]
+    assert run["waiting_for"] == [{"kind": "supply", "subject": "C"}]
+    assert process.view("NORTH")["tasks"] and run["next_action"] == "wait_for_response"
+    # Смета, часы и прочие условия проекта В прежние.
+    same = ("cost", "hours", "income", "savings", "expected")
+    projects = [p.runs[0]["snapshot"]["projects"]["C"] for p in (base, process)]
+    assert [{k: p[k] for k in same} for p in projects] == [{k: projects[0][k] for k in same}] * 2
+    # Суды передали только сводку.
+    summary, = _events(process, "dispute.statistics")
+    assert set(summary["payload"]) == {"project_code", "territory", "resource_code", "supplier",
+                                       "disputes", "cases", "period"}
+
+    _respond(process, "NORTH", "supply.request", delivery_date="2027-04-01")
+    assert (process.status, process.runs[-1]["chosen"]) == ("review", ["B", "D"])
+    assert process.runs[-1]["snapshot"]["projects"]["C"]["admission"] == "allowed"
+
+
+def test_m20_confirmed_delay_repeats_admission():
+    setup = _setup(disputes={"disputes": 12}, source_terms__S_EDU={"allowed_purposes": ["обучение"]})
+    process = _started(setup=setup)  # Г исключён, поэтому решает судьба В
+    _answer(process)
+    request = _events(process, "supply.request")[0]["event_id"]
+    body = {"revision": 7, "reply_to": request, "fact": {
+        "evidence_code": "S-1", "territory": "NG", "valid_until": "2027-12-31T23:59:59Z",
+        "delivery_date": "2027-04-02"}}
+    process.respond("NORTH", body)
+    assert (process.status, process.runs[-1]["chosen"]) == ("review", ["A"])
+    text = next(r["explanation"] for r in process.journal if r.get("rule") == "E08")
+    assert "до 02.04.2027" in text and "к 01.04.2027" in text
+    # Поставщик исправил срок: решение повторяется.
+    process.respond("NORTH", {**body, "fact": {**body["fact"], "delivery_date": "2027-03-20"}})
+    assert process.runs[-1]["chosen"] == ["B", "C"]
+
+
+SUBSIDY = {"SUB-1": {"full_cost": "10", "share_pct": 20, "region": "SOUTH", "source_code": "S-EDU"}}
+
+
+def _with_subsidy(**terms):
+    inputs = load_inputs()
+    inputs["subsidies"] = {"SUB-1": {**SUBSIDY["SUB-1"], **terms}}
+    process = _started(inputs=inputs)
+    _answer(process)
+    return process
+
+
+def _confirm(process, regional):
+    return process.respond("SOUTH", {
+        "revision": 7, "reply_to": _events(process, "cofinancing.request")[0]["event_id"], "fact": {
+            "evidence_code": "Ю-1", "territory": "NG", "valid_until": "2027-12-31T23:59:59Z",
+            "regional": regional}})
+
+
+def test_m22_region_confirms_one_then_two():
+    process = _with_subsidy()
+    run = process.runs[-1]
+    assert (process.status, run["preliminary"]) == ("waiting", True)
+    assert run["waiting_for"] == [{"kind": "cofinancing", "subject": "SUB-1"}]
+    assert _events(process, "cofinancing.request")[0]["payload"]["required_regional"] == "2"
+
+    _confirm(process, "1")
+    refusal = _events(process, "subsidy.decision")[-1]["payload"]
+    assert (refusal["decision"], refusal["shortage"]) == ("denied", "1")
+    assert process.runs[-1]["snapshot"]["scenarios"]["S3"]["limit"] == "109"  # отказ ничего не стоит
+
+    _confirm(process, "2")
+    subsidy, = process.runs[-1]["subsidies"]
+    assert (subsidy["decision"], subsidy["regional"], subsidy["federal"]) == ("allowed", "2", "8")
+    # Федеральные 8 вычтены один раз: при 101 млн Б + Г (102,90) уже не проходит.
+    assert process.runs[-1]["snapshot"]["scenarios"]["S3"]["limit"] == "101"
+    assert (process.status, process.runs[-1]["chosen"]) == ("review", ["B", "C"])
+
+
+def test_m22_direct_spending_needs_no_region():
+    process = _started()
+    assert not _events(process, "cofinancing.request") and process.runs[0]["subsidies"] == []
+
+
+@pytest.mark.parametrize("regional, rule", [("1.999999", "K06"), ("2", "K05"), ("2.5", "K05"),
+                                            ("10", "K05"), ("10.01", "K08")])
+def test_m22_share_borders(regional, rule):
+    process = _with_subsidy()
+    _confirm(process, regional)
+    assert _rules_fired(process, "TREASURY")[-1] == rule
+    assert process.status == ("waiting" if rule == "K08" else "review")
+
+
+def test_subsidy_goes_to_the_named_region():
+    process = _with_subsidy(region="NORTH")
+    assert _events(process, "cofinancing.request")[0]["recipient"] == "NORTH"
+    assert not process.view("SOUTH")["events"]
+
+
+def test_old_plan_gets_new_facts_without_losing_its_own():
+    profile = load("expanded_v2")["facts"]
+    old = [copy.deepcopy(f) for f in profile if f["owner"] not in ("COURTS",) and f["name"] != "acceptance"]
+    workshop = next(f for f in old if f["name"] == "workshop")
+    workshop["values"] = {"required": 10, "confirmed": 8}
+    merged = {(f["owner"], f["name"], f.get("key")): f for f in with_defaults(old, profile)}
+    assert merged[("COURTS", "disputes", "NORTH")]["values"]["disputes"] == 8
+    values = merged[("EDU", "workshop", None)]["values"]
+    assert (values["confirmed"], values["needed_by"]) == (8, "2027-04-01")
+    assert len(merged) == len({(f["owner"], f["name"], f.get("key")) for f in profile})
 
 
 # ----- права -----

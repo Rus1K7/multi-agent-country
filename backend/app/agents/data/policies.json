@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "grants": [
     {
       "sender": "HEALTH",
@@ -143,6 +143,182 @@
       "valid_from": "2026-12-01T00:00:00Z",
       "valid_until": "2028-01-01T00:00:00Z",
       "basis": "ТЗ, раздел 9: сообщить готовность проекта"
+    },
+    {
+      "sender": "COURTS",
+      "recipient": "EDU",
+      "type": "dispute.statistics",
+      "purpose": "check_supply",
+      "fields": ["project_code", "territory", "resource_code", "supplier", "disputes", "cases", "period"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M20: сводка споров без сведений о делах"
+    },
+    {
+      "sender": "SCIENCE",
+      "recipient": "FINANCE",
+      "type": "acceptance.report",
+      "purpose": "report_acceptance",
+      "fields": ["project_code", "territory", "indicator_code", "accepted_count", "rule_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M08: итог приёмки"
+    },
+    {
+      "sender": "EDU",
+      "recipient": "FINANCE",
+      "type": "supply.decision",
+      "purpose": "check_supply",
+      "fields": ["project_code", "territory", "resource_code", "decision", "needed_by", "delivery_date", "rule_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M20: решение о сроке"
+    },
+    {
+      "sender": "TREASURY",
+      "recipient": "FINANCE",
+      "type": "subsidy.decision",
+      "purpose": "check_subsidy",
+      "fields": ["project_code", "territory", "decision", "full_cost", "regional", "federal", "shortage", "rule_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M22: решение по субсидии"
+    },
+    {
+      "sender": "EDU",
+      "recipient": "NORTH",
+      "type": "supply.request",
+      "purpose": "check_supply",
+      "fields": ["project_code", "territory", "resource_code", "needed_by"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M20: вопрос поставщику"
+    },
+    {
+      "sender": "NORTH",
+      "recipient": "EDU",
+      "type": "supply.response",
+      "purpose": "check_supply",
+      "fields": ["project_code", "territory", "resource_code", "delivery_date", "evidence_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M20: срок поставки"
+    },
+    {
+      "sender": "NORTH",
+      "recipient": "EDU",
+      "type": "supply.unknown",
+      "purpose": "check_supply",
+      "fields": ["project_code", "territory", "resource_code", "reason_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M20: срок поставки"
+    },
+    {
+      "sender": "TREASURY",
+      "recipient": "NORTH",
+      "type": "cofinancing.request",
+      "purpose": "check_subsidy",
+      "fields": ["project_code", "territory", "full_cost", "share_pct", "required_regional"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M22: вопрос региону"
+    },
+    {
+      "sender": "NORTH",
+      "recipient": "TREASURY",
+      "type": "cofinancing.response",
+      "purpose": "check_subsidy",
+      "fields": ["project_code", "territory", "regional", "evidence_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M22: региональная часть"
+    },
+    {
+      "sender": "NORTH",
+      "recipient": "TREASURY",
+      "type": "cofinancing.unknown",
+      "purpose": "check_subsidy",
+      "fields": ["project_code", "territory", "reason_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M22: региональная часть"
+    },
+    {
+      "sender": "EDU",
+      "recipient": "SOUTH",
+      "type": "supply.request",
+      "purpose": "check_supply",
+      "fields": ["project_code", "territory", "resource_code", "needed_by"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M20: вопрос поставщику"
+    },
+    {
+      "sender": "SOUTH",
+      "recipient": "EDU",
+      "type": "supply.response",
+      "purpose": "check_supply",
+      "fields": ["project_code", "territory", "resource_code", "delivery_date", "evidence_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M20: срок поставки"
+    },
+    {
+      "sender": "SOUTH",
+      "recipient": "EDU",
+      "type": "supply.unknown",
+      "purpose": "check_supply",
+      "fields": ["project_code", "territory", "resource_code", "reason_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M20: срок поставки"
+    },
+    {
+      "sender": "TREASURY",
+      "recipient": "SOUTH",
+      "type": "cofinancing.request",
+      "purpose": "check_subsidy",
+      "fields": ["project_code", "territory", "full_cost", "share_pct", "required_regional"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M22: вопрос региону"
+    },
+    {
+      "sender": "SOUTH",
+      "recipient": "TREASURY",
+      "type": "cofinancing.response",
+      "purpose": "check_subsidy",
+      "fields": ["project_code", "territory", "regional", "evidence_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M22: региональная часть"
+    },
+    {
+      "sender": "SOUTH",
+      "recipient": "TREASURY",
+      "type": "cofinancing.unknown",
+      "purpose": "check_subsidy",
+      "fields": ["project_code", "territory", "reason_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "M22: региональная часть"
     }
   ]
 }

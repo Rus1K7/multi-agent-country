@@ -43,6 +43,7 @@ Text = Annotated[str, Field(min_length=1)]
 Count = Annotated[int, Field(ge=0)]
 UtcTime = Annotated[str, AfterValidator(_time)]
 Day = Annotated[str, AfterValidator(_day)]
+Money = Annotated[str, Field(pattern=r"^\d{1,12}(\.\d{1,6})?$")]  # млн, десятичная строка
 
 
 class Strict(BaseModel):
@@ -155,6 +156,69 @@ class ReadinessDecision(Topic):
     confirmed: Optional[Count] = None
 
 
+class DisputeStatistics(Topic):
+    """Сводка судов по территории поставщика. Дел и сторон в ней нет."""
+    resource_code: Text
+    supplier: Text
+    disputes: Count
+    cases: Count
+    period: Text
+
+
+class SupplyTopic(Topic):
+    resource_code: Text
+
+
+class SupplyRequest(SupplyTopic):
+    needed_by: Day
+
+
+class SupplyResponse(SupplyTopic):
+    delivery_date: Day
+    evidence_code: Text
+
+
+class SupplyUnknown(SupplyTopic):
+    reason_code: Text
+
+
+class SupplyDecision(SupplyTopic):
+    decision: Literal["allowed", "denied"]
+    needed_by: Day
+    delivery_date: Optional[Day] = None
+    rule_code: Text
+
+
+class AcceptanceReport(Topic):
+    indicator_code: Text
+    accepted_count: Count
+    rule_code: Text
+
+
+class CofinancingRequest(Topic):
+    full_cost: Money
+    share_pct: Count
+    required_regional: Money
+
+
+class CofinancingResponse(Topic):
+    regional: Money
+    evidence_code: Text
+
+
+class CofinancingUnknown(Topic):
+    reason_code: Text
+
+
+class SubsidyDecision(Topic):
+    decision: Literal["allowed", "denied"]
+    full_cost: Money
+    regional: Money
+    federal: Optional[Money] = None
+    shortage: Optional[Money] = None
+    rule_code: Text
+
+
 class ProcessStarted(Strict):
     profile: Text
 
@@ -177,6 +241,25 @@ class OverlapSuspected(Strict):
     project_code: Text
     other_project: Text
     group_code: Text
+
+
+class SupplyCheck(Strict):
+    """manager и supplier — ведомства, найденные по графу."""
+    project_code: Text
+    resource_code: Text
+    manager: Text
+    supplier: Text
+
+
+class AcceptanceCheck(Strict):
+    project_code: Text
+    indicator_code: Text
+
+
+class SubsidyCheck(Topic):
+    full_cost: Money
+    share_pct: Count
+    region: Text
 
 
 class EvidenceRecorded(Strict):
@@ -206,11 +289,21 @@ class OverlapFact(Evidence):
     people: Count
 
 
+class SupplyFact(Evidence):
+    delivery_date: Day
+
+
+class CofinancingFact(Evidence):
+    regional: Money
+
+
 # Запрос -> (имя факта, что сообщает сотрудник, что добавляет система).
 ANSWERS = {
     "guarantee.request": ("reserve", GuaranteeFact, {"confirmation": "confirmed"}),
     "source.request": ("source_terms", SourceFact, {}),
     "overlap.request": ("group_check", OverlapFact, {}),
+    "supply.request": ("supply", SupplyFact, {}),
+    "cofinancing.request": ("cofinancing", CofinancingFact, {}),
 }
 
 
@@ -227,20 +320,35 @@ PAYLOADS = {
     "overlap.unknown": OverlapUnknown,
     "joint.decision": JointDecision,
     "readiness.decision": ReadinessDecision,
+    "dispute.statistics": DisputeStatistics,
+    "supply.request": SupplyRequest,
+    "supply.response": SupplyResponse,
+    "supply.unknown": SupplyUnknown,
+    "supply.decision": SupplyDecision,
+    "acceptance.report": AcceptanceReport,
+    "cofinancing.request": CofinancingRequest,
+    "cofinancing.response": CofinancingResponse,
+    "cofinancing.unknown": CofinancingUnknown,
+    "subsidy.decision": SubsidyDecision,
     # Внутренние события диспетчера, ведомствам друг от друга не приходят.
     "project.submitted": ProjectSubmitted,
     "resource.check": ResourceCheck,
     "overlap.suspected": OverlapSuspected,
+    "supply.check": SupplyCheck,
+    "acceptance.check": AcceptanceCheck,
+    "subsidy.check": SubsidyCheck,
     "process.started": ProcessStarted,
     "risk.detected": RiskDetected,
     "evidence.recorded": EvidenceRecorded,
 }
 INTERNAL = {"process.started", "project.submitted", "risk.detected", "resource.check",
-            "overlap.suspected", "evidence.recorded"}
+            "overlap.suspected", "supply.check", "acceptance.check", "subsidy.check",
+            "evidence.recorded"}
 REQUESTS = set(ANSWERS)
-FINAL_REPLIES = {"guarantee.response", "source.decision", "overlap.response"}
+FINAL_REPLIES = {"guarantee.response", "source.decision", "overlap.response", "supply.response",
+                 "cofinancing.response"}
 REPLIES = FINAL_REPLIES | {"guarantee.unknown", "source.unknown", "overlap.unknown",
-                           "evidence.recorded"}
+                           "supply.unknown", "cofinancing.unknown", "evidence.recorded"}
 
 
 def subject(payload):

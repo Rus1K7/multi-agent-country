@@ -40,6 +40,25 @@ class Knowledge:
         return [[start, source, owner] for source in self._next(start, "funded_by", version, actor)
                 for owner in self._next(source, "controlled_by", version, actor)]
 
+    def supplies(self, version, actor="ROUTER"):
+        """Пути [проект, ресурс, территория, поставщик] с распорядителем и теми, кто ведёт статистику."""
+        return [([e["from"], e["to"], place, supplier], _code(manager), _code(observer))
+                for e in self._live("requires", version, actor)
+                for manager in self._next(e["to"], "managed_by", version, actor)
+                for place in self._next(e["to"], "supplied_from", version, actor)
+                for supplier in self._next(place, "governed_by", version, actor)
+                for observer in self._next(place, "observed_by", version, actor)]
+
+    def deliveries(self, version, actor="ROUTER"):
+        """(проект, показатель, ведомство): результат засчитывается после приёмки."""
+        return [(_code(e["from"]), _code(e["to"]), _code(owner))
+                for e in self._live("delivers", version, actor)
+                for owner in self._next(e["to"], "owned_by", version, actor)]
+
+    def controllers(self, source, version, actor="ROUTER"):
+        return [[f"source:{source}", owner]
+                for owner in self._next(f"source:{source}", "controlled_by", version, actor)]
+
     def shared_groups(self, version, actor="ROUTER"):
         """(группа, проект, проект, ведомство первого): возможен повторный учёт людей."""
         groups = {}

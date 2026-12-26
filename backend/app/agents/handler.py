@@ -89,7 +89,8 @@ def _message(state, event, request, rule, action, values, now, index):
         "causation_id": event["event_id"],
         "reply_to": reply_to,
         "sender": state["agency"],
-        "recipient": action["recipient"],
+        # Поставщика и регион заранее не знает никто: их называет граф.
+        "recipient": action.get("recipient") or values[action["recipient_from"]],
         "type": action["type"],
         "purpose": action.get("purpose", rule.get("applies_to")),
         "payload": payload,

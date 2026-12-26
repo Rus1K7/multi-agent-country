@@ -103,6 +103,23 @@ class Process:
                 self._ask(owner, "readiness", "resource.check",
                           {"project_code": code, "resource_code": resource},
                           [f"project:{code}", f"resource:{resource}", f"agency:{owner}"])
+        for path, manager, observer in self.knowledge.supplies(version):
+            code, resource, _, supplier = (node.split(":", 1)[1] for node in path)
+            if code in projects:
+                self._ask(observer, "supply", "supply.check", {
+                    "project_code": code, "resource_code": resource, "manager": manager,
+                    "supplier": supplier}, path)
+        for code, indicator, owner in self.knowledge.deliveries(version):
+            if code in projects:
+                # Приёмка не задерживает отбор: до неё результат просто не засчитан.
+                self._system(owner, "acceptance.check",
+                             {"project_code": code, "indicator_code": indicator})
+        for code, terms in sorted(self.inputs.get("subsidies", {}).items()):
+            for path in self.knowledge.controllers(terms["source_code"], version):
+                self._ask(path[-1].split(":", 1)[1], "cofinancing", "subsidy.check", {
+                    "project_code": code, "territory": "NG", "full_cost": terms["full_cost"],
+                    "share_pct": terms["share_pct"], "region": terms["region"]},
+                    [*path, f"agency:{terms['region']}"])
         for group, first, second, owner in self.knowledge.shared_groups(version):
             if first in projects and second in projects:
                 self._ask(owner, "joint_choice", "overlap.suspected",
@@ -372,8 +389,15 @@ class Process:
         admissions = {code: {"decision": value, "guaranteed": known.get(code, {}).get(
             "confirmed_guarantee", {}).get("value")}
             for code, value in decisions.get("admission", {}).items()}
+        accepted = {code: row["accepted_count"]["value"] for code, row in known.items()
+                    if "accepted_count" in row}
+        regional = {code: known.get(code, {}).get("regional", {}).get("value")
+                    for code in decisions.get("cofinancing", {})}
         snapshot = build_portfolio_snapshot(
-            self.inputs, admissions, readiness=decisions.get("readiness"),
+            self.inputs, admissions, accepted=accepted, supply=decisions.get("supply"),
+            subsidies={code: {"decision": value, "regional": regional[code]}
+                       for code, value in decisions.get("cofinancing", {}).items()},
+            readiness=decisions.get("readiness"),
             sources=decisions.get("source"), conflicts=decisions.get("joint_choice"),
             **self.setup["guarantee"])
         result = calculate(copy.deepcopy(snapshot), self.scenario_codes)
@@ -389,6 +413,7 @@ class Process:
             "effect": None, "snapshot_id": f"{self.id}-s{number}", "approval_allowed": False,
             "next_action": self._next_action(result),
             "pending": result.get("pending", []), "waiting_for": waiting_for,
+            "subsidies": snapshot["subsidies"],
             "evidence": evidence,
             "versions": {"revision": self.revision, "knowledge": self.knowledge_version,
                          "rules": self.rules["version"], "policy": self.policies["version"],

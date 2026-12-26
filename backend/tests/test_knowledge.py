@@ -77,24 +77,29 @@ def fresh(seats):  # noqa: F811
         yield {agency: Seat(login, password) for login, _, agency in auth_service.DEMO_USERS}
 
 
-def _draft(seat, changes, based_on=1, status=201):
+def _draft(seat, changes, based_on=None, status=201):
+    based_on = based_on or seat.get("/knowledge/versions")["latest"]
     return seat.send("/knowledge/versions", {
         "based_on": based_on, "basis": "Учебный опыт", "changes": changes}, status)
 
 
+SEEDED = 2  # версия графа после всех миграций
 EDU_LINK = {"op": "add", "relation": "changes", "from": "project:B", "to": "kpi:EDU01"}
 
 
 @needs_db
-def test_first_version_routes_like_the_profile():
+def test_seeded_graph_routes_like_the_profile():
     with connection() as conn:
-        stored = Knowledge(knowledge_dao.edges(conn, 1, routed=True))
+        stored = Knowledge(knowledge_dao.edges(conn, SEEDED, routed=True))
     profile = Knowledge([e for e in load("expanded_v2")["edges"] if e["since"] == 1])
-    assert stored.affected("OUTAGE", 1) == profile.affected("OUTAGE", 1)
-    assert sorted(stored.resources(1)) == sorted(profile.resources(1))
-    assert stored.shared_groups(1) == profile.shared_groups(1)
+    v = SEEDED
+    assert stored.affected("OUTAGE", v) == profile.affected("OUTAGE", v)
+    assert sorted(stored.resources(v)) == sorted(profile.resources(v))
+    assert stored.shared_groups(v) == profile.shared_groups(v)
+    assert stored.supplies(v) == profile.supplies(v) != []
+    assert stored.deliveries(v) == profile.deliveries(v) == [("B", "SCIENCE01", "SCIENCE")]
     for project in "ABCD":
-        assert stored.sources(project, 1) == profile.sources(project, 1) != []
+        assert stored.sources(project, v) == profile.sources(project, v) != []
 
 
 @needs_db
@@ -150,24 +155,24 @@ def test_m31_m32_new_link_changes_who_is_asked(fresh):
 
     draft = _draft(finance, [EDU_LINK])
     assert [(a["agency"], "EDU01" in a["question"]) for a in draft["added"]] == [("Минобр", True)]
-    assert draft["removed"] == [] and finance.get("/knowledge/versions")["latest"] == 1
+    assert draft["removed"] == [] and finance.get("/knowledge/versions")["latest"] == SEEDED
     published = finance.send(f"/knowledge/{draft['id']}/publish", {}, 200)
-    assert published == {"version": 2, "changed": True}
+    assert published == {"version": SEEDED + 1, "changed": True}
 
     def asked(process_id):
         return {r for r, in sql("SELECT recipient FROM process_events WHERE process_id = %s "
                                 "AND event->>'type' = 'risk.detected'", int(process_id[1:]))}
     second = finance.send("/plans", {}, 201)["id"]
-    new = finance.send(f"/plans/{second}/processes", {**START, "knowledge_version": 2}, 202)["process_id"]
+    new = finance.send(f"/plans/{second}/processes", {**START, "knowledge_version": SEEDED + 1}, 202)["process_id"]
     process_service.run_pending()
     assert (asked(old), asked(new)) == ({"HEALTH"}, {"HEALTH", "EDU"})
     # Начатое согласование закончится на своей версии графа.
     _answer(fresh, old)
     process_service.run_pending()
     assert _chosen(fresh, old)[-1][0] == ["B", "D"]
-    assert finance.get(f"/processes/{old}")["knowledge_version"] == 1
+    assert finance.get(f"/processes/{old}")["knowledge_version"] == SEEDED
     # Прежняя версия читается как раньше.
-    for version, seen in ((1, False), (2, True)):
+    for version, seen in ((SEEDED, False), (SEEDED + 1, True)):
         view = finance.get(f"/knowledge?root=project:B&version={version}")
         assert ("kpi:EDU01" in {n["id"] for n in view["nodes"]}) == seen
 
@@ -177,8 +182,8 @@ def test_m31_limited_role_sees_one_recipient(fresh):
     finance = fresh["FINANCE"]
     finance.send(f"/knowledge/{_draft(finance, [EDU_LINK])['id']}/publish", {}, 200)
     with connection() as conn:
-        graph = Knowledge(knowledge_dao.edges(conn, 2))
-    found = {actor: sorted({p[-1] for p in graph.affected("OUTAGE", 2, actor)})
+        graph = Knowledge(knowledge_dao.edges(conn, SEEDED + 1))
+    found = {actor: sorted({p[-1] for p in graph.affected("OUTAGE", SEEDED + 1, actor)})
              for actor in ("ROUTER", "LIMITED")}
     assert found == {"ROUTER": ["agency:EDU", "agency:HEALTH"], "LIMITED": ["agency:HEALTH"]}
 
@@ -190,7 +195,7 @@ def test_m33_cycle_is_not_published(fresh):
         {"op": "add", "relation": "depends_on", "from": "project:A", "to": "project:B"},
         {"op": "add", "relation": "depends_on", "from": "project:B", "to": "project:A"}], status=200)
     assert refusal["id"] is None and refusal["errors"][0]["path"] == ["project:A", "project:B", "project:A"]
-    assert finance.get("/knowledge/versions")["latest"] == 1
+    assert finance.get("/knowledge/versions")["latest"] == SEEDED
 
 
 @needs_db
@@ -213,13 +218,13 @@ def test_graph_version_conflict(fresh):
     threads = [threading.Thread(target=publish, args=(d,)) for d in (first, second)]
     [t.start() for t in threads]
     [t.join() for t in threads]
-    assert sorted(codes) == [200, 409] and finance.get("/knowledge/versions")["latest"] == 2
-    _draft(finance, [EDU_LINK], based_on=1, status=409)
+    assert sorted(codes) == [200, 409] and finance.get("/knowledge/versions")["latest"] == SEEDED + 1
+    _draft(finance, [EDU_LINK], based_on=SEEDED, status=409)
 
 
 @needs_db
 def test_only_finance_changes_knowledge(seats):  # noqa: F811
-    for path, body in (("/knowledge/versions", {"based_on": 1, "basis": "опыт", "changes": [EDU_LINK]}),
+    for path, body in (("/knowledge/versions", {"based_on": SEEDED, "basis": "опыт", "changes": [EDU_LINK]}),
                        ("/knowledge/1/publish", {}), ("/norms/NG-SRC-01", _edition())):
         assert seats["EDU"].send(path, body, 403)["code"] == "forbidden"
 
@@ -243,6 +248,14 @@ def test_decision_shows_the_path_that_led_to_the_question(seats):  # noqa: F811
     assert paths[("admission", "B")] == [["risk:OUTAGE", "project:B", "kpi:HEALTH01", "agency:HEALTH"]]
     assert paths[("source", "D")] == [["project:D", "source:S-EDU", "agency:TREASURY"]]
     assert paths[("joint_choice", "C+D")] == [["project:C", "group:GRP-7", "project:D"]]
+
+
+@needs_db
+def test_migration_does_not_rewrite_the_first_version(seats):  # noqa: F811
+    def seen(version):
+        view = seats["FINANCE"].get(f"/knowledge?root=project:B&version={version}")
+        return {e["relation"] for e in view["edges"] if e["to"] == "kpi:SCIENCE01" and e["from"] == "project:B"}
+    assert (seen(1), seen(SEEDED)) == ({"changes"}, {"delivers"})
 
 
 # ----- основания правил (M23) -----

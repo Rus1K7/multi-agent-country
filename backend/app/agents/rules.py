@@ -4,8 +4,10 @@
 Формат описан в docs/architecture/rule_H03.json.
 """
 import re
+from decimal import Decimal
 from string import Template
 
+from ..utils import fmt_decimal
 from .contract import PAYLOADS, parse_time
 
 # Сначала запреты и гарантии, затем доказательства, затем предпочтения.
@@ -14,12 +16,17 @@ COMPARE = {
     "eq": lambda a, b: a == b,
     "gte": lambda a, b: a >= b,
     "lt": lambda a, b: a < b,
+    "lte": lambda a, b: a <= b,
+    "gt": lambda a, b: a > b,
     "in": lambda a, b: a in b,
     "not_in": lambda a, b: a not in b,
 }
 MEMBERSHIP = ("in", "not_in")
 ANY_OWNER = "*"  # общее правило для любого ведомства, например проверка мощности
 PRESENCE = ("exists", "missing")
+# Доля part от whole против right процентов. Сравниваются произведения, без деления и округления.
+SHARES = {"share_over": lambda a, b: a > b, "share_within": lambda a, b: a <= b}
+MONEY = re.compile(r"\d+(\.\d+)?")
 ACTIONS = ("derive", "emit", "recalculate")
 
 
@@ -72,18 +79,20 @@ def _check_rule(code, rule):
     need(set(rule.get("requires", [])) <= set(GUARDS), "неизвестная проверка")
     for condition in rule.get("all", []) + rule.get("any", []):
         op = condition.get("op")
-        need(op in COMPARE or op in PRESENCE, "неизвестный оператор")
-        need("field" in condition or ("left" in condition and "right" in condition),
+        need(op in COMPARE or op in PRESENCE or op in SHARES, "неизвестный оператор")
+        need({"part", "whole", "right"} <= set(condition) if op in SHARES else
+             "field" in condition or ("left" in condition and "right" in condition),
              "условие без поля")
     need(rule.get("then"), "нет действия")
     for action in rule["then"]:
         need(action.get("action") in ACTIONS, "неизвестное действие")
         if action["action"] == "derive":
             need(action.get("field"), "вывод без поля")
-            need(sum(k in action for k in ("value", "from", "subtract")) == 1,
+            need(sum(k in action for k in ("value", "from", "subtract", "percent_of")) == 1,
                  "вывод требует одного значения")
         if action["action"] == "emit":
-            need(action.get("type") in PAYLOADS and action.get("recipient"),
+            need(action.get("type") in PAYLOADS
+                 and ("recipient" in action) != ("recipient_from" in action),
                  "неизвестное сообщение")
     try:
         Template(rule.get("explain", "")).substitute(_Anything())
@@ -101,8 +110,18 @@ def _triggers(rule):
     return trigger if isinstance(trigger, list) else [trigger]
 
 
+def _number(value):
+    """Число из целого или денежной строки. Даты и коды числами не считаются."""
+    if type(value) is int:
+        return Decimal(value)
+    return Decimal(value) if isinstance(value, str) and MONEY.fullmatch(value) else None
+
+
 def _holds(condition, memory):
     op = condition["op"]
+    if op in SHARES:
+        part, whole, limit = (_number(memory.get(condition[k])) for k in ("part", "whole", "right"))
+        return None not in (part, whole, limit) and whole > 0 and SHARES[op](part * 100, limit * whole)
     left = memory.get(condition.get("field", condition.get("left")))
     if op in PRESENCE:
         return (left is not None) == (op == "exists")
@@ -112,9 +131,14 @@ def _holds(condition, memory):
         return False
     if op in MEMBERSHIP:
         return isinstance(right, list) and COMPARE[op](left, right)
-    if op != "eq" and type(left) is not type(right):
-        return False
-    return COMPARE[op](left, right)
+    if op == "eq":
+        return left == right
+    numbers = _number(left), _number(right)
+    if None not in numbers:
+        return COMPARE[op](*numbers)
+    # Остаются даты ГГГГ-ММ-ДД: их порядок совпадает с алфавитным.
+    return isinstance(left, str) and isinstance(right, str) and numbers == (None, None) and (
+        COMPARE[op](left, right))
 
 
 def _value(action, memory):
@@ -122,21 +146,31 @@ def _value(action, memory):
         return action["value"]
     if "from" in action:
         return memory.get(action["from"])
-    left, right = (memory.get(k) for k in action["subtract"])
-    return None if left is None or right is None else left - right
+    if "percent_of" in action:
+        share, whole = (_number(memory.get(k)) for k in action["percent_of"])
+        return None if share is None or whole is None else fmt_decimal(share * whole / 100)
+    pair = [memory.get(k) for k in action["subtract"]]
+    left, right = map(_number, pair)
+    if left is None or right is None:
+        return None
+    return int(left - right) if all(type(v) is int for v in pair) else fmt_decimal(left - right)
 
 
 def _inputs(rule, memory):
     """Факты, на которых держится вывод: они попадут в доказательства."""
     names = set()
     for c in rule.get("all", []) + rule.get("any", []):
-        names |= {c.get("field"), c.get("left"), c.get("right")}
+        names |= {c.get(k) for k in ("field", "left", "right", "part", "whole")}
     for a in rule["then"]:
-        names |= {a.get("from"), *a.get("subtract", [])}
+        names |= {a.get("from"), *a.get("subtract", []), *a.get("percent_of", [])}
     return {n: memory[n] for n in sorted(n for n in names if n and memory.get(n) is not None)}
 
 
 def _show(value):
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", value):
+        return ".".join(reversed(value.split("-")))
+    if isinstance(value, str) and MONEY.fullmatch(value):
+        return value.replace(".", ",")
     if isinstance(value, list):
         return ", ".join(map(str, value)) or "пусто"
     return f"{value:,}".replace(",", " ") if type(value) is int else str(value)

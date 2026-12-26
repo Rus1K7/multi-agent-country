@@ -58,7 +58,7 @@ def seats():
 
 
 START = {"revision": 1, "profile": "expanded_v2", "scenario_codes": ["S0", "S1", "S2", "S3"],
-         "knowledge_version": 1}
+         "knowledge_version": 2}
 
 
 def _start(seats, run=True, **body):
@@ -228,7 +228,7 @@ def test_m35_same_key_does_not_repeat_action(seats):
     path = f"/plans/{plan['id']}/processes"
     started = finance.send(path, START, 202, key=tag)
     assert finance.send(path, START, 202, key=tag) == started
-    conflict = finance.send(path, {**START, "knowledge_version": 2}, 409, key=tag)
+    conflict = finance.send(path, {**START, "knowledge_version": 1}, 409, key=tag)
     assert conflict["code"] == "idempotency_conflict"
     # Двойной щелчок с новым ключом второй процесс тоже не создаёт.
     assert finance.send(path, START, 409)["code"] == "process_exists"
@@ -297,6 +297,8 @@ def test_m36_new_revision_stops_old_process(seats):
     {"object": "project:D", "field": "winner", "value": True},
     {"object": "project:Z", "field": "hours", "value": 1},
     {"object": "scenario:S3", "field": "limit", "value": "много"},
+    {"object": "scenario:S3", "field": "limit", "value": None},
+    {"object": "scenario:S3", "field": "limit", "value": 109},
     {"object": "project:D", "field": "nominal_cost", "value": {"S9": "1"}},
 ])
 def test_one_wrong_change_rejects_all(seats, change):
@@ -483,8 +485,8 @@ def _risk(seats, seat, status, version=0, **change):
 
 
 def test_m11_score_and_escalation(seats):
-    for agency, seat in seats.items():  # у каждого ведомства свой риск
-        assert len(seat.get("/risks")["items"]) >= 1, agency
+    for agency in ("HEALTH", "SCIENCE", "EDU", "LABOUR", "TREASURY", "FINANCE"):  # таблица из ТЗ
+        assert len(seats[agency].get("/risks")["items"]) >= 1, agency
     saved = _risk(seats, "EDU", 201, code="M11")
     assert saved["assessment"] == {"probability_class": 2, "score": 6, "reaction": "escalate",
                                    "next_step": "escalate", "check_required": False}
@@ -537,6 +539,61 @@ def test_risk_edit_conflict(seats):
     _risk(seats, "TREASURY", 201, code="CONF")
     _risk(seats, "TREASURY", 201, version=1, code="CONF", impact_class=1)
     assert _risk(seats, "TREASURY", 409, version=1, code="CONF")["code"] == "revision_conflict"
+
+
+# ----- регионы, суды и субсидии (M20, M22) -----
+
+def _start_plan(seats, plan_id, revision):
+    process_id = seats["FINANCE"].send(f"/plans/{plan_id}/processes", {**START, "revision": revision}, 202)["process_id"]
+    process_service.run_pending()
+    _answer(seats, process_id, revision=revision)
+    process_service.run_pending()
+    return process_id
+
+
+def _region_answer(seats, seat, process_id, request, **fact):
+    seats[seat].send(f"/processes/{process_id}/responses", {
+        "revision": 2, "reply_to": request["request_id"], "fact": {
+            "evidence_code": "Р-1", "territory": "NG", "valid_until": "2027-12-31T23:59:59Z", **fact}}, 202)
+    process_service.run_pending()
+
+
+def test_m20_courts_publish_and_supplier_answers(seats):
+    plan_id = seats["FINANCE"].send("/plans", {}, 201)["id"]
+    seats["COURTS"].send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+        {"object": "fact:disputes:NORTH", "field": "disputes", "value": 12}]}, 200, "PATCH")
+    process_id = _start_plan(seats, plan_id, 2)
+    task, = seats["NORTH"].get(f"/processes/{process_id}")["tasks"]
+    assert (task["type"], task["needed_by"]) == ("supply.request", "2027-04-01")
+    assert seats["SOUTH"].get(f"/processes/{process_id}", 404)["code"] == "not_found"
+    _region_answer(seats, "NORTH", process_id, task, delivery_date="2027-03-01")
+    assert _chosen(seats, process_id)[-1] == (["B", "D"], "17.50", False)
+
+
+def test_m22_subsidy_through_api(seats):
+    finance = seats["FINANCE"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    terms = {"full_cost": "10", "share_pct": 20, "region": "SOUTH", "source_code": "S-EDU"}
+    for wrong in ({**terms, "share_pct": 120}, {**terms, "full_cost": "0"}, {**terms, "region": "EAST"},
+                  {**terms, "extra": 1}, "10"):
+        finance.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+            {"object": "subsidy:SUB-1", "field": "terms", "value": wrong}]}, 422, "PATCH")
+    finance.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+        {"object": "subsidy:SUB-1", "field": "terms", "value": terms}]}, 200, "PATCH")
+    process_id = _start_plan(seats, plan_id, 2)
+    region = seats["SOUTH"]
+    task, = region.get(f"/processes/{process_id}")["tasks"]
+    assert (task["type"], task["required_regional"]) == ("cofinancing.request", "2")
+    _region_answer(seats, "SOUTH", process_id, task, regional="1")
+    view = region.get(f"/processes/{process_id}")
+    assert view["tasks"] == [] and [a["request_id"] for a in view["answered"]] == [task["request_id"]]
+    # Ответ можно исправить: это новая версия факта, а не правка старой.
+    _region_answer(seats, "SOUTH", process_id, task, regional="2")
+    run = finance.get(f"/processes/{process_id}")["runs"][-1]
+    assert (run["chosen"], run["subsidies"][0]["federal"]) == (["B", "C"], "8")
+    facts = sql("SELECT fact->'values'->>'regional' FROM process_facts WHERE process_id = %s "
+                "AND owner_code = 'SOUTH' ORDER BY seq", int(process_id[1:]))
+    assert facts == [("1",), ("2",)]
 
 
 # ----- загрузка доходов (M43) -----
@@ -645,7 +702,8 @@ def test_m38_old_database_keeps_its_data():
         tables = ("plans", "runs", "facts", "rules")
         before = [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables]
         assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies",
-                             "005_imports", "006_knowledge"]
+                             "005_imports", "006_knowledge",
+                             "007_regions"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
-        assert sql("SELECT count(*) FROM agencies") == [(6,)]
+        assert sql("SELECT count(*) FROM agencies") == [(9,)]

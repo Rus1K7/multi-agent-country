@@ -44,3 +44,16 @@ def change_facts(facts, changes, agency):
         fact["values"][field] = value
         fact["version"] += 1
     return facts
+
+
+def with_defaults(facts, profile):
+    """Сведения плана, дополненные тем, что появилось в профиле позже.
+
+    Старый план не переписывается, а сохранённые значения всегда сильнее."""
+    known = {(f["owner"], fact_id(f)): f for f in facts}
+    result = []
+    for default in profile:
+        saved = known.pop((default["owner"], fact_id(default)), None)
+        result.append(copy.deepcopy(default) if saved is None else
+                      {**default, **saved, "values": {**default["values"], **saved["values"]}})
+    return result + list(known.values())

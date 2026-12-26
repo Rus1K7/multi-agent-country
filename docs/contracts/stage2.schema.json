@@ -357,5 +357,431 @@
     ],
     "title": "ReadinessDecision",
     "type": "object"
+  },
+  "dispute.statistics": {
+    "additionalProperties": false,
+    "description": "Сводка судов по территории поставщика. Дел и сторон в ней нет.",
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "supplier": {
+        "minLength": 1,
+        "title": "Supplier",
+        "type": "string"
+      },
+      "disputes": {
+        "minimum": 0,
+        "title": "Disputes",
+        "type": "integer"
+      },
+      "cases": {
+        "minimum": 0,
+        "title": "Cases",
+        "type": "integer"
+      },
+      "period": {
+        "minLength": 1,
+        "title": "Period",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "supplier",
+      "disputes",
+      "cases",
+      "period"
+    ],
+    "title": "DisputeStatistics",
+    "type": "object"
+  },
+  "supply.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "needed_by": {
+        "title": "Needed By",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "needed_by"
+    ],
+    "title": "SupplyRequest",
+    "type": "object"
+  },
+  "supply.response": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "delivery_date": {
+        "title": "Delivery Date",
+        "type": "string"
+      },
+      "evidence_code": {
+        "minLength": 1,
+        "title": "Evidence Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "delivery_date",
+      "evidence_code"
+    ],
+    "title": "SupplyResponse",
+    "type": "object"
+  },
+  "supply.unknown": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "reason_code": {
+        "minLength": 1,
+        "title": "Reason Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "reason_code"
+    ],
+    "title": "SupplyUnknown",
+    "type": "object"
+  },
+  "supply.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "needed_by": {
+        "title": "Needed By",
+        "type": "string"
+      },
+      "delivery_date": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Delivery Date"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "decision",
+      "needed_by",
+      "rule_code"
+    ],
+    "title": "SupplyDecision",
+    "type": "object"
+  },
+  "acceptance.report": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "indicator_code": {
+        "minLength": 1,
+        "title": "Indicator Code",
+        "type": "string"
+      },
+      "accepted_count": {
+        "minimum": 0,
+        "title": "Accepted Count",
+        "type": "integer"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "indicator_code",
+      "accepted_count",
+      "rule_code"
+    ],
+    "title": "AcceptanceReport",
+    "type": "object"
+  },
+  "cofinancing.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "full_cost": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Full Cost",
+        "type": "string"
+      },
+      "share_pct": {
+        "minimum": 0,
+        "title": "Share Pct",
+        "type": "integer"
+      },
+      "required_regional": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Required Regional",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "full_cost",
+      "share_pct",
+      "required_regional"
+    ],
+    "title": "CofinancingRequest",
+    "type": "object"
+  },
+  "cofinancing.response": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "regional": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Regional",
+        "type": "string"
+      },
+      "evidence_code": {
+        "minLength": 1,
+        "title": "Evidence Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "regional",
+      "evidence_code"
+    ],
+    "title": "CofinancingResponse",
+    "type": "object"
+  },
+  "cofinancing.unknown": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "reason_code": {
+        "minLength": 1,
+        "title": "Reason Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "reason_code"
+    ],
+    "title": "CofinancingUnknown",
+    "type": "object"
+  },
+  "subsidy.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "full_cost": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Full Cost",
+        "type": "string"
+      },
+      "regional": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Regional",
+        "type": "string"
+      },
+      "federal": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Federal"
+      },
+      "shortage": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Shortage"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "decision",
+      "full_cost",
+      "regional",
+      "rule_code"
+    ],
+    "title": "SubsidyDecision",
+    "type": "object"
   }
 }

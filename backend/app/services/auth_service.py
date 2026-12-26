@@ -14,6 +14,9 @@ DEMO_USERS = (
     ("minobr", "Сотрудник Минобра", "EDU"),
     ("mintrud", "Сотрудник Минтруда", "LABOUR"),
     ("kazna", "Сотрудник Казначейства", "TREASURY"),
+    ("sud", "Сотрудник Судебного департамента", "COURTS"),
+    ("sever", "Сотрудник Администрации Севера", "NORTH"),
+    ("yug", "Сотрудник Администрации Юга", "SOUTH"),
 )
 
 
@@ -40,7 +43,7 @@ _NOBODY = hash_password(secrets.token_hex(16))
 
 
 def ensure_demo_users(password):
-    """Учебные входы для шести ведомств. Без DEMO_PASSWORD не создаются."""
+    """Учебные входы для ведомств и регионов. Без DEMO_PASSWORD не создаются."""
     with connection() as conn, conn.cursor() as cur:
         for login, name, agency in DEMO_USERS:
             cur.execute(

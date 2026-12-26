@@ -8,7 +8,8 @@ from psycopg2.errors import UniqueViolation
 from psycopg2.extras import Json
 
 from ..adapters.portfolio_adapter import ChangeError, apply_changes, load_inputs
-from ..agents.facts import change_facts, own_facts
+from ..agents.contract import ANSWERS
+from ..agents.facts import change_facts, own_facts, with_defaults
 from ..agents.process import ProcessError, load
 from ..dao import knowledge_dao, processes_dao
 from ..dao.database import connection, cursor, snapshot
@@ -68,7 +69,7 @@ def load_plan(conn, plan_id, lock=False):
         cur.execute("SELECT profile, inputs, facts FROM plan_revisions "
                     "WHERE plan_id = %s AND revision = %s", (plan_id, plan["revision"]))
         content = cur.fetchone()
-        content["facts"] = content["facts"] or load(content["profile"])["facts"]
+        content["facts"] = with_defaults(content["facts"] or [], load(content["profile"])["facts"])
         return {**plan, **content}
 
 
@@ -235,6 +236,13 @@ def get_process(user, process_id):
                    "escalated": process.waits[task]["escalated"], **asked[task]["payload"]}
                   for task in view["tasks"]],
     }
+    # Отвеченный вопрос можно исправить, пока согласование не закончено.
+    if process.status not in ("superseded", "failed"):
+        shown["answered"] = [
+            {"request_id": e["event_id"], "type": e["type"], "sender": e["sender"], "escalated": False,
+             **e["payload"]} for e in view["events"]
+            if e["type"] in ANSWERS and e["recipient"] == user["agency"]
+            and e["event_id"] not in view["tasks"]]
     if "runs" in view:
         shown["runs"] = [_run_summary(run, ids[run["run_id"]]) for run in view["runs"]]
     return shown

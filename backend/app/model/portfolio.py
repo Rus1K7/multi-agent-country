@@ -69,6 +69,7 @@ def _portfolio(s, codes):
     # Ответа нет — нет и согласия: такой проект не участвует, а итог предварительный.
     pending = [k for k, p in projects.items()
                if p["admission"] == "unknown" or p["source_allowed"] is None]
+    pending += s.get("unconfirmed", [])  # расходы вне отбора, которые ещё не подтверждены
     pending += ["+".join(pair) for pair, code in conflicts.items() if code == "pair_unknown"]
     variants, candidates = [], []
     for size in range(len(projects) + 1):
