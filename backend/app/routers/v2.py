@@ -1,11 +1,15 @@
 """API версии 2: вход, планы expanded_v2 и согласование между ведомствами."""
 from typing import Annotated, Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Header, Response
+from urllib.parse import unquote
+
+from fastapi import APIRouter, Depends, Header, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..adapters.income_import import MAX_FILE
 from ..errors import ApiError
-from ..services import auth_service, process_service, risk_service
+from ..services import auth_service, income_service, process_service, risk_service
 
 router = APIRouter(prefix="/v2")
 
@@ -46,6 +50,10 @@ class Answer(Body):
     reply_to: str
     # Состав зависит от запроса, его проверяет контракт агентов (contract.ANSWERS).
     fact: Dict[str, Any] = Field(max_length=20)
+
+
+class Publish(Body):
+    revision: int
 
 
 class RiskBody(Body):
@@ -147,3 +155,41 @@ def risk_history(code: str, user: User):
 @router.post("/risks", status_code=201, tags=["v2: риски"])
 def save_risk(body: RiskBody, user: User, response: Response, key: Key = None):
     return _reply(response, risk_service.save_risk(user, key, body.risk, body.version))
+
+
+async def _limited(request, limit):
+    """Тело запроса не больше предела. Лишнее не читается и не занимает память."""
+    parts, size = [], 0
+    async for part in request.stream():
+        size += len(part)
+        if size > limit:
+            raise ApiError(413, "file_too_large", "file", "Файл больше 2 МБ.")
+        parts.append(part)
+    return b"".join(parts)
+
+
+@router.post("/imports", status_code=201, tags=["v2: загрузка доходов"], openapi_extra={
+    "requestBody": {"required": True, "content": {
+        "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
+async def upload_income(plan_id: int, request: Request, user: User, response: Response,
+                        key: Key = None, x_file_name: Annotated[str, Header()] = ""):
+    """Тело запроса — книга .xlsx. Имя файла передаётся в X-File-Name в процентной записи."""
+    content = await _limited(request, MAX_FILE)
+    result = await run_in_threadpool(income_service.upload, user, key, plan_id,
+                                     unquote(x_file_name), content)
+    return _reply(response, result)
+
+
+@router.get("/imports", tags=["v2: загрузка доходов"])
+def list_imports(plan_id: int, user: User):
+    return income_service.list_imports(user, plan_id)
+
+
+@router.get("/imports/{import_id}", tags=["v2: загрузка доходов"])
+def get_import(import_id: int, user: User):
+    return income_service.get_import(user, import_id)
+
+
+@router.post("/imports/{import_id}/publish", tags=["v2: загрузка доходов"])
+def publish_import(import_id: int, body: Publish, user: User, response: Response, key: Key = None):
+    return _reply(response, income_service.publish(user, key, import_id, body.model_dump()))

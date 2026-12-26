@@ -2,6 +2,7 @@
 import json
 import threading
 import uuid
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +15,7 @@ from app.dao.migrations import SQL_DIR, migrate
 from app.main import app
 from app.services import auth_service, process_service
 from tests.conftest import temporary_database
+from tests.income_book import build, changed
 
 pytestmark = pytest.mark.skipif(not health(), reason="PostgreSQL недоступна (docker compose up -d db)")
 
@@ -537,6 +539,98 @@ def test_risk_edit_conflict(seats):
     assert _risk(seats, "TREASURY", 409, version=1, code="CONF")["code"] == "revision_conflict"
 
 
+# ----- загрузка доходов (M43) -----
+
+def _upload(seat, plan_id, content, status=201, name="Доходы.xlsx"):
+    reply = client.post(f"{API}/imports", params={"plan_id": plan_id}, content=content, headers={
+        **seat.headers, "Idempotency-Key": uuid.uuid4().hex, "X-File-Name": quote(name)})
+    assert reply.status_code == status, reply.text
+    return reply.json()
+
+
+def test_m43_import_preview_and_publish(seats):
+    finance = seats["FINANCE"]
+    plan_id, process_id = _start(seats)
+    batch = _upload(finance, plan_id, build())
+    preview = finance.get(f"/imports/{batch['id']}")
+    assert (preview["status"], preview["rows"], preview["file_name"]) == ("checked", 17, "Доходы.xlsx")
+    assert preview["changes"]["first"] and not preview["in_use"]
+    assert finance.get(f"/plans/{plan_id}")["revision"] == 1  # предпросмотр план не меняет
+
+    published = finance.send(f"/imports/{batch['id']}/publish", {"revision": 1}, 200)
+    assert published == {"id": plan_id, "revision": 2, "changed": True}
+    inputs = finance.get(f"/plans/{plan_id}")["inputs"]
+    assert inputs["limits"] == ["150", "148", "129", "109"] and len(inputs["income"]["rows"]) == 17
+    assert finance.get(f"/processes/{process_id}")["status"] == "superseded"
+
+    # Та же книга и её пересохранённая копия второй партии не создают.
+    for content in (build(), build(author="другой автор")):
+        assert _upload(finance, plan_id, content, 200) == {
+            "id": batch["id"], "status": "published", "repeated": True}
+    again = finance.send(f"/imports/{batch['id']}/publish", {"revision": 2}, 200)
+    assert again == {"id": plan_id, "revision": 2, "changed": False}
+    assert len(finance.get(f"/imports?plan_id={plan_id}")["items"]) == 1
+
+
+def test_m43_broken_book_changes_nothing(seats):
+    finance = seats["FINANCE"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    good = _upload(finance, plan_id, build())
+    finance.send(f"/imports/{good['id']}/publish", {"revision": 1}, 200)
+    before = finance.get(f"/plans/{plan_id}")
+
+    bad = _upload(finance, plan_id, build(rows=changed("G01", other=58.2)))
+    assert bad["status"] == "rejected"
+    error, = finance.get(f"/imports/{bad['id']}")["errors"]
+    assert (error["code"], error["row"], error["period"]) == ("G01", 22, "01.07–31.12")
+    refusal = finance.send(f"/imports/{bad['id']}/publish", {"revision": 2}, 422)
+    assert refusal["code"] == "import_has_errors"
+    assert finance.get(f"/plans/{plan_id}") == before
+
+
+def test_new_income_changes_the_choice(seats):
+    finance = seats["FINANCE"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    # Услуги дают на 0,2 млн больше: лимит 109,20, и набор А + В проходит (M17).
+    batch = _upload(finance, plan_id, build(rows=changed("S01", rate=300.2)))
+    assert finance.get(f"/imports/{batch['id']}")["warnings"]
+    finance.send(f"/imports/{batch['id']}/publish", {"revision": 1}, 200)
+    process_id = finance.send(f"/plans/{plan_id}/processes", {**START, "revision": 2}, 202)["process_id"]
+    process_service.run_pending()
+    _answer(seats, process_id, revision=2)
+    process_service.run_pending()
+    assert _chosen(seats, process_id)[-1] == (["A", "C"], "21.54", False)
+
+    manual = {"revision": 2, "changes": [{"object": "scenario:S3", "field": "limit", "value": "500"}]}
+    refusal = finance.send(f"/plans/{plan_id}", manual, 422, "PATCH")
+    assert "рассчитан из доходов" in refusal["message"]
+
+
+def test_return_to_previous_batch_is_a_new_revision(seats):
+    finance = seats["FINANCE"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    first = _upload(finance, plan_id, build())["id"]
+    second = _upload(finance, plan_id, build(rows=changed("S01", rate=310)))["id"]
+    for revision, batch in enumerate((first, second, first), 1):
+        assert finance.send(f"/imports/{batch}/publish", {"revision": revision}, 200)["revision"] == revision + 1
+    assert finance.send(f"/imports/{second}/publish", {"revision": 1}, 409)["code"] == "revision_conflict"
+    assert finance.get(f"/plans/{plan_id}")["inputs"]["limits"][3] == "109"
+
+
+def test_import_is_only_for_finance_and_small_files(seats):
+    plan_id = seats["FINANCE"].send("/plans", {}, 201)["id"]
+    batch = _upload(seats["FINANCE"], plan_id, build())["id"]
+    _upload(seats["HEALTH"], plan_id, build(), 403)
+    seats["HEALTH"].get(f"/imports/{batch}", 403)
+    seats["HEALTH"].get(f"/imports?plan_id={plan_id}", 403)
+    seats["HEALTH"].send(f"/imports/{batch}/publish", {"revision": 1}, 403)
+    assert "income" not in json.dumps(seats["HEALTH"].get(f"/plans/{plan_id}"))
+    assert client.post(f"{API}/imports?plan_id={plan_id}", content=b"x").status_code == 401
+    assert _upload(seats["FINANCE"], plan_id, b"x" * (2 * 1024 * 1024 + 1), 413)["code"] == "file_too_large"
+    assert _upload(seats["FINANCE"], plan_id, b"text", 422)["code"] == "invalid_file"
+    _upload(seats["FINANCE"], 10 ** 9, build(), 404)
+
+
 # ----- миграции (M38) -----
 
 def test_m38_old_database_keeps_its_data():
@@ -550,7 +644,8 @@ def test_m38_old_database_keeps_its_data():
             "VALUES (1, 'service', 'S1', 'Север', '2028-06-30', 99, 102, 'реестр')")
         tables = ("plans", "runs", "facts", "rules")
         before = [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables]
-        assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies"]
+        assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies",
+                             "005_imports"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
         assert sql("SELECT count(*) FROM agencies") == [(6,)]

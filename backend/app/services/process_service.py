@@ -51,14 +51,14 @@ def idempotent(user, key, action, body, work):
     return status, response
 
 
-def _finance_only(user):
+def finance_only(user):
     if user["agency"] != COORDINATOR:
         raise ApiError(403, "forbidden", None, "Это действие доступно только Минфину.")
 
 
 # ----- планы -----
 
-def _plan(conn, plan_id, lock=False):
+def load_plan(conn, plan_id, lock=False):
     with cursor(conn) as cur:
         cur.execute("SELECT id, name, year, revision FROM plans WHERE id = %s AND kind = 'portfolio'"
                     + (" FOR UPDATE" if lock else ""), (plan_id,))
@@ -72,7 +72,7 @@ def _plan(conn, plan_id, lock=False):
         return {**plan, **content}
 
 
-def _new_revision(conn, plan_id, revision, inputs, facts, changes, user):
+def _store_revision(conn, plan_id, revision, inputs, facts, changes, user):
     with conn.cursor() as cur:
         cur.execute("INSERT INTO plan_revisions (plan_id, revision, profile, inputs, facts, changes, "
                     "author_id) VALUES (%s,%s,%s,%s,%s,%s,%s)",
@@ -80,7 +80,21 @@ def _new_revision(conn, plan_id, revision, inputs, facts, changes, user):
                      user["id"]))
 
 
-def _same_revision(plan, revision):
+def new_revision(conn, plan, inputs, facts, changes, user):
+    """Следующая версия плана. Процессы прежней останавливаются, их расчёты остаются."""
+    revision = plan["revision"] + 1
+    with conn.cursor() as cur:
+        cur.execute("UPDATE plans SET revision = %s, updated_at = now() WHERE id = %s",
+                    (revision, plan["id"]))
+    _store_revision(conn, plan["id"], revision, inputs, facts, changes, user)
+    for number in processes_dao.active_for_plan(conn, plan["id"]):
+        process = processes_dao.load(conn, number, lock=True)
+        process.supersede()
+        processes_dao.save(conn, process)
+    return revision
+
+
+def same_revision(plan, revision):
     if plan["revision"] != revision:
         raise ApiError(409, "revision_conflict", "revision",
                        "План изменён. Откройте актуальную версию.")
@@ -97,7 +111,7 @@ def list_plans(user):
 def get_plan(user, plan_id):
     """Минфин видит сметы и лимиты, ведомство — только свои сведения."""
     with snapshot() as conn:
-        plan = _plan(conn, plan_id)
+        plan = load_plan(conn, plan_id)
     shown = {k: plan[k] for k in ("id", "year", "revision", "profile")}
     shown["facts"] = own_facts(plan["facts"], user["agency"])
     if user["agency"] == COORDINATOR:
@@ -106,7 +120,7 @@ def get_plan(user, plan_id):
 
 
 def create_plan(user, key, body):
-    _finance_only(user)
+    finance_only(user)
 
     def work(conn):
         with conn.cursor() as cur:
@@ -114,18 +128,16 @@ def create_plan(user, key, body):
                         "VALUES (2027, %s, 'portfolio', 1) RETURNING id",
                         (body["name"] or "Учебный план 2027, четыре проекта",))
             plan_id = cur.fetchone()[0]
-        _new_revision(conn, plan_id, 1, load_inputs(), load(PROFILE)["facts"], [], user)
+        _store_revision(conn, plan_id, 1, load_inputs(), load(PROFILE)["facts"], [], user)
         return 201, {"id": plan_id, "revision": 1}
     return idempotent(user, key, "plans.create", body, work)
 
 
 def change_plan(user, key, plan_id, body):
-    """Новая ревизия. Процессы прежней ревизии останавливаются, их расчёты остаются.
-
-    Минфин меняет сметы и лимиты, ведомство — только свои сведения."""
+    """Минфин меняет сметы и лимиты, ведомство — только свои сведения."""
     def work(conn):
-        plan = _plan(conn, plan_id, lock=True)
-        _same_revision(plan, body["revision"])
+        plan = load_plan(conn, plan_id, lock=True)
+        same_revision(plan, body["revision"])
         inputs, facts = plan["inputs"], plan["facts"]
         try:
             if user["agency"] == COORDINATOR:
@@ -134,15 +146,7 @@ def change_plan(user, key, plan_id, body):
                 facts = change_facts(facts, body["changes"], user["agency"])
         except ChangeError as exc:
             raise ApiError(422, "invalid_change", exc.field, exc.message) from None
-        revision = plan["revision"] + 1
-        with conn.cursor() as cur:
-            cur.execute("UPDATE plans SET revision = %s, updated_at = now() WHERE id = %s",
-                        (revision, plan_id))
-        _new_revision(conn, plan_id, revision, inputs, facts, body["changes"], user)
-        for number in processes_dao.active_for_plan(conn, plan_id):
-            process = processes_dao.load(conn, number, lock=True)
-            process.supersede()
-            processes_dao.save(conn, process)
+        revision = new_revision(conn, plan, inputs, facts, body["changes"], user)
         return 200, {"id": plan_id, "revision": revision}
     return idempotent(user, key, f"plans.change:{plan_id}", body, work)
 
@@ -150,11 +154,11 @@ def change_plan(user, key, plan_id, body):
 # ----- процессы -----
 
 def start(user, key, plan_id, body):
-    _finance_only(user)
+    finance_only(user)
 
     def work(conn):
-        plan = _plan(conn, plan_id, lock=True)
-        _same_revision(plan, body["revision"])
+        plan = load_plan(conn, plan_id, lock=True)
+        same_revision(plan, body["revision"])
         if body["profile"] != plan["profile"]:
             raise ApiError(422, "invalid_request", "profile", "План создан в другом профиле.")
         if not set(body["scenario_codes"]) <= set(plan["inputs"]["scenarios"]) or len(
@@ -261,7 +265,7 @@ def get_events(user, process_id, after):
 
 
 def get_run(user, run_id):
-    _finance_only(user)
+    finance_only(user)
     with connection() as conn:
         row = processes_dao.get_run(conn, run_id)
     if row is None:

@@ -45,6 +45,8 @@ def apply_changes(inputs, changes):
                     raise ChangeError(i, "Укажите значения по сценариям.")
                 value = {**inputs["projects"][code][field], **value}
             inputs["projects"][code][field] = value
+        elif kind == "scenario" and inputs.get("income"):
+            raise ChangeError(i, "Лимит рассчитан из доходов. Загрузите новую книгу.")
         elif kind == "scenario" and code in inputs["scenarios"]:
             inputs["limits"][inputs["scenarios"].index(code)] = value
         elif kind == "resource" and code == "hours":
