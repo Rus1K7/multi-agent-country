@@ -1,0 +1,136 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "code": "H01", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
+      "level": "obligation", "trigger": "risk.detected",
+      "all": [{"op": "lt", "left": "base", "right": "minimum"}],
+      "then": [{"action": "derive", "field": "deficit", "subtract": ["minimum", "base"]}],
+      "explain": "Охват $base ниже минимума $minimum. Дефицит — $deficit.",
+      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "math_ref": "β4 (10)", "tests": ["M04"]
+    },
+    {
+      "code": "H02", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
+      "level": "evidence", "trigger": "risk.detected",
+      "all": [
+        {"op": "exists", "field": "deficit"},
+        {"op": "eq", "field": "depends_on_reserve", "value": true},
+        {"op": "missing", "field": "guaranteed"}
+      ],
+      "then": [
+        {"action": "derive", "field": "health_admission", "value": "unknown"},
+        {"action": "emit", "type": "guarantee.request", "recipient": "SCIENCE"}
+      ],
+      "explain": "Проект $project_code зависит от резервного порядка, гарантия неизвестна. Запрошена сводная гарантия не ниже $minimum. До ответа проект не допускается.",
+      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "math_ref": "β4 (10)", "tests": ["M04"]
+    },
+    {
+      "code": "H03", "version": 2, "owner": "HEALTH", "applies_to": "check_guarantee",
+      "level": "obligation", "trigger": "guarantee.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_unit", "same_territory", "confirmation"],
+      "all": [
+        {"op": "eq", "field": "confirmation", "value": "confirmed"},
+        {"op": "gte", "left": "guaranteed", "right": "minimum"}
+      ],
+      "then": [
+        {"action": "derive", "field": "health_admission", "value": "allowed"},
+        {"action": "emit", "type": "admission.decision", "recipient": "FINANCE", "payload": {"decision": "health_admission"}}
+      ],
+      "explain": "Гарантия $guaranteed ≥ минимума $minimum, подтверждение $evidence_code действует. Проект $project_code прошёл медицинскую проверку.",
+      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "math_ref": "β4 (10)", "tests": ["M04", "M05", "M06", "M09"]
+    },
+    {
+      "code": "H04", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
+      "level": "obligation", "trigger": "guarantee.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_unit", "same_territory", "confirmation"],
+      "all": [
+        {"op": "eq", "field": "confirmation", "value": "confirmed"},
+        {"op": "lt", "left": "guaranteed", "right": "minimum"}
+      ],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["minimum", "guaranteed"]},
+        {"action": "derive", "field": "health_admission", "value": "denied"},
+        {"action": "emit", "type": "admission.decision", "recipient": "FINANCE", "payload": {"decision": "health_admission"}}
+      ],
+      "explain": "Гарантия $guaranteed ниже минимума $minimum, не хватает $shortage. Подтверждение $evidence_code. Проект $project_code не допущен.",
+      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "math_ref": "β4 (10)", "tests": ["M06"]
+    },
+    {
+      "code": "H05", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
+      "level": "evidence", "trigger": "guarantee.unknown",
+      "requires": ["valid_sender", "same_revision"],
+      "all": [{"op": "exists", "field": "reason_code"}],
+      "then": [{"action": "derive", "field": "health_admission", "value": "unknown"}],
+      "explain": "Подтверждения по проекту $project_code пока нет ($reason_code). Нет ответа — нет согласия, ожидание продолжается.",
+      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "math_ref": "β4 (10)", "tests": ["M04"]
+    },
+    {
+      "code": "H06", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
+      "level": "obligation", "trigger": "risk.detected",
+      "all": [{"op": "gte", "left": "base", "right": "minimum"}],
+      "then": [
+        {"action": "derive", "field": "health_admission", "value": "allowed"},
+        {"action": "emit", "type": "admission.decision", "recipient": "FINANCE", "payload": {"decision": "health_admission", "guaranteed": "base"}}
+      ],
+      "explain": "Охват $base без проекта не ниже минимума $minimum. Гарантия от резерва проекта $project_code не требуется.",
+      "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
+      "math_ref": "β4 (10)", "tests": []
+    },
+    {
+      "code": "S01", "version": 1, "owner": "SCIENCE", "applies_to": "check_guarantee",
+      "level": "evidence", "trigger": ["guarantee.request", "evidence.recorded"],
+      "all": [
+        {"op": "eq", "field": "confirmation", "value": "confirmed"},
+        {"op": "exists", "field": "guaranteed"},
+        {"op": "exists", "field": "evidence_code"}
+      ],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "sent"},
+        {"action": "emit", "type": "guarantee.response", "recipient": "HEALTH", "valid_until": "evidence_valid_until"}
+      ],
+      "explain": "Резерв по проекту $project_code подтверждён документом $evidence_code. Передана сводная гарантия $guaranteed.",
+      "basis": "Порядок обмена сведениями о резерве, учебная редакция.",
+      "math_ref": "β4 (10)", "tests": ["M05", "M06"]
+    },
+    {
+      "code": "S02", "version": 1, "owner": "SCIENCE", "applies_to": "check_guarantee",
+      "level": "evidence", "trigger": "guarantee.request",
+      "all": [{"op": "missing", "field": "guaranteed"}],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "awaiting_evidence"},
+        {"action": "emit", "type": "guarantee.unknown", "recipient": "HEALTH", "payload": {"reason_code": "answer"}}
+      ],
+      "explain": "Действующего подтверждения резерва по проекту $project_code нет. Вопрос передан сотруднику ведомства.",
+      "basis": "Порядок обмена сведениями о резерве, учебная редакция.",
+      "math_ref": "β4 (10)", "tests": ["M04"]
+    },
+    {
+      "code": "F00", "version": 1, "owner": "FINANCE", "applies_to": "select_portfolio",
+      "level": "evidence", "trigger": "process.started",
+      "all": [{"op": "exists", "field": "profile"}],
+      "then": [{"action": "recalculate"}],
+      "explain": "Процесс начат, профиль $profile. Отбор идёт среди подтверждённых заявок.",
+      "basis": "Порядок отбора проектов, учебная редакция.",
+      "math_ref": "β5 (11)", "tests": ["M04"]
+    },
+    {
+      "code": "F01", "version": 1, "owner": "FINANCE", "applies_to": "select_portfolio",
+      "level": "evidence", "trigger": "admission.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [
+        {"action": "derive", "field": "admission", "from": "decision"},
+        {"action": "derive", "field": "confirmed_guarantee", "from": "guaranteed"},
+        {"action": "derive", "field": "decided_by", "from": "rule_code"},
+        {"action": "recalculate"}
+      ],
+      "explain": "Получено решение по проекту $project_code: $decision, правило $rule_code. Отбор повторяется.",
+      "basis": "Порядок отбора проектов, учебная редакция.",
+      "math_ref": "β5 (11)", "tests": ["M05", "M06"]
+    }
+  ]
+}

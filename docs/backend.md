@@ -14,12 +14,15 @@ backend/
     schemas.py              Pydantic-схемы запросов
     errors.py               AppError -> HTTP 404/409/422/500
     utils.py                Decimal, строки денег, даты
-    model/nordgard_model.py расчётный модуль «Альфа»/«Бета»
-    data/                   учебные планы budget и cash
+    model/nordgard_model.py расчётный модуль «Альфа»/«Бета», старый профиль
+    model/portfolio.py      отбор в профилях report_v2 и expanded_v2 (точные дроби)
+    data/                   учебные планы budget и cash, входы expanded_v2
+    agents/                 агенты ведомств и обмен сообщениями, см. ниже
     adapters/
       validation.py         проверка черновика и данных перед расчётом (422)
       plan_adapter.py       Plan -> snapshot модели
       result_adapter.py     результат модели -> RunResult для React
+      portfolio_adapter.py  входы expanded_v2 и допуски ведомств -> snapshot portfolio
       fixtures.py           загрузка примеров budget/cash
     dao/                    SQL-доступ к PostgreSQL (psycopg2, без ORM)
       plans_dao.py          сохранение/чтение плана по нормализованным таблицам
@@ -107,11 +110,45 @@ cd backend
 .venv/bin/python -m pytest -q
 ```
 
-38 тестов: адаптеры и контрольные примеры модели (16 кейсов `demo_cases.json`), сценарии
+112 тестов: адаптеры и контрольные примеры модели (16 кейсов `demo_cases.json`), сценарии
 ставки 8→10 %, выбор проектов, копия и `switch_b`, минимум 103, часы 5, касса 30/90/190 и
 разрыв 5 млн, 422 с путём к полю, 404, факт 102/99 → −3, конкурентная правка 409 и откат при
 исключении в модели. `test_regressions.py` прогоняет 12 случаев из
-`docs/acceptance/legacy_cases.json`, в том числе дефекты R01–R06.
+`docs/acceptance/legacy_cases.json`, в том числе дефекты R01–R06. `test_portfolio.py` сверяет
+числа T01–T08 и M14–M18, `test_agents.py` — первый диалог ведомств. Этим трём файлам база не нужна.
+
+## Агенты (этап 1)
+
+Первый диалог из ТЗ работает без браузера и базы. Показать его в терминале:
+
+```bash
+docker compose build backend
+docker compose run --rm --no-deps backend python -m app.agents.demo
+docker compose run --rm --no-deps backend python -m app.agents.demo 8999
+```
+
+| Файл в `app/agents` | За что отвечает |
+|---|---|
+| `contract.py` | Состав сообщений, совпадает с `docs/contracts/event.schema.json` |
+| `policy.py`, `data/policies.json` | Кому, с какой целью и какие поля можно передать |
+| `knowledge.py` | Граф в памяти: какой проект и какое ведомство затрагивает риск |
+| `rules.py`, `data/rules.json` | Правила H01–H06, S01–S02, F00–F01 и прямой вывод |
+| `handler.py` | `handle(state, event, permitted_facts, rules)`, один на все ведомства |
+| `process.py` | Доставка, ожидание, повторы, версии, запуски расчёта |
+
+Новое ведомство добавляется данными: правилами, фактами, связями графа и разрешениями.
+Код диспетчера и обработчика при этом не меняется.
+
+Что нужно для подключения к API и PostgreSQL:
+
+- `Process` хранит всё в памяти. Методы `start`, `respond`, `tick`, `supersede` и `view`
+  соответствуют маршрутам `/api/v2/processes`, `ProcessError` содержит `code`, `field`, `message`.
+- Состояние агента, событие и исходящие сообщения надо записывать одной транзакцией.
+  Повтор безопасен: `handle` на тех же входах даёт те же `event_id`.
+- `respond(agency, ...)` и `view(agency)` получают ведомство от сервера по сессии, а не из тела запроса.
+
+Пока не сделано: Минобр, Минтруд и Казначейство, утверждение плана людьми. Запрет пары В + Г
+задан во входных данных, а не получен от Минтруда. Источник Г тоже задан во входных данных.
 
 ## API (префикс `/api`)
 

@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "grants": [
+    {
+      "sender": "HEALTH", "recipient": "SCIENCE", "type": "guarantee.request", "purpose": "check_guarantee",
+      "fields": ["project_code", "unit", "territory", "minimum", "deadline"],
+      "territories": ["NG"], "valid_from": "2027-01-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: проверить Б"
+    },
+    {
+      "sender": "SCIENCE", "recipient": "HEALTH", "type": "guarantee.response", "purpose": "check_guarantee",
+      "fields": ["project_code", "unit", "territory", "guaranteed", "confirmation", "evidence_code"],
+      "territories": ["NG"], "valid_from": "2027-01-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: подтвердить резерв"
+    },
+    {
+      "sender": "SCIENCE", "recipient": "HEALTH", "type": "guarantee.unknown", "purpose": "check_guarantee",
+      "fields": ["project_code", "unit", "territory", "reason_code"],
+      "territories": ["NG"], "valid_from": "2027-01-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: подтвердить резерв"
+    },
+    {
+      "sender": "HEALTH", "recipient": "FINANCE", "type": "admission.decision", "purpose": "check_guarantee",
+      "fields": ["project_code", "unit", "territory", "minimum", "guaranteed", "forecast", "decision", "rule_code"],
+      "territories": ["NG"], "valid_from": "2027-01-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: сообщить решение о допуске"
+    }
+  ]
+}
