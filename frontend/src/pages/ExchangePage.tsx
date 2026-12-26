@@ -11,6 +11,7 @@ import {
 } from '../api/exchangeClient';
 import { AgencyFacts } from '../components/exchange/AgencyFacts';
 import { Income } from '../components/exchange/Income';
+import { BudgetPolicyCard, BudgetTable } from '../components/exchange/Budget';
 import { Risks } from '../components/exchange/Risks';
 import { Subsidies } from '../components/exchange/Subsidies';
 import { TaskCard } from '../components/exchange/TaskCard';
@@ -25,13 +26,17 @@ import {
   STATUSES,
   agencyName,
   describeEntry,
+  describeGap,
   describeSubsidy,
   describeViolation,
   fieldLabel,
   fieldValue,
+  isProject,
   messageName,
+  needText,
   runLabel,
   signed,
+  subjectName,
 } from '../lib/exchange';
 import { pathText } from '../lib/knowledge';
 import { formatNumber } from '../lib/money';
@@ -166,7 +171,10 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     }
   }
 
-  const status = view ? STATUSES[view.status] : null;
+  const gap = view?.status === 'review' ? view.runs?.at(-1)?.gap : null;
+  const status = gap
+    ? { label: 'Отбор остановлен', tone: 'danger' as const, hint: describeGap(gap) }
+    : view ? STATUSES[view.status] : null;
 
   return (
     <>
@@ -276,6 +284,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             onPublished={() => setPulse((value) => value + 1)}
             onError={report}
           />
+          <BudgetPolicyCard
+            planId={view?.plan_id}
+            disabled={offline}
+            onSaved={() => setPulse((value) => value + 1)}
+            onError={report}
+          />
           <Subsidies
             planId={view?.plan_id}
             disabled={offline}
@@ -335,21 +349,22 @@ function Runs({
           const current = index === 0 && view.status !== 'superseded';
           const { label, tone } = runLabel(run, current);
           return (
-            <article key={run.run_id} className={`exchange-run ${run.preliminary || !current ? 'is-muted' : ''}`}>
+            <article key={run.run_id} className={`exchange-run ${run.preliminary || run.gap || !current ? 'is-muted' : ''}`}>
               <div className="exchange-run-head">
                 <span className="muted-text">Расчёт № {run.number}</span>
                 <Badge tone={tone}>{label}</Badge>
               </div>
-              <strong className="exchange-choice">{run.chosen.join(' + ') || 'Нет допустимого набора'}</strong>
+              <strong className="exchange-choice">{run.chosen.join(' + ') || (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора')}</strong>
               {run.effect ? (
                 <p>
-                  Худший эффект {signed(run.effect)} млн в сценарии {run.worst_scenario}. Резерв{' '}
-                  {formatNumber(run.reserve)} млн, {formatNumber(run.hours)} ч.
+                  Худший эффект {signed(run.effect)} млн в сценарии {run.worst_scenario}. На проекты нужно{' '}
+                  {formatNumber(run.reserve)} млн и {formatNumber(run.hours)} ч.
                 </p>
               ) : null}
+              {run.gap ? <p>{describeGap(run.gap)}</p> : null}
               {run.waiting_for.length ? (
                 <p>
-                  Ждём: {run.waiting_for.map((need) => `${NEEDS[need.kind] ?? need.kind} ${need.subject}`).join(', ')}.
+                  Ждём: {run.waiting_for.map(needText).join(', ')}.
                 </p>
               ) : null}
               {run.subsidies?.map((subsidy) => <p key={subsidy.code}>{describeSubsidy(subsidy)}</p>)}
@@ -359,7 +374,7 @@ function Runs({
                   <ul className="exchange-decisions">
                     {run.evidence.map((item) => (
                       <li key={`${item.kind}-${item.subject}`}>
-                        {item.subject}, {NEEDS[item.kind] ?? item.kind}: {fieldValue(item.decision)}{' · '}
+                        {subjectName(item.subject)}, {NEEDS[item.kind] ?? item.kind}: {fieldValue(item.decision)}{' · '}
                         <Link to={`/knowledge?rule=${item.decided_by}&at=${view.started_at.slice(0, 10)}`}>
                           правило {item.decided_by}
                         </Link>
@@ -495,6 +510,14 @@ function Variants({ run }: { run: RunDetails }) {
     .sort((left, right) =>
       Number(right.feasible) - Number(left.feasible) ||
       Number(right.worst_effect) - Number(left.worst_effect));
+  if (all.length === 0) {
+    return (
+      <section className="exchange-variants" aria-label={`Баланс расчёта № ${run.number}`}>
+        <h3>Расчёт № {run.number}: наборы не сравнивались</h3>
+        <BudgetTable run={run} />
+      </section>
+    );
+  }
   return (
     <section className="exchange-variants" aria-label={`Наборы расчёта № ${run.number}`}>
       <div className="exchange-run-head">
@@ -508,6 +531,7 @@ function Variants({ run }: { run: RunDetails }) {
       <p className="muted-text">
         Лимит {formatNumber(run.details.common_limit)} млн, свободно {formatNumber(run.details.available_hours)} ч.
       </p>
+      <BudgetTable run={run} />
       <Goals run={run} />
       <div className="table-scroll exchange-table">
         <table className="data-table">
@@ -556,7 +580,7 @@ function Conclusions({ view }: { view: ProcessView }) {
       <CardHead title="Выводы вашего агента" subtitle="Получены по правилам ведомства из действующих сведений." />
       {projects.map(([code, fields]) => (
         <dl className="exchange-facts" key={code}>
-          <div><dt>Проект</dt><dd>{code}</dd></div>
+          <div><dt>{isProject(code) ? 'Проект' : 'Предмет'}</dt><dd>{subjectName(code)}</dd></div>
           {Object.entries(fields).map(([name, row]) => (
             <div key={name}>
               <dt>{fieldLabel(name)}</dt>
@@ -594,7 +618,7 @@ function Journal({ entries }: { entries: JournalEntry[] }) {
                     <dl className="exchange-facts">
                       {payload.map(([name, value]) => (
                         <div key={name}>
-                          <dt>{fieldLabel(name)}</dt>
+                          <dt>{name === 'project_code' && !isProject(String(value)) ? 'Предмет' : fieldLabel(name)}</dt>
                           <dd>{fieldValue(value)}</dd>
                         </div>
                       ))}

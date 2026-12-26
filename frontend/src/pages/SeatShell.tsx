@@ -175,7 +175,7 @@ function LoginForm({ onLogin }: { onLogin: (token: string, user: SessionUser) =>
         </Button>
       </form>
       <p className="field-hint">
-        Учебные логины: minfin, minzdrav, minnauki, minobr, mintrud, kazna, а также sud, sever и yug.
+        Учебные логины: minfin, minzdrav, minnauki, minobr, mintrud, kazna, а также sud, sever, yug, fond и mchs.
         Пароль задан в файле .env.example.
       </p>
       <Link to="/overview" className="text-link">Вернуться к расчёту бюджета</Link>

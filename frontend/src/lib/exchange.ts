@@ -1,4 +1,4 @@
-import type { JournalEntry, RunSummary, SubsidyResult, Violation } from '../api/exchangeClient';
+import type { FundResult, JournalEntry, Need, ReserveResult, RunSummary, SubsidyResult, Violation } from '../api/exchangeClient';
 import { formatNumber } from './money';
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -13,6 +13,8 @@ export const AGENCIES: Record<string, string> = {
   COURTS: 'Судебный департамент',
   NORTH: 'Администрация Севера',
   SOUTH: 'Администрация Юга',
+  FUND: 'Инвестиционный фонд',
+  EMERGENCY: 'Служба ЧС',
   SYSTEM: 'Система',
   CONTROL: 'Контролёр',
 };
@@ -70,6 +72,10 @@ const MESSAGES: Record<string, string> = {
   'cofinancing.response': 'доля региона подтверждена',
   'cofinancing.unknown': 'доля региона пока не подтверждена',
   'subsidy.decision': 'решение по субсидии',
+  'fund.check': 'проверка перевода из фонда',
+  'fund.report': 'отчёт о капитале фонда',
+  'emergency.check': 'проверка чрезвычайного резерва',
+  'emergency.report': 'отчёт о потерях и требованиях',
 };
 
 const IGNORED: Record<string, string> = {
@@ -88,7 +94,29 @@ export const NEEDS: Record<string, string> = {
   joint_choice: 'совместный выбор',
   supply: 'срок поставки',
   cofinancing: 'доля региона',
+  fund: 'сведения о капитале',
+  reserve: 'сведения о потерях',
+  reserve_approval: 'утверждённая сумма',
 };
+
+/** Деньги вне отбора приходят с кодом вместо проекта. */
+const SUBJECTS: Record<string, string> = {
+  FUND: 'инвестиционный фонд',
+  RESERVE: 'чрезвычайный резерв',
+};
+
+export function subjectName(code: string): string {
+  return SUBJECTS[code] ?? code;
+}
+
+export function isProject(code: string): boolean {
+  return !(code in SUBJECTS) && !code.startsWith('SUB-');
+}
+
+export function needText(need: Need): string {
+  const kind = NEEDS[need.kind] ?? need.kind;
+  return need.subject in SUBJECTS ? `${kind} (${subjectName(need.subject)})` : `${kind} ${need.subject}`;
+}
 
 export const REACTIONS: Record<string, { label: string; tone: Tone }> = {
   observe: { label: 'Наблюдать', tone: 'success' },
@@ -214,6 +242,48 @@ export function describeSubsidy(subsidy: SubsidyResult): string {
   return `${parts.join(', ')}.`;
 }
 
+const GAPS: Record<string, string> = {
+  alpha_budget: 'Обязательства, резерв и субсидии больше предела выплат',
+  alpha_cash: 'Денег не хватает к сроку',
+  alpha_resource: 'Рабочих часов не хватает ещё до проектов',
+};
+
+/** Почему отбор не начался. */
+export function describeGap(gap: NonNullable<RunSummary['gap']>): string {
+  const unit = gap.rule === 'alpha_resource' ? 'ч' : 'млн';
+  const day = gap.date ? ` ${gap.date.split('-').reverse().join('.')}` : '';
+  return `${GAPS[gap.rule] ?? 'План не сходится'}${day}: дефицит ${formatNumber(gap.amount)} ${unit}.`;
+}
+
+export function describeFund(fund: FundResult): string {
+  if (fund.decision === 'unknown') {
+    return 'Фонд: сведения неполные, будущий перевод не учтён.';
+  }
+  if (fund.decision === 'denied') {
+    return `Фонд: капиталу не хватает ${formatNumber(fund.capital_gap)} млн, новые переводы остановлены.`;
+  }
+  const stopped = Object.keys(fund.future).filter((code) => Number(fund.future[code]) === 0);
+  const best = Math.max(...Object.values(fund.total).map(Number));
+  return `Фонд: до ${formatNumber(best)} млн за год${stopped.length ? `, в ${stopped.join(', ')} новых переводов нет` : ''}.`;
+}
+
+export function describeReserve(reserve: ReserveResult): string {
+  const parts = `${formatNumber(reserve.old_claims)} млн старых требований и ${formatNumber(reserve.new_losses)} млн`;
+  switch (reserve.basis) {
+    case 'history':
+      return (
+        `Резерв ЧС: ${formatNumber(reserve.amount)} млн. Это ${parts} новых потерь: ` +
+        `покрытие ${formatNumber(reserve.coverage_pct)} % лет, в истории ${reserve.years}.`
+      );
+    case 'approved':
+      return `Резерв ЧС: ${formatNumber(reserve.amount)} млн. Это ${parts} по решению «${reserve.document}».`;
+    case 'needs_approval':
+      return 'Резерв ЧС: истории потерь нет, взята плановая сумма. Нужно решение о сумме.';
+    default:
+      return 'Резерв ЧС: взята плановая сумма.';
+  }
+}
+
 export function describeViolation(violation: Violation): string {
   const unit = UNITS[violation.unit] ?? '';
   const numbers =
@@ -294,6 +364,22 @@ const FIELDS: Record<string, string> = {
   required_regional: 'Нужно от региона, млн',
   regional: 'Часть региона, млн',
   federal: 'Федеральная часть, млн',
+  net_assets: 'Чистые активы на начало года, млн',
+  real_return_pct: 'Ожидаемая реальная доходность, %',
+  liquidity: 'Свободная ликвидность, млн',
+  paid: 'Уже перечислено за год, млн',
+  protected: 'Защищённая база, млн',
+  real_capital: 'Капитал в постоянных ценах, млн',
+  capital_gap: 'Дефицит капитала, млн',
+  stressed_scenarios: 'Сценарии с дефицитом капитала',
+  old_claims: 'Старые непогашенные требования, млн',
+  losses: 'Чистые потери по годам, млн',
+  hours_used: 'Часов занято помощью',
+  hours_reserved: 'Часов в резерве',
+  transfer: 'Новый перевод',
+  fund: 'Перевод из фонда',
+  history: 'Основа резерва',
+  reserve: 'Чрезвычайный резерв',
 };
 
 const VALUES: Record<string, string> = {
@@ -303,6 +389,9 @@ const VALUES: Record<string, string> = {
   allowed: 'допущен',
   denied: 'не допущен',
   unknown: 'неизвестно',
+  RESERVE: 'Чрезвычайный резерв',
+  history: 'по истории потерь',
+  no_history: 'истории нет, нужна утверждённая сумма',
   sent: 'отправлен',
   deficit: 'Дефицит охвата',
   shortage: 'Не хватает до минимума',

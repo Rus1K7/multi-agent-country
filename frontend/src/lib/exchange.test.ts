@@ -2,7 +2,21 @@ import { describe, expect, it } from 'vitest';
 import type { JournalEntry } from '../api/exchangeClient';
 import { parseList } from './actions';
 import { formatDateTime } from './dates';
-import { FINISHED, describeEntry, describeSubsidy, describeViolation, fieldLabel, fieldValue, runLabel, share, signed } from './exchange';
+import {
+  FINISHED,
+  describeEntry,
+  describeFund,
+  describeGap,
+  describeReserve,
+  describeSubsidy,
+  describeViolation,
+  fieldLabel,
+  fieldValue,
+  needText,
+  runLabel,
+  share,
+  signed,
+} from './exchange';
 
 function entry(patch: Partial<JournalEntry>): JournalEntry {
   return { cursor: 'c', at: '2027-01-03T10:00:00Z', kind: 'delivered', ...patch };
@@ -114,5 +128,29 @@ describe('регионы и субсидии', () => {
     expect(fieldValue('2027-04-01')).toBe('01.04.2027');
     expect(fieldValue('2.5')).toBe('2,5');
     expect(fieldValue('NORTH')).toBe('Администрация Севера');
+  });
+});
+
+describe('фонд, резерв и разрыв баланса', () => {
+  it('называет сумму и срок разрыва', () => {
+    expect(describeGap({ rule: 'alpha_cash', amount: '35', date: '2027-03-31' }))
+      .toBe('Денег не хватает к сроку 31.03.2027: дефицит 35 млн.');
+    expect(describeGap({ rule: 'alpha_resource', amount: '5', date: null })).toContain('дефицит 5 ч');
+  });
+
+  it('объясняет перевод фонда', () => {
+    const codes = { S0: '20', S3: '0' };
+    expect(describeFund({ decision: 'allowed', capital_gap: '0', future: codes, total: codes }))
+      .toBe('Фонд: до 20 млн за год, в S3 новых переводов нет.');
+    expect(describeFund({ decision: 'denied', capital_gap: '10', future: { S0: '0' }, total: { S0: '8' } }))
+      .toBe('Фонд: капиталу не хватает 10 млн, новые переводы остановлены.');
+  });
+
+  it('говорит, на чём держится резерв', () => {
+    expect(describeReserve({ basis: 'history', amount: '50', old_claims: '10', new_losses: '40', years: 5, coverage_pct: '80' }))
+      .toBe('Резерв ЧС: 50 млн. Это 10 млн старых требований и 40 млн новых потерь: покрытие 80 % лет, в истории 5.');
+    expect(describeReserve({ basis: 'needs_approval', amount: null, old_claims: '10' })).toContain('Нужно решение о сумме');
+    expect(needText({ kind: 'reserve_approval', subject: 'RESERVE' })).toBe('утверждённая сумма (чрезвычайный резерв)');
+    expect(needText({ kind: 'admission', subject: 'B' })).toBe('медицинский допуск B');
   });
 });

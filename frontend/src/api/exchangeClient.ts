@@ -97,6 +97,8 @@ export interface RunSummary {
   worst_scenario?: string;
   waiting_for: Need[];
   subsidies?: SubsidyResult[];
+  /** Не хватило денег или часов ещё до отбора проектов. */
+  gap?: { rule: string; amount: string; date: string | null } | null;
   evidence: Array<Need & { decision: string; decided_by: string; paths: string[][]; chain: string[] }>;
 }
 
@@ -178,11 +180,53 @@ export interface RunDetails extends RunSummary {
     service?: Record<string, { forecast: string; guaranteed: string }>;
   };
   snapshot: {
+    budget?: Record<string, BudgetRow> | null;
+    fund?: FundResult | null;
+    reserve?: ReserveResult | null;
+    calendar?: Array<{ date: string; left: string }>;
     goals: Record<string, { unit: string; base: string; minimum: string; target: string }>;
   };
 }
 
-export type FactValue = string | number | boolean | string[] | SubsidyTerms | null;
+/** Решение о сумме резерва. from — с какой даты держать деньги, есть только у помощи сверх резерва. */
+export interface ReserveDecision {
+  amount: string;
+  basis: string;
+  from?: string;
+}
+
+export type FactValue = string | number | boolean | string[] | null;
+export type FactKind = 'count' | 'flag' | 'list' | 'money' | 'rate' | 'series' | 'scenarios';
+export type ChangeValue = FactValue | SubsidyTerms | ReserveDecision;
+
+export interface BudgetPolicy {
+  fund: { share_pct: string; ceiling: string; approved: string };
+  reserve: { coverage_pct: string; approved: ReserveDecision | null; extra: ReserveDecision | null };
+}
+
+/** Строка баланса по сценарию: из чего сложился лимит проектов, млн. */
+export type BudgetRow = Record<
+  | 'income' | 'fund' | 'opening' | 'borrowing' | 'contribution' | 'cap' | 'obligations'
+  | 'reserve' | 'extra' | 'subsidies' | 'manual' | 'limit',
+  string
+>;
+
+export interface FundResult {
+  decision: 'allowed' | 'denied' | 'unknown';
+  capital_gap: string | null;
+  future: Record<string, string>;
+  total: Record<string, string>;
+}
+
+export interface ReserveResult {
+  basis: 'plan' | 'history' | 'approved' | 'needs_approval';
+  amount: string | null;
+  old_claims?: string;
+  new_losses?: string;
+  years?: number;
+  coverage_pct?: string;
+  document?: string;
+}
 
 export interface AgencyFact {
   object: string;
@@ -190,8 +234,8 @@ export interface AgencyFact {
   projects: string[];
   version: number;
   source: string;
-  values: Record<string, Exclude<FactValue, SubsidyTerms>>;
-  editable: Record<string, 'count' | 'flag' | 'list'>;
+  values: Record<string, FactValue>;
+  editable: Record<string, FactKind>;
 }
 
 export interface IncomeRow {
@@ -261,13 +305,13 @@ export interface PlanView {
   profile: string;
   name?: string;
   facts: AgencyFact[];
-  inputs?: { limits: string[]; income?: IncomeData; subsidies?: Record<string, SubsidyTerms> };
+  inputs?: { limits: string[]; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: { policy: BudgetPolicy } };
 }
 
 export interface PlanChange {
   object: string;
   field: string;
-  value: FactValue;
+  value: ChangeValue;
 }
 
 export interface RiskAssessment {

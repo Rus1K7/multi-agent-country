@@ -163,6 +163,8 @@ const ACTIONS: Record<string, string> = {
   'cofinancing.response': 'подтвердить долю региона',
   'cofinancing.unknown': 'сообщить, что доля не подтверждена',
   'subsidy.decision': 'сообщить решение по субсидии',
+  'fund.report': 'передать отчёт о капитале',
+  'emergency.report': 'передать отчёт о потерях',
 };
 
 export function actionText(action: RuleView['actions'][number]): string {

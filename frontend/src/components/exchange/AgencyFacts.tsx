@@ -2,31 +2,15 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   exchangeApi,
   type AgencyFact,
-  type FactValue,
+  type FactKind,
   type PlanChange,
   type PlanView,
 } from '../../api/exchangeClient';
-import { parseList, useActionKey, useFormError } from '../../lib/actions';
-import { fieldLabel, fieldValue } from '../../lib/exchange';
-import { parseDecimal } from '../../lib/money';
+import { useActionKey, useFormError } from '../../lib/actions';
+import { fieldLabel, fieldValue, isProject } from '../../lib/exchange';
+import { FACT_HINTS, factFromText, factToText } from '../../lib/facts';
 import { NumberField, SelectField, TextField } from '../fields';
 import { Button, Card, CardHead } from '../ui';
-
-function toText(value: AgencyFact['values'][string]): string {
-  if (value === null) return '';
-  if (Array.isArray(value)) return value.join(', ');
-  if (typeof value === 'boolean') return value ? 'yes' : 'no';
-  return String(value);
-}
-
-/** undefined — введено неверно, null — сведений нет. */
-function fromText(kind: string, text: string): FactValue | undefined {
-  if (kind === 'list') return text.trim() ? parseList(text) : null;
-  if (!text.trim()) return null;
-  if (kind === 'flag') return text === 'yes';
-  const value = parseDecimal(text);
-  return Number.isInteger(value) && value >= 0 ? value : undefined;
-}
 
 /** Сведения ведомства в плане. Правка создаёт новую версию плана. */
 export function AgencyFacts({
@@ -73,8 +57,8 @@ export function AgencyFacts({
   const changes: PlanChange[] = [];
   let invalid = false;
   for (const { fact, field, kind, id } of fields) {
-    if (draft[id] === undefined || draft[id] === toText(fact.values[field])) continue;
-    const value = fromText(kind, draft[id]);
+    if (draft[id] === undefined || draft[id] === factToText(fact.editable[field], fact.values[field])) continue;
+    const value = factFromText(kind, draft[id]);
     if (value === undefined) invalid = true;
     else changes.push({ object: fact.object, field, value });
   }
@@ -97,11 +81,11 @@ export function AgencyFacts({
     }
   }
 
-  function input(fact: AgencyFact, field: string, kind: string) {
+  function input(fact: AgencyFact, field: string, kind: FactKind) {
     const id = `${fact.object}/${field}`;
     const common = {
       label: fieldLabel(field),
-      value: draft[id] ?? toText(fact.values[field]),
+      value: draft[id] ?? factToText(fact.editable[field], fact.values[field]),
       onValueChange: (value: string) => {
         key.reset();
         setSaved(null);
@@ -122,16 +106,19 @@ export function AgencyFacts({
         />
       );
     }
-    if (kind === 'list') {
-      return <TextField key={field} {...common} hint="Через запятую. Пустое поле — перечня нет." />;
+    const wrong = factFromText(kind, common.value) === undefined;
+    if (kind === 'list' || kind === 'series' || kind === 'scenarios') {
+      return (
+        <TextField key={field} {...common} hint={FACT_HINTS[kind]} error={wrong ? 'Проверьте значения.' : undefined} />
+      );
     }
     return (
       <NumberField
         key={field}
         {...common}
-        inputMode="numeric"
-        hint="Пустое поле — сведений нет."
-        error={fromText(kind, common.value) === undefined ? 'Укажите целое число.' : undefined}
+        inputMode={kind === 'count' ? 'numeric' : 'decimal'}
+        hint={FACT_HINTS[kind]}
+        error={wrong ? (kind === 'count' ? 'Укажите целое число.' : 'Укажите число.') : undefined}
       />
     );
   }
@@ -148,7 +135,7 @@ export function AgencyFacts({
             <section key={fact.object} className="exchange-fact">
               <h3>{fact.title}</h3>
               <p className="muted-text">
-                {fact.projects.length ? `${fact.projects.length > 1 ? 'Проекты' : 'Проект'} ${fact.projects.join(', ')} · ` : ''}
+                {fact.projects.some(isProject) ? `${fact.projects.length > 1 ? 'Проекты' : 'Проект'} ${fact.projects.join(', ')} · ` : ''}
                 {fact.source}
               </p>
               <dl className="exchange-facts">

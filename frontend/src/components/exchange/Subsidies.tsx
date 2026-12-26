@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { exchangeApi, type PlanView, type SubsidyTerms } from '../../api/exchangeClient';
-import { useActionKey, useFormError } from '../../lib/actions';
+import { useState, type FormEvent } from 'react';
+import type { SubsidyTerms } from '../../api/exchangeClient';
 import { agencyName } from '../../lib/exchange';
 import { formatNumber } from '../../lib/money';
 import { NumberField, SelectField, TextField } from '../fields';
 import { Button, Card, CardHead } from '../ui';
+import { usePlanEditor } from './usePlanEditor';
 
 const EMPTY = { code: 'SUB-1', cost: '', share: '20', region: 'SOUTH', source: 'S-EDU' };
 
@@ -20,54 +20,20 @@ export function Subsidies({
   onSaved: () => void;
   onError: (reason: unknown) => void;
 }) {
-  const [plan, setPlan] = useState<PlanView | null>(null);
   const [draft, setDraft] = useState<typeof EMPTY | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [reload, setReload] = useState(0);
-  const key = useActionKey();
-  const failure = useFormError(onError);
+  const { plan, saving, save, error, touched } = usePlanEditor(planId, onSaved, onError);
 
-  useEffect(() => {
-    if (planId === undefined) return;
-    let active = true;
-    exchangeApi
-      .getPlan(planId)
-      .then((next) => {
-        if (active) setPlan(next);
-      })
-      .catch((reason: unknown) => {
-        if (active) onError(reason);
-      });
-    return () => {
-      active = false;
-    };
-  }, [planId, reload, onError]);
-
-  if (planId === undefined || !plan || plan.id !== planId) return null;
+  if (!plan) return null;
   const known = Object.entries(plan.inputs?.subsidies ?? {});
   const locked = disabled || saving;
 
   async function send(code: string, terms: SubsidyTerms | null): Promise<void> {
-    setSaving(true);
-    failure.clear();
-    try {
-      // Версию могли изменить в соседнем разделе, поэтому берём текущую.
-      const { revision } = await exchangeApi.getPlan(planId!);
-      await exchangeApi.changePlan(planId!, revision, [{ object: `subsidy:${code}`, field: 'terms', value: terms }], key.current());
-      key.reset();
-      setDraft(null);
-      onSaved();
-    } catch (reason) {
-      failure.report(reason);
-    } finally {
-      setSaving(false);
-      setReload((value) => value + 1);
-    }
+    if (await save([{ object: `subsidy:${code}`, field: 'terms', value: terms }])) setDraft(null);
   }
 
   function edit(field: keyof typeof EMPTY): (value: string) => void {
     return (value) => {
-      key.reset();
+      touched();
       setDraft((previous) => (previous ? { ...previous, [field]: value } : previous));
     };
   }
@@ -129,7 +95,7 @@ export function Subsidies({
           </div>
         </form>
       ) : null}
-      {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
+      {error ? <p className="field-error" role="alert">{error}</p> : null}
     </Card>
   );
 }
