@@ -8,7 +8,8 @@ from psycopg2.errors import UniqueViolation
 from psycopg2.extras import Json
 
 from ..adapters.portfolio_adapter import ChangeError, apply_changes, load_inputs
-from ..agents.process import ProcessError
+from ..agents.facts import change_facts, own_facts
+from ..agents.process import ProcessError, load
 from ..dao import processes_dao
 from ..dao.database import connection, cursor
 from ..errors import ApiError
@@ -64,16 +65,19 @@ def _plan(conn, plan_id, lock=False):
         plan = cur.fetchone()
         if plan is None:
             raise ApiError(404, "not_found", None, "План не найден.")
-        cur.execute("SELECT profile, inputs FROM plan_revisions WHERE plan_id = %s AND revision = %s",
-                    (plan_id, plan["revision"]))
-        return {**plan, **cur.fetchone()}
+        cur.execute("SELECT profile, inputs, facts FROM plan_revisions "
+                    "WHERE plan_id = %s AND revision = %s", (plan_id, plan["revision"]))
+        content = cur.fetchone()
+        content["facts"] = content["facts"] or load(content["profile"])["facts"]
+        return {**plan, **content}
 
 
-def _new_revision(conn, plan_id, revision, inputs, changes, user):
+def _new_revision(conn, plan_id, revision, inputs, facts, changes, user):
     with conn.cursor() as cur:
-        cur.execute("INSERT INTO plan_revisions (plan_id, revision, profile, inputs, changes, author_id) "
-                    "VALUES (%s,%s,%s,%s,%s,%s)",
-                    (plan_id, revision, PROFILE, Json(inputs), Json(changes), user["id"]))
+        cur.execute("INSERT INTO plan_revisions (plan_id, revision, profile, inputs, facts, changes, "
+                    "author_id) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                    (plan_id, revision, PROFILE, Json(inputs), Json(facts), Json(changes),
+                     user["id"]))
 
 
 def _same_revision(plan, revision):
@@ -83,17 +87,22 @@ def _same_revision(plan, revision):
 
 
 def list_plans(user):
-    _finance_only(user)
+    columns = "id, name, year, revision" if user["agency"] == COORDINATOR else "id, year, revision"
     with connection() as conn, cursor(conn) as cur:
-        cur.execute("SELECT id, name, year, revision FROM plans WHERE kind = 'portfolio' "
+        cur.execute(f"SELECT {columns} FROM plans WHERE kind = 'portfolio' "
                     "ORDER BY id DESC LIMIT 50")
         return {"items": cur.fetchall()}
 
 
 def get_plan(user, plan_id):
-    _finance_only(user)
+    """Минфин видит сметы и лимиты, ведомство — только свои сведения."""
     with connection() as conn:
-        return _plan(conn, plan_id)
+        plan = _plan(conn, plan_id)
+    shown = {k: plan[k] for k in ("id", "year", "revision", "profile")}
+    shown["facts"] = own_facts(plan["facts"], user["agency"])
+    if user["agency"] == COORDINATOR:
+        shown.update(name=plan["name"], inputs=plan["inputs"])
+    return shown
 
 
 def create_plan(user, key, body):
@@ -105,27 +114,31 @@ def create_plan(user, key, body):
                         "VALUES (2027, %s, 'portfolio', 1) RETURNING id",
                         (body["name"] or "Учебный план 2027, четыре проекта",))
             plan_id = cur.fetchone()[0]
-        _new_revision(conn, plan_id, 1, load_inputs(), [], user)
+        _new_revision(conn, plan_id, 1, load_inputs(), load(PROFILE)["facts"], [], user)
         return 201, {"id": plan_id, "revision": 1}
     return idempotent(user, key, "plans.create", body, work)
 
 
 def change_plan(user, key, plan_id, body):
-    """Новая ревизия. Процессы прежней ревизии останавливаются, их расчёты остаются."""
-    _finance_only(user)
+    """Новая ревизия. Процессы прежней ревизии останавливаются, их расчёты остаются.
 
+    Минфин меняет сметы и лимиты, ведомство — только свои сведения."""
     def work(conn):
         plan = _plan(conn, plan_id, lock=True)
         _same_revision(plan, body["revision"])
+        inputs, facts = plan["inputs"], plan["facts"]
         try:
-            inputs = apply_changes(plan["inputs"], body["changes"])
+            if user["agency"] == COORDINATOR:
+                inputs = apply_changes(inputs, body["changes"])
+            else:
+                facts = change_facts(facts, body["changes"], user["agency"])
         except ChangeError as exc:
             raise ApiError(422, "invalid_change", exc.field, exc.message) from None
         revision = plan["revision"] + 1
         with conn.cursor() as cur:
             cur.execute("UPDATE plans SET revision = %s, updated_at = now() WHERE id = %s",
                         (revision, plan_id))
-        _new_revision(conn, plan_id, revision, inputs, body["changes"], user)
+        _new_revision(conn, plan_id, revision, inputs, facts, body["changes"], user)
         for number in processes_dao.active_for_plan(conn, plan_id):
             process = processes_dao.load(conn, number, lock=True)
             process.supersede()
@@ -210,6 +223,7 @@ def get_process(user, process_id):
         "busy": bool(process.queue),
         "conclusions": process.states.get(user["agency"], {}).get("projects", {}),
         "tasks": [{"request_id": task, "sender": asked[task]["sender"],
+                   "type": asked[task]["type"],
                    "escalated": process.waits[task]["escalated"], **asked[task]["payload"]}
                   for task in view["tasks"]],
     }

@@ -1,4 +1,4 @@
-"""Этап 1 через API v2 и PostgreSQL: диалог двух ведомств, права, повторы, сбои."""
+"""API v2 и PostgreSQL: диалог ведомств, права, повторы, сбои, сведения и риски."""
 import json
 import threading
 import uuid
@@ -98,7 +98,8 @@ def test_two_agencies_change_the_choice(seats):
     finance = seats["FINANCE"].get(f"/processes/{process_id}")
     assert finance["status"] == "review" and not finance["busy"]
     assert _chosen(seats, process_id) == [(["A"], "10.00", True), (["B", "D"], "17.50", False)]
-    assert finance["runs"][1]["evidence"][0]["decided_by"] == "H03"
+    decided = {(e["kind"], e["subject"]): e["decided_by"] for e in finance["runs"][1]["evidence"]}
+    assert decided[("admission", "B")] == "H03" and decided[("joint_choice", "C+D")] == "L01"
     # Исходный расчёт и его входы не изменились.
     assert seats["FINANCE"].get(f"/runs/{first['run_id']}") == first
     details = seats["FINANCE"].get(f"/runs/{finance['runs'][1]['run_id']}")["details"]
@@ -149,10 +150,11 @@ def test_wrong_password_and_logout(seats):
     assert unknown.json()["message"] == reply.json()["message"]
 
     password = uuid.uuid4().hex
-    sql("INSERT INTO users (login, name, agency_code, password_hash) VALUES (%s, 'Тест', 'EDU', %s)",
-        password, auth_service.hash_password(password))
+    sql("INSERT INTO agencies VALUES ('TRANSPORT', 'Минтранс') ON CONFLICT DO NOTHING")
+    sql("INSERT INTO users (login, name, agency_code, password_hash) "
+        "VALUES (%s, 'Тест', 'TRANSPORT', %s)", password, auth_service.hash_password(password))
     seat = Seat(password, password)
-    assert seat.get("/me")["agency"] == "EDU" and seat.get("/processes")["items"] == []
+    assert seat.get("/me")["agency"] == "TRANSPORT" and seat.get("/processes")["items"] == []
     assert client.delete(f"{API}/sessions/current", headers=seat.headers).status_code == 204
     seat.get("/me", 401)
 
@@ -166,8 +168,8 @@ def test_other_agencies_cannot_act_for_finance(seats):
     plan_id, process_id = _start(seats)
     run_id = seats["FINANCE"].get(f"/processes/{process_id}")["runs"][0]["run_id"]
     for seat in (seats["SCIENCE"], seats["HEALTH"]):
-        seat.get("/plans", 403)
-        seat.get(f"/plans/{plan_id}", 403)
+        assert "name" not in seat.get("/plans")["items"][0]
+        assert not {"name", "inputs"} & set(seat.get(f"/plans/{plan_id}"))
         seat.get(f"/runs/{run_id}", 403)
         seat.send("/plans", {}, 403)
         seat.send(f"/plans/{plan_id}/processes", START, 403)
@@ -187,8 +189,9 @@ def test_only_the_addressee_can_answer(seats):
 def test_uninvolved_agency_does_not_learn_about_process(seats):
     _, process_id = _start(seats)
     name = uuid.uuid4().hex
-    sql("INSERT INTO users (login, name, agency_code, password_hash) VALUES (%s, 'Тест', 'LABOUR', %s)",
-        name, auth_service.hash_password(name))
+    sql("INSERT INTO agencies VALUES ('TRANSPORT', 'Минтранс') ON CONFLICT DO NOTHING")
+    sql("INSERT INTO users (login, name, agency_code, password_hash) "
+        "VALUES (%s, 'Тест', 'TRANSPORT', %s)", name, auth_service.hash_password(name))
     seat = Seat(name, name)
     assert seat.get(f"/processes/{process_id}", 404) .keys() == seat.get("/processes/p999999", 404).keys()
     assert seat.get(f"/processes/{process_id}/events", 404)["code"] == "not_found"
@@ -197,7 +200,7 @@ def test_uninvolved_agency_does_not_learn_about_process(seats):
 def test_forbidden_field_is_refused_and_not_stored(seats):
     _, process_id = _start(seats)
     refusal = _answer(seats, process_id, 422, private_record=SECRET)
-    assert refusal["code"] == "invalid_request" and SECRET not in json.dumps(refusal)
+    assert refusal["code"] == "invalid_fact" and SECRET not in json.dumps(refusal)
     refusal = _answer(seats, process_id, 422, unit=SECRET)
     assert refusal["code"] == "invalid_fact" and SECRET not in json.dumps(refusal)
     tables = [t for t, in sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")]
@@ -257,12 +260,12 @@ def test_m36_new_revision_stops_old_process(seats):
     plan_id, process_id = _start(seats)
     request_id = seats["SCIENCE"].get(f"/processes/{process_id}")["tasks"][0]["request_id"]
     change = {"revision": 1, "changes": [
-        {"object": "project:D", "field": "source_allowed", "value": False}]}
+        {"object": "fact:source_terms:D", "field": "allowed_purposes", "value": ["обучение"]}]}
     codes = []
 
     def edit():
         reply = client.patch(f"{API}/plans/{plan_id}", json=change, headers={
-            **seats["FINANCE"].headers, "Idempotency-Key": uuid.uuid4().hex})
+            **seats["TREASURY"].headers, "Idempotency-Key": uuid.uuid4().hex})
         codes.append(reply.status_code)
     threads = [threading.Thread(target=edit) for _ in range(2)]
     [t.start() for t in threads]
@@ -390,6 +393,127 @@ def test_background_worker_finishes_dialogue_by_itself(seats):
     assert _chosen(seats, process_id)[-1] == (["B", "D"], "17.50", False)
 
 
+# ----- сведения ведомств -----
+
+def test_agency_changes_only_its_own_facts(seats):
+    plan = seats["FINANCE"].send("/plans", {}, 201)
+    path = f"/plans/{plan['id']}"
+    workshop = next(f for f in seats["EDU"].get(path)["facts"] if f["title"].startswith("Материал"))
+    change = {"object": workshop["object"], "field": "confirmed", "value": 8}
+
+    # Чужое, несуществующее и закрытое от правки дают один и тот же отказ.
+    refusals = [
+        seats["LABOUR"].send(path, {"revision": 1, "changes": [change]}, 422, "PATCH"),
+        seats["LABOUR"].send(path, {"revision": 1, "changes": [{**change, "object": "fact:x:C"}]},
+                             422, "PATCH"),
+        seats["EDU"].send(path, {"revision": 1, "changes": [{**change, "field": "required"}]},
+                          422, "PATCH"),
+        seats["FINANCE"].send(path, {"revision": 1, "changes": [change]}, 422, "PATCH")]
+    assert {(r["code"], r["message"]) for r in refusals} == {
+        ("invalid_change", "Это поле нельзя изменить.")}
+    for value in (-1, "8", True, 1.5):
+        seats["EDU"].send(path, {"revision": 1, "changes": [{**change, "value": value}]}, 422, "PATCH")
+
+    assert seats["EDU"].send(path, {"revision": 1, "changes": [change]}, 200, "PATCH")["revision"] == 2
+    seen = json.dumps(seats["LABOUR"].get(path), ensure_ascii=False)
+    assert "мастерской" not in seen and "source_terms" not in seen
+    process = seats["FINANCE"].send(f"{path}/processes", {**START, "revision": 2}, 202)
+    process_service.run_pending()
+    view = seats["EDU"].get(f"/processes/{process['process_id']}")
+    assert view["conclusions"]["C"]["readiness"]["value"] == "denied"
+
+
+def test_missing_source_list_is_asked_from_treasury(seats):
+    plan = seats["FINANCE"].send("/plans", {}, 201)
+    path = f"/plans/{plan['id']}"
+    seats["TREASURY"].send(path, {"revision": 1, "changes": [
+        {"object": "fact:source_terms:D", "field": "allowed_purposes", "value": None}]}, 200, "PATCH")
+    process_id = seats["FINANCE"].send(f"{path}/processes", {**START, "revision": 2}, 202)["process_id"]
+    process_service.run_pending()
+    _answer(seats, process_id, revision=2)
+    process_service.run_pending()
+    run = seats["FINANCE"].get(f"/processes/{process_id}")["runs"][-1]
+    assert (run["preliminary"], run["waiting_for"]) == (True, [{"kind": "source", "subject": "D"}])
+
+    task, = seats["TREASURY"].get(f"/processes/{process_id}")["tasks"]
+    assert (task["type"], task["purpose"]) == ("source.request", "стажировки")
+    seats["TREASURY"].send(f"/processes/{process_id}/responses", {
+        "revision": 2, "reply_to": task["request_id"], "fact": {
+            "evidence_code": "NG-SRC-01", "territory": "NG", "allowed_purposes": ["стажировки"],
+            "valid_until": "2027-12-31T23:59:59Z"}}, 202)
+    process_service.run_pending()
+    assert _chosen(seats, process_id)[-1] == (["B", "D"], "17.50", False)
+
+
+# ----- риски (M11, M12) -----
+
+RISK = {"code": "TEST-1", "event": "Срыв поставки", "category": "инфраструктурный",
+        "probability_pct": "25", "probability_basis": "3 случая из 12", "impact_class": 3,
+        "owner_name": "Отдел снабжения", "measure": "Второй поставщик", "review_date": "2027-03-01",
+        "residual": "Задержка до недели", "shared_summary": "Возможна задержка запуска"}
+
+
+def _risk(seats, seat, status, version=0, **change):
+    return seats[seat].send("/risks", {"version": version, "risk": {**RISK, **change}}, status)
+
+
+def test_m11_score_and_escalation(seats):
+    for agency, seat in seats.items():  # у каждого ведомства свой риск
+        assert len(seat.get("/risks")["items"]) >= 1, agency
+    saved = _risk(seats, "EDU", 201, code="M11")
+    assert saved["assessment"] == {"probability_class": 2, "score": 6, "reaction": "escalate",
+                                   "next_step": "escalate", "check_required": False}
+    stored = next(r for r in seats["EDU"].get("/risks")["items"] if r["code"] == "M11")
+    assert {k: stored[k] for k in ("measure", "review_date", "owner_name", "residual")} == {
+        k: RISK[k] for k in ("measure", "review_date", "owner_name", "residual")}
+
+
+@pytest.mark.parametrize("percent, impact, score, reaction", [
+    ("10", 1, 1, "observe"), ("10.01", 1, 2, "observe"), ("30", 2, 4, "act"),
+    ("30.01", 1, 3, "act"), ("30.01", 2, 6, "escalate"), ("0", 3, 3, "act"), ("100", 3, 9, "escalate")])
+def test_risk_matrix_borders(percent, impact, score, reaction):
+    from app.agents.risks import assess
+    result = assess({**RISK, "probability_pct": percent, "impact_class": impact,
+                     "threatens_guarantee": False, "stress_damages": []})
+    assert (result["score"], result["reaction"]) == (score, reaction)
+
+
+def test_m12_unknown_probability_is_not_zero(seats):
+    empty = dict(code="M12", probability_pct=None, probability_basis=None)
+    first = _risk(seats, "SCIENCE", 201, **empty)["assessment"]
+    assert (first["score"], first["reaction"], first["next_step"]) == (
+        None, "not_assessed", "request_range")
+    second = _risk(seats, "SCIENCE", 201, version=1, **empty, stress_damages=["10", "35"])
+    assert second["assessment"]["next_step"] == "approve_reserve"
+    history = seats["SCIENCE"].get("/risks/M12/history")["items"]
+    assert [h["stress_damages"] for h in history] == [[], ["10", "35"]]
+
+
+def test_risk_details_stay_with_owner(seats):
+    _risk(seats, "LABOUR", 201, code="PRIV", cause=SECRET, shared_summary=None)
+    _risk(seats, "LABOUR", 201, code="OPEN", cause=SECRET)
+    shared = seats["FINANCE"].get("/risks")
+    assert SECRET not in json.dumps(shared)
+    codes = [r["code"] for r in shared["shared"] if r["agency"] == "LABOUR"]
+    assert "OPEN" in codes and "PRIV" not in codes
+    assert "shared" not in seats["EDU"].get("/risks")
+    seats["EDU"].get("/risks/PRIV/history", 404)
+
+
+@pytest.mark.parametrize("change, field", [
+    ({"probability_basis": None}, None), ({"measure": None}, None), ({"probability_pct": "101"},
+    "probability_pct"), ({"impact_class": 4}, "impact_class"), ({"score": 1}, None)])
+def test_incomplete_risk_is_refused(seats, change, field):
+    refusal = _risk(seats, "EDU", 422, code="BAD", **change)
+    assert (refusal["code"], refusal["field"]) == ("invalid_risk", field)
+
+
+def test_risk_edit_conflict(seats):
+    _risk(seats, "TREASURY", 201, code="CONF")
+    _risk(seats, "TREASURY", 201, version=1, code="CONF", impact_class=1)
+    assert _risk(seats, "TREASURY", 409, version=1, code="CONF")["code"] == "revision_conflict"
+
+
 # ----- миграции (M38) -----
 
 def test_m38_old_database_keeps_its_data():
@@ -403,7 +527,7 @@ def test_m38_old_database_keeps_its_data():
             "VALUES (1, 'service', 'S1', 'Север', '2028-06-30', 99, 102, 'реестр')")
         tables = ("plans", "runs", "facts", "rules")
         before = [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables]
-        assert migrate() == ["001_schema", "002_seed", "003_agents"]
+        assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
         assert sql("SELECT count(*) FROM agencies") == [(6,)]

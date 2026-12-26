@@ -1,7 +1,7 @@
 """DAO процессов: восстановить Process, сохранить изменения, взять сообщение из очереди."""
 from psycopg2.extras import Json
 
-from ..agents.process import Process
+from ..agents.process import Process, load as load_data
 from .database import cursor
 
 ACTIVE = ("created", "collecting", "waiting", "calculating", "review")
@@ -22,7 +22,8 @@ def create(conn, plan, scenario_codes, knowledge_version, user_id):
     with conn.cursor() as cur:
         cur.execute("SELECT nextval(pg_get_serial_sequence('processes', 'id'))")
         number = cur.fetchone()[0]
-        process = Process(public_id(number), plan["id"], plan["revision"], profile=plan["profile"],
+        setup = {**load_data(plan["profile"]), "facts": plan["facts"]}
+        process = Process(public_id(number), plan["id"], plan["revision"], setup=setup,
                           scenario_codes=scenario_codes, knowledge_version=knowledge_version,
                           inputs=plan["inputs"], auto=False)
         config = {"setup": {**process.setup, "facts": []}, "rules": process.rules,
@@ -56,7 +57,9 @@ def load(conn, number, lock=False):
                           auto=False, **row["config"])
         state = row["cursor"]
         process.status, process.reason = row["status"], row["reason"]
-        process.required = state.get("required", [])
+        # До этапа 2 хранились только коды проектов, которым нужен медицинский допуск.
+        process.required = [need if isinstance(need, dict) else {"kind": "admission", "subject": need}
+                            for need in state.get("required", [])]
         process.fact_version = state.get("fact_version", 1)
         process.issued, process.hops = state.get("issued", 0), state.get("hops", 0)
         process.recalculate = state.get("recalculate", False)

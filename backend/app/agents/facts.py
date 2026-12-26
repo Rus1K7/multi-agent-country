@@ -1,0 +1,45 @@
+"""Сведения ведомства в плане: что оно видит и что может изменить."""
+import copy
+
+from ..adapters.portfolio_adapter import ChangeError
+
+
+def _count(value):
+    return type(value) is int and 0 <= value <= 10 ** 9
+
+
+def _list(value):
+    return (isinstance(value, list) and len(value) <= 50 and len(set(map(str, value))) == len(value)
+            and all(isinstance(v, str) and v.strip() and len(v) <= 200 for v in value))
+
+
+CHECKS = {"count": _count, "flag": lambda value: type(value) is bool, "list": _list}
+
+
+def fact_id(fact):
+    return f"fact:{fact['name']}:{fact['project_code'] or ''}"
+
+
+def own_facts(facts, agency):
+    return [{"object": fact_id(f), **{k: f[k] for k in ("project_code", "version", "source", "values")},
+             "title": f.get("title", f["name"]), "editable": f.get("editable", {})}
+            for f in facts if f["owner"] == agency]
+
+
+def change_facts(facts, changes, agency):
+    """Новая версия сведений. Пустое значение (None) значит «сведений нет», а не ноль.
+
+    Чужое сведение и закрытое от правки поле дают одинаковый отказ, чтобы по
+    ответу нельзя было узнать, что есть у другого ведомства."""
+    facts = copy.deepcopy(facts)
+    own = {fact_id(f): f for f in facts if f["owner"] == agency}
+    for i, change in enumerate(changes):
+        fact, field, value = own.get(change["object"]), change["field"], change["value"]
+        kind = fact.get("editable", {}).get(field) if fact else None
+        if kind is None:
+            raise ChangeError(i, "Это поле нельзя изменить.")
+        if value is not None and not CHECKS[kind](value):
+            raise ChangeError(i, "Недопустимое значение.")
+        fact["values"][field] = value
+        fact["version"] += 1
+    return facts

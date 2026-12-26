@@ -1,11 +1,11 @@
 """API версии 2: вход, планы expanded_v2 и согласование между ведомствами."""
-from typing import Annotated, Any, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Header, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..errors import ApiError
-from ..services import auth_service, process_service
+from ..services import auth_service, process_service, risk_service
 
 router = APIRouter(prefix="/v2")
 
@@ -41,18 +41,16 @@ class NewProcess(Body):
     knowledge_version: int = Field(ge=1)
 
 
-class FactBody(Body):
-    evidence_code: str = Field(min_length=1, max_length=100)
-    guaranteed: int = Field(ge=0, strict=True)
-    unit: str
-    territory: str
-    valid_until: str
-
-
 class Answer(Body):
     revision: int
     reply_to: str
-    fact: FactBody
+    # Состав зависит от запроса, его проверяет контракт агентов (contract.ANSWERS).
+    fact: Dict[str, Any] = Field(max_length=20)
+
+
+class RiskBody(Body):
+    version: int = Field(ge=0)
+    risk: Dict[str, Any] = Field(max_length=40)
 
 
 def current_user(authorization: Annotated[Optional[str], Header()] = None):
@@ -134,3 +132,18 @@ def respond(process_id: str, body: Answer, user: User, response: Response, key: 
 @router.get("/runs/{run_id}", tags=["v2: согласование"])
 def get_run(run_id: int, user: User):
     return process_service.get_run(user, run_id)
+
+
+@router.get("/risks", tags=["v2: риски"])
+def list_risks(user: User):
+    return risk_service.list_risks(user)
+
+
+@router.get("/risks/{code}/history", tags=["v2: риски"])
+def risk_history(code: str, user: User):
+    return risk_service.risk_history(user, code)
+
+
+@router.post("/risks", status_code=201, tags=["v2: риски"])
+def save_risk(body: RiskBody, user: User, response: Response, key: Key = None):
+    return _reply(response, risk_service.save_risk(user, key, body.risk, body.version))

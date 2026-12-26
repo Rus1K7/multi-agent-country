@@ -11,6 +11,9 @@ DEMO_USERS = (
     ("minfin", "Сотрудник Минфина", "FINANCE"),
     ("minzdrav", "Сотрудник Минздрава", "HEALTH"),
     ("minnauki", "Сотрудник Миннауки", "SCIENCE"),
+    ("minobr", "Сотрудник Минобра", "EDU"),
+    ("mintrud", "Сотрудник Минтруда", "LABOUR"),
+    ("kazna", "Сотрудник Казначейства", "TREASURY"),
 )
 
 
@@ -37,7 +40,7 @@ _NOBODY = hash_password(secrets.token_hex(16))
 
 
 def ensure_demo_users(password):
-    """Учебные входы для трёх ведомств. Без DEMO_PASSWORD не создаются."""
+    """Учебные входы для шести ведомств. Без DEMO_PASSWORD не создаются."""
     with connection() as conn, conn.cursor() as cur:
         for login, name, agency in DEMO_USERS:
             cur.execute(
@@ -83,4 +86,5 @@ def logout(user):
 def describe(user):
     finance = user["agency"] == "FINANCE"
     return {**{k: user[k] for k in ("name", "login", "role", "agency", "agency_name")},
-            "actions": ["create_plan", "edit_plan", "start_process"] if finance else ["respond"]}
+            "actions": ["create_plan", "edit_plan", "start_process"] if finance
+            else ["respond", "edit_facts"]}
