@@ -91,7 +91,7 @@ class Process:
         self._system(self.coordinator, "process.started", {"profile": self.setup["profile"]})
         for code in sorted(projects):
             self._ask(self.coordinator, "source", "project.submitted", {"project_code": code},
-                      [f"project:{code}"])
+                      *self.knowledge.sources(code, version))
         for risk in self.setup["risks"]:
             for path in self.knowledge.affected(risk, version):
                 code = path[1].split(":", 1)[1]
@@ -110,12 +110,12 @@ class Process:
                           [f"project:{first}", f"group:{group}", f"project:{second}"])
         return self._settle()
 
-    def _ask(self, agency, kind, event_type, payload, path):
+    def _ask(self, agency, kind, event_type, payload, *paths):
         """Поставить вопрос ведомству и запомнить, что без ответа отбор не окончательный."""
         need = {"kind": kind, "subject": subject(payload)}
         if need not in self.required:
             self.required.append(need)
-        self.paths.setdefault(f"{kind}:{need['subject']}", []).append(path)
+        self.paths.setdefault(f"{kind}:{need['subject']}", []).extend(paths)
         self._system(agency, event_type, payload)
 
     def respond(self, agency, body):

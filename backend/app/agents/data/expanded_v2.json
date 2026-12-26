@@ -171,6 +171,31 @@
     {"from": "project:C", "relation": "requires", "to": "resource:WORKSHOP", "since": 1, "actors": ["ROUTER"]},
     {"from": "resource:WORKSHOP", "relation": "managed_by", "to": "agency:EDU", "since": 1, "actors": ["ROUTER"]},
     {"from": "project:D", "relation": "requires", "to": "resource:PLACES", "since": 1, "actors": ["ROUTER"]},
-    {"from": "resource:PLACES", "relation": "managed_by", "to": "agency:LABOUR", "since": 1, "actors": ["ROUTER"]}
+    {"from": "resource:PLACES", "relation": "managed_by", "to": "agency:LABOUR", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:A", "relation": "funded_by", "to": "source:S-HEALTH", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:B", "relation": "funded_by", "to": "source:S-SCIENCE", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:C", "relation": "funded_by", "to": "source:S-EDU", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:D", "relation": "funded_by", "to": "source:S-EDU", "since": 1, "actors": ["ROUTER"]},
+    {
+      "from": "source:S-HEALTH",
+      "relation": "controlled_by",
+      "to": "agency:TREASURY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {
+      "from": "source:S-SCIENCE",
+      "relation": "controlled_by",
+      "to": "agency:TREASURY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {
+      "from": "source:S-EDU",
+      "relation": "controlled_by",
+      "to": "agency:TREASURY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    }
   ]
 }

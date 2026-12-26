@@ -34,6 +34,12 @@ class Knowledge:
                 for e in self._live("requires", version, actor)
                 for owner in self._next(e["to"], "managed_by", version, actor)]
 
+    def sources(self, project, version, actor="ROUTER"):
+        """Пути [проект, источник, ведомство]: кто проверяет деньги проекта."""
+        start = f"project:{project}"
+        return [[start, source, owner] for source in self._next(start, "funded_by", version, actor)
+                for owner in self._next(source, "controlled_by", version, actor)]
+
     def shared_groups(self, version, actor="ROUTER"):
         """(группа, проект, проект, ведомство первого): возможен повторный учёт людей."""
         groups = {}

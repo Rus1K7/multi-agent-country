@@ -93,6 +93,8 @@ def test_first_version_routes_like_the_profile():
     assert stored.affected("OUTAGE", 1) == profile.affected("OUTAGE", 1)
     assert sorted(stored.resources(1)) == sorted(profile.resources(1))
     assert stored.shared_groups(1) == profile.shared_groups(1)
+    for project in "ABCD":
+        assert stored.sources(project, 1) == profile.sources(project, 1) != []
 
 
 @needs_db
@@ -239,6 +241,7 @@ def test_decision_shows_the_path_that_led_to_the_question(seats):  # noqa: F811
     evidence = seats["FINANCE"].get(f"/processes/{process_id}")["runs"][-1]["evidence"]
     paths = {(e["kind"], e["subject"]): e["paths"] for e in evidence}
     assert paths[("admission", "B")] == [["risk:OUTAGE", "project:B", "kpi:HEALTH01", "agency:HEALTH"]]
+    assert paths[("source", "D")] == [["project:D", "source:S-EDU", "agency:TREASURY"]]
     assert paths[("joint_choice", "C+D")] == [["project:C", "group:GRP-7", "project:D"]]
 
 
