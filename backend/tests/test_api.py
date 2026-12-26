@@ -228,3 +228,23 @@ def test_concurrent_edit_returns_409_and_model_failure_rolls_back():
     assert client.get(f"/api/plans/{plan['id']}/runs").json()["items"] == []
     retry = _run(plan["id"], revision, ["S1"])
     assert retry.status_code == 201
+
+
+def test_repeated_obligation_code_returns_422_and_keeps_plan():
+    plan = _create("duplicate-obligation")
+    broken = copy.deepcopy(plan)
+    broken["obligations"].append(copy.deepcopy(broken["obligations"][0]))
+    response = _save(broken)
+    assert response.status_code == 422, response.text
+    assert response.json()["errors"][0]["path"] == f"obligations.{len(plan['obligations'])}.id"
+    assert client.get(f"/api/plans/{plan['id']}").json()["revision"] == plan["revision"]
+
+
+def test_lost_payment_does_not_create_run():
+    plan = _create("lost-payment", example="cash")
+    plan["obligations"][0]["schedule"][1]["date"] = "2027-06-29"
+    revision = _save(plan).json()["revision"]
+    response = _run(plan["id"], revision, ["S1"])
+    assert response.status_code == 422, response.text
+    assert response.json()["errors"][0]["path"] == "obligations.0.schedule.1.date"
+    assert client.get(f"/api/plans/{plan['id']}/runs").json()["items"] == []

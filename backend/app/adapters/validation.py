@@ -2,6 +2,7 @@
 from datetime import date
 
 from ..utils import fmt_decimal, is_number, parse_decimal
+from .plan_adapter import has_funding_source
 
 
 def _err(path, message, **meta):
@@ -100,6 +101,7 @@ def validate_plan_structure(plan):
         if not isinstance(incomes, list):
             errors.append(_err(f"{prefix}.incomes", "Список доходов должен быть массивом."))
             incomes = []
+        seen_income_codes = set()
         for j, item in enumerate(incomes):
             ipath = f"{prefix}.incomes.{j}"
             if not isinstance(item, dict):
@@ -107,6 +109,10 @@ def validate_plan_structure(plan):
                 continue
             if not isinstance(item.get("id"), str) or not item.get("id"):
                 errors.append(_err(f"{ipath}.id", "Укажите код статьи дохода."))
+            elif item["id"] in seen_income_codes:
+                errors.append(_err(f"{ipath}.id", f"Код {item['id']} уже используется."))
+            else:
+                seen_income_codes.add(item["id"])
             if item.get("kind") == "profit_tax":
                 _check_money(item, "base", f"{ipath}.base", errors, "налоговая база")
                 _check_money(item, "ratePct", f"{ipath}.ratePct", errors, "ставка налога")
@@ -171,7 +177,12 @@ def validate_plan_structure(plan):
                 if not _date_ok(cell.get("date")):
                     errors.append(_err(f"{cpath}.date", "Укажите дату оплаты в формате ГГГГ-ММ-ДД."))
                 if is_number(cell.get("sharePct")):
-                    share_total += float(parse_decimal(cell.get("sharePct")))
+                    share = parse_decimal(cell.get("sharePct"))
+                    share_total += float(share)
+                    if share < 0:
+                        errors.append(_err(f"{cpath}.sharePct",
+                                           f"Доля оплаты проекта {code} не может быть отрицательной.",
+                                           projectCode=project.get("code"), field="schedule"))
                 else:
                     valid_shares = False
                     errors.append(_err(f"{cpath}.sharePct", "Укажите долю оплаты числом."))
@@ -204,11 +215,20 @@ def validate_plan_structure(plan):
     if not isinstance(obligations, list):
         errors.append(_err("obligations", "Список обязательств должен быть массивом."))
         obligations = []
+    seen_obligation_codes = set()
     for i, obligation in enumerate(obligations):
         prefix = f"obligations.{i}"
         if not isinstance(obligation, dict):
             errors.append(_err(prefix, "Обязательство должно быть объектом."))
             continue
+        code = obligation.get("id")
+        if not isinstance(code, str) or not code.strip():
+            errors.append(_err(f"{prefix}.id", "Укажите код обязательства."))
+        elif code in seen_obligation_codes:
+            errors.append(_err(f"{prefix}.id",
+                               f"Код {code} уже используется. Проверьте, не внесено ли обязательство дважды."))
+        else:
+            seen_obligation_codes.add(code)
         for key, label in (("volume", "объём"), ("tariff", "тариф"),
                            ("fixed", "фиксированная часть")):
             _check_money(obligation, key, f"{prefix}.{key}", errors, label)
@@ -220,6 +240,7 @@ def validate_plan_structure(plan):
         if not isinstance(schedule, list):
             errors.append(_err(f"{prefix}.schedule", "График платежей должен быть массивом."))
             schedule = []
+        seen_payment_dates = set()
         for j, cell in enumerate(schedule):
             cpath = f"{prefix}.schedule.{j}"
             if not isinstance(cell, dict):
@@ -227,6 +248,12 @@ def validate_plan_structure(plan):
                 continue
             if not _date_ok(cell.get("date")):
                 errors.append(_err(f"{cpath}.date", "Укажите дату платежа в формате ГГГГ-ММ-ДД."))
+            elif cell["date"] in seen_payment_dates:
+                # В базе на дату хранится один платёж, второй затёр бы первый.
+                errors.append(_err(f"{cpath}.date",
+                                   "Дата платежа повторяется. Объедините суммы в одну строку."))
+            else:
+                seen_payment_dates.add(cell["date"])
             if not is_number(cell.get("amount")):
                 errors.append(_err(f"{cpath}.amount", "Заполните сумму платежа числом."))
         allowed = obligation.get("allowedDates")
@@ -408,6 +435,11 @@ def validate_for_run(plan, scenario_codes):
         _check_int(project, "serviceIncrement", f"projects.{i}.service_increment",
                    errors, "прирост услуги")
         code = project.get("code", f"project-{i}")
+        if not has_funding_source(project):
+            errors.append(_err(
+                f"projects.{i}.funding_source",
+                f"Укажите источник финансирования проекта {code}. Без него заявка не считается разрешённой.",
+                projectCode=code, field="fundingSource"))
         forecasts = project.get("forecasts") or {}
         for scenario_code in scenario_codes:
             forecast = forecasts.get(scenario_code)
@@ -486,10 +518,45 @@ def validate_plan_for_save(plan):
     return errors
 
 
+def _check_payments(obligation, prefix, calendar, errors):
+    """Ни один платёж не выпадает из кассы: даты входят в календарь, а сумма
+    графика равна обязательству."""
+    if obligation["paymentKind"] == "flexible":
+        # Даты гибкой заявки сверяются с разрешёнными датами отдельно.
+        path = f"{prefix}.requested"
+        payments = [(f"{path}.{day}", amount)
+                    for day, amount in (obligation.get("requested") or {}).items()]
+    else:
+        path = f"{prefix}.schedule"
+        payments = []
+        for j, cell in enumerate(obligation["schedule"]):
+            payments.append((f"{path}.{j}.amount", cell["amount"]))
+            if cell["date"] not in calendar:
+                errors.append(_err(
+                    f"{path}.{j}.date",
+                    f"Даты платежа {cell['date']} нет в кассовом календаре, "
+                    "платёж не попадёт в расчёт. Проверьте дату."))
+    for amount_path, amount in payments:
+        if parse_decimal(amount) < 0:
+            errors.append(_err(amount_path, "Сумма платежа не может быть отрицательной."))
+
+    total = (parse_decimal(obligation["volume"]) * parse_decimal(obligation["tariff"])
+             + parse_decimal(obligation["fixed"]))
+    scheduled = sum((parse_decimal(amount) for _, amount in payments), parse_decimal("0"))
+    if scheduled != total:
+        name = obligation.get("basis") or obligation.get("recipient") or obligation["id"]
+        errors.append(_err(
+            path,
+            f"«{name}»: по датам указано {fmt_decimal(scheduled)} млн, "
+            f"а обязательство составляет {fmt_decimal(total)} млн. Суммы должны совпадать."))
+
+
 def _validate_cash_for_run(plan, errors):
     cash = plan["cash"]
     dates = cash["dates"]
     index = {d: i for i, d in enumerate(dates)}
+    for i, obligation in enumerate(plan["obligations"]):
+        _check_payments(obligation, f"obligations.{i}", index, errors)
     flexible = [o for o in plan.get("obligations", [])
                 if isinstance(o, dict) and o.get("paymentKind") == "flexible"]
     if not flexible:

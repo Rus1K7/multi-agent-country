@@ -172,13 +172,15 @@ function buildVariant(
     .map((code) => plan.projects.find((project) => project.code === code))
     .filter((project): project is Project => Boolean(project));
 
-  const costPerScenario = context.selectedScenarioCodes.map((code) =>
-    round(
-      sumNumbers(projects.map((project) => projectCostFor(project, code))),
-      2,
+  // (9а) Сначала максимум по сценариям для каждой сметы, затем сумма.
+  const maxCost = round(
+    sumNumbers(
+      projects.map((project) =>
+        Math.max(0, ...context.selectedScenarioCodes.map((code) => projectCostFor(project, code))),
+      ),
     ),
+    2,
   );
-  const maxCost = Math.max(0, ...costPerScenario);
   const hours = round(
     sumNumbers(projects.map((project) => valueOf(project.hours))),
     2,
@@ -650,20 +652,9 @@ export function calcRun(plan: Plan, scenarioCodes: string[]): RunResult {
     compareVariants(left, right, plan, context),
   )[0];
   const selected = winner.projects;
-  const costPerScenario: Record<string, string> = {};
   const balances: Record<string, string> = {};
   for (const scenario of selectedScenarios) {
-    const cost = round(
-      sumNumbers(
-        selected.map((code) => {
-          const project = plan.projects.find((entry) => entry.code === code);
-          return project ? projectCostFor(project, scenario.code) : 0;
-        }),
-      ),
-      2,
-    );
-    costPerScenario[scenario.code] = money(cost);
-    balances[scenario.code] = money(valueOf(alpha[scenario.code].limit) - cost);
+    balances[scenario.code] = money(valueOf(alpha[scenario.code].limit) - valueOf(winner.cost));
   }
 
   const effectByScenario = { ...winner.effects };

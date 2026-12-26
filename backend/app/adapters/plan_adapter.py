@@ -29,6 +29,10 @@ def _sum_obligations(plan, categories):
     return fmt_decimal(total)
 
 
+def has_funding_source(project):
+    return bool(str(project.get("fundingSource") or "").strip())
+
+
 def build_budget_snapshot(plan, codes):
     scenarios = _scenarios(plan)
     first = scenarios[codes[0]]
@@ -65,7 +69,7 @@ def build_budget_snapshot(plan, codes):
             "hours": int_value(project["hours"]),
             "patients": int_value(project["serviceIncrement"]),
             "gross_benefit": gross,
-            "source_allowed": True,
+            "source_allowed": has_funding_source(project),
         })
 
     resource = plan["resource"]
@@ -103,6 +107,8 @@ def build_budget_snapshot(plan, codes):
 
 
 def cash_series(plan):
+    """Платежи по датам календаря. Дата вне календаря — ошибка, а не пропуск платежа:
+    такие планы отклоняет validate_for_run."""
     dates = list(plan["cash"]["dates"])
     by_date = {d: i for i, d in enumerate(dates)}
     fixed = [parse_decimal("0") for _ in dates]
@@ -116,16 +122,13 @@ def cash_series(plan):
             if allowed_dates is None and obligation.get("allowedDates"):
                 allowed_dates = list(obligation["allowedDates"])
             for cell_date, amount in (obligation.get("requested") or {}).items():
-                if cell_date in by_date:
-                    requested[by_date[cell_date]] += parse_decimal(amount)
+                requested[by_date[cell_date]] += parse_decimal(amount)
             continue
         if kind not in ("fixed", "interest"):
             continue
         target = fixed if kind == "fixed" else interest
         for cell in obligation.get("schedule", []):
-            cell_date = cell.get("date")
-            if cell_date in by_date:
-                target[by_date[cell_date]] += parse_decimal(cell.get("amount", "0"))
+            target[by_date[cell["date"]]] += parse_decimal(cell["amount"])
 
     if allowed_dates:
         first_index = min(by_date[d] for d in allowed_dates if d in by_date)

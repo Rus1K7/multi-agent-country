@@ -187,7 +187,9 @@ def budget(b, codes):
         return dict(result, status="resource_gap", gap=-free, rule="alpha_resource")
     projects = field(b, "projects")
     check(isinstance(projects, list), "projects")
-    if not projects:
+    # Без заявок минимум услуги тоже обязателен: пустой набор проходит общий отбор.
+    # Снимок без данных об услуге — это расчёт одних лимитов «Альфы».
+    if not projects and "min_patients" not in b:
         return result
     return select(b, codes, limits, free, result)
 

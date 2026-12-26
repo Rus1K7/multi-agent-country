@@ -665,6 +665,7 @@ export default function ApplicationsPage() {
                 label="Допустимый источник финансирования"
                 value={selectedProject.fundingSource}
                 onValueChange={(value) => updateProjectProject({ fundingSource: value })}
+                error={errorFor(`${basePath}.funding_source`)}
                 disabled={isBusy}
               />
             </div>
@@ -716,6 +717,7 @@ export default function ApplicationsPage() {
                         value={cell.sharePct}
                         onValueChange={(value) => updateScheduleCell(index, 'sharePct', value)}
                         unit="%"
+                        error={errorFor(`${basePath}.schedule.${index}.sharePct`)}
                         disabled={isBusy}
                       />
                       <button
