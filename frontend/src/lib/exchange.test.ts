@@ -3,6 +3,8 @@ import type { JournalEntry } from '../api/exchangeClient';
 import { parseList } from './actions';
 import { formatDateTime } from './dates';
 import {
+  boundText,
+  choiceText,
   FINISHED,
   describeEntry,
   describeFund,
@@ -157,5 +159,19 @@ describe('фонд, резерв и разрыв баланса', () => {
     expect(describeReserve({ basis: 'needs_approval', amount: null, old_claims: '10' })).toContain('Нужно решение о сумме');
     expect(needText({ kind: 'reserve_approval', subject: 'RESERVE' })).toBe('утверждённая сумма (чрезвычайный резерв)');
     expect(needText({ kind: 'admission', subject: 'B' })).toBe('медицинский допуск B');
+  });
+});
+
+describe('объёмы и доказательство', () => {
+  it('показывает выбранную часть проекта', () => {
+    expect(choiceText(['A', 'B'], { A: { volume: '75', share_pct: '75' } })).toBe('A 75 % + B');
+    expect(choiceText(['B', 'D'], null)).toBe('B + D');
+    expect(choiceText(['A'], { A: { volume: '100', share_pct: '100' } })).toBe('A');
+  });
+
+  it('не называет недоказанный план рекомендацией', () => {
+    expect(runLabel({ preliminary: false, result: 'search_incomplete' }, true).label).toBe('Оптимум не доказан');
+    expect(boundText({ certainty: 'bounded', bound: '19.5' })).toContain('больше +19,5 млн невозможен');
+    expect(boundText({ certainty: 'optimal', bound: null })).toBeNull();
   });
 });

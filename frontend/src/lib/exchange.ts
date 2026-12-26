@@ -1,4 +1,4 @@
-import type { FundResult, JournalEntry, Need, ReserveResult, RunSummary, SubsidyResult, Violation } from '../api/exchangeClient';
+import type { FundResult, JournalEntry, Need, ReserveResult, RunSummary, SubsidyResult, Violation, Volumes } from '../api/exchangeClient';
 import { formatNumber } from './money';
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -230,9 +230,26 @@ export function runLabel(
 ): { label: string; tone: Tone } {
   if (!current) return { label: 'Заменён', tone: 'neutral' };
   if (run.preliminary) return { label: 'Предварительно, не для утверждения', tone: 'warning' };
+  if (run.result === 'search_incomplete') return { label: 'Оптимум не доказан', tone: 'warning' };
   return run.result === 'ok'
     ? { label: 'Рекомендация', tone: 'success' }
     : { label: 'Нет решения', tone: 'danger' };
+}
+
+/** «A 75 % + B»: у делимых проектов указана выбранная часть. */
+export function choiceText(projects: string[], volumes?: Volumes | null): string {
+  return projects
+    .map((code) => {
+      const share = volumes?.[code]?.share_pct;
+      return share && share !== '100' ? `${code} ${formatNumber(share)} %` : code;
+    })
+    .join(' + ');
+}
+
+/** Поиск объёма остановлен раньше, чем доказан оптимум. */
+export function boundText(run: Pick<RunSummary, 'certainty' | 'bound'>): string | null {
+  if (run.certainty !== 'bounded' || !run.bound) return null;
+  return `Поиск остановлен до конца: план допустим, но лучший не доказан. Эффект больше ${signed(run.bound)} млн невозможен.`;
 }
 
 export function signed(value: string): string {
@@ -335,6 +352,12 @@ export function describeViolation(violation: Violation): string {
       return `${violation.project}: источник не разрешает эту цель`;
     case 'source_unknown':
       return `${violation.project}: нет сведений об источнике`;
+    case 'estimate_unknown':
+      return `${violation.project}: нет сметы или подтверждённого эффекта`;
+    case 'no_volume':
+      return 'Нет объёма, при котором хватает и денег, и часов, и гарантий';
+    case 'search_incomplete':
+      return 'Поиск остановлен, допустимый объём не найден';
     case 'incompatible':
       return `${violation.projects?.join(' и ')} нельзя выбрать вместе`;
     case 'pair_unknown':

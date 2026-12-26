@@ -9,6 +9,7 @@ export const SCHEDULES: Record<ScheduleKind, string> = {
   amounts: 'Суммы по срокам',
   shares: 'Доли годовой суммы',
   flexible: 'Срок можно подвинуть',
+  options: 'Один из разрешённых графиков',
 };
 
 export interface ObligationForm {
@@ -24,11 +25,13 @@ export interface ObligationForm {
   values: string[];
   min: string[];
   max: string[];
+  /** Другие разрешённые графики */
+  options: string[][];
 }
 
 export const EMPTY_FORM: ObligationForm = {
   code: '', title: '', agency: 'HEALTH', basis: '', source: 'GENERAL', quantity: '', tariff: '', fixed: '',
-  kind: 'amounts', values: ['', '', ''], min: ['', '', ''], max: ['', '', ''],
+  kind: 'amounts', values: ['', '', ''], min: ['', '', ''], max: ['', '', ''], options: [['', '', '']],
 };
 
 const show = (value: string | undefined) => (value ?? '').replace('.', ',');
@@ -38,6 +41,7 @@ export function formOf(code: string, row: Obligation): ObligationForm {
   return {
     ...row, code, quantity: show(row.quantity), tariff: show(row.tariff), fixed: show(row.fixed),
     kind: row.schedule.kind, values: dates(row.schedule.values), min: dates(row.schedule.min), max: dates(row.schedule.max),
+    options: row.schedule.options?.map(dates) ?? [['', '', '']],
   };
 }
 
@@ -48,6 +52,8 @@ export function rowOf(form: ObligationForm): Obligation | undefined {
   const values = dated(form.values);
   const min = form.kind === 'flexible' ? dated(form.min) : {};
   const max = form.kind === 'flexible' ? dated(form.max) : {};
+  const options = form.kind === 'options' ? form.options.map(dated) : [];
+  if (options.some((option) => option === undefined)) return undefined;
   if (quantity === undefined || tariff === undefined || fixed === undefined || !values || !min || !max) return undefined;
   return {
     title: form.title.trim(), agency: form.agency, basis: form.basis.trim(), source: form.source,
@@ -57,6 +63,7 @@ export function rowOf(form: ObligationForm): Obligation | undefined {
       values,
       ...(Object.keys(min).length ? { min } : {}),
       ...(Object.keys(max).length ? { max } : {}),
+      ...(form.kind === 'options' ? { options: options as Array<Record<string, string>> } : {}),
     },
   };
 }

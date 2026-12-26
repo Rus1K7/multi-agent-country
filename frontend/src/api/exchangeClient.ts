@@ -92,7 +92,12 @@ export interface RunSummary {
   next_action: string;
   pending: string[];
   reserve?: string;
-  hours?: number;
+  hours?: number | string;
+  /** optimal — доказано, bounded — поиск остановлен раньше доказательства. */
+  certainty?: 'optimal' | 'bounded' | null;
+  /** Больше этого эффекта получить нельзя */
+  bound?: string | null;
+  volumes?: Volumes | null;
   june?: string;
   worst_scenario?: string;
   waiting_for: Need[];
@@ -166,11 +171,15 @@ export interface Violation {
   date?: string;
 }
 
+/** Выбранная часть делимых проектов. */
+export type Volumes = Record<string, { volume: string; share_pct: string }>;
+
 export interface PortfolioVariant {
   projects: string[];
   feasible: boolean;
   cost: string;
-  required_hours: number;
+  required_hours: number | string;
+  volumes?: Volumes;
   worst_effect: string;
   worst_scenario: string;
   violations: Violation[];
@@ -194,6 +203,8 @@ export interface RunDetails extends RunSummary {
     fund?: FundResult | null;
     reserve?: ReserveResult | null;
     calendar?: CashRow[];
+    /** Свободная касса при каждом сочетании разрешённых графиков. */
+    schedules?: Array<{ left: Record<string, string> }>;
     debt?: DebtResult | null;
     projects?: Record<string, { growth?: string }>;
     goals: Record<string, { unit: string; base: string; minimum: string; target: string }>;
@@ -238,7 +249,7 @@ export interface PaymentLine {
   wish: Record<string, string>;
 }
 
-export type ScheduleKind = 'shares' | 'amounts' | 'flexible';
+export type ScheduleKind = 'shares' | 'amounts' | 'flexible' | 'options';
 
 export interface Obligation {
   title: string;
@@ -253,10 +264,12 @@ export interface Obligation {
     values: Record<string, string>;
     min?: Record<string, string>;
     max?: Record<string, string>;
+    /** Другие разрешённые графики той же суммы */
+    options?: Array<Record<string, string>>;
   };
 }
 
-export type ChangeValue = FactValue | SubsidyTerms | ReserveDecision | Obligation;
+export type ChangeValue = FactValue | SubsidyTerms | ReserveDecision | Obligation | ProjectVolume;
 
 export interface BudgetPolicy {
   fund: { share_pct: string; ceiling: string; approved: string };
@@ -283,6 +296,19 @@ export interface CreditTerms {
 export interface DebtResult {
   coupons: Record<string, Array<{ from: string; rate_pct: string; amount: string }>>;
   checks: Array<{ code: string; scenario: string | null; need: string; limit: string }>;
+}
+
+export interface ProjectVolume {
+  min_pct: string;
+  step_pct: string;
+}
+
+export interface ProjectInput {
+  name: string;
+  agency: string;
+  hours: number;
+  nominal_cost: Record<string, string | null>;
+  volume?: ProjectVolume | null;
 }
 
 /** Строка баланса по сценарию: из чего сложился лимит проектов, млн. */
@@ -386,7 +412,7 @@ export interface PlanView {
   profile: string;
   name?: string;
   facts: AgencyFact[];
-  inputs?: { limits: string[]; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: {
+  inputs?: { limits: string[]; projects?: Record<string, ProjectInput>; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: {
       policy: BudgetPolicy;
       obligations?: Record<string, Obligation>;
       debt?: LoanTerms;

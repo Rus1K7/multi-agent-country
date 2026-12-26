@@ -14,6 +14,7 @@ import { Income } from '../components/exchange/Income';
 import { BudgetPolicyCard, BudgetTable } from '../components/exchange/Budget';
 import { CashTable, PaymentTable } from '../components/exchange/Cash';
 import { DebtTable, LoanCard } from '../components/exchange/Debt';
+import { ProjectsCard } from '../components/exchange/Projects';
 import { ObligationsCard } from '../components/exchange/Obligations';
 import { Risks } from '../components/exchange/Risks';
 import { Subsidies } from '../components/exchange/Subsidies';
@@ -28,6 +29,8 @@ import {
   NEEDS,
   STATUSES,
   agencyName,
+  boundText,
+  choiceText,
   conclusionText,
   describeEntry,
   describeGap,
@@ -288,6 +291,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             onPublished={() => setPulse((value) => value + 1)}
             onError={report}
           />
+          <ProjectsCard
+            planId={view?.plan_id}
+            disabled={offline}
+            onSaved={() => setPulse((value) => value + 1)}
+            onError={report}
+          />
           <ObligationsCard
             planId={view?.plan_id}
             disabled={offline}
@@ -370,7 +379,7 @@ function Runs({
                 <span className="muted-text">Расчёт № {run.number}</span>
                 <Badge tone={tone}>{label}</Badge>
               </div>
-              <strong className="exchange-choice">{run.chosen.join(' + ') || (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора')}</strong>
+              <strong className="exchange-choice">{choiceText(run.chosen, run.volumes) || (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора')}</strong>
               {run.effect ? (
                 <p>
                   Худший эффект {signed(run.effect)} млн в сценарии {run.worst_scenario}. На проекты нужно{' '}
@@ -378,6 +387,7 @@ function Runs({
                 </p>
               ) : null}
               {run.gap ? <p>{describeGap(run.gap)}</p> : null}
+              {boundText(run) ? <p>{boundText(run)}</p> : null}
               {run.waiting_for.length ? (
                 <p>
                   Ждём: {run.waiting_for.map(needText).join(', ')}.
@@ -578,9 +588,9 @@ function Variants({ run }: { run: RunDetails }) {
               const code = variant.projects.join('+');
               return (
                 <tr key={code || 'none'} className={code === chosen && variant.feasible ? 'is-viewed' : ''}>
-                  <th scope="row">{variant.projects.join(' + ') || 'Без проектов'}</th>
+                  <th scope="row">{choiceText(variant.projects, variant.volumes) || 'Без проектов'}</th>
                   <td>{formatNumber(variant.cost)}</td>
-                  <td>{variant.required_hours}</td>
+                  <td>{formatNumber(variant.required_hours)}</td>
                   <td>{signed(variant.worst_effect)}</td>
                   <td>
                     {code === chosen && variant.feasible

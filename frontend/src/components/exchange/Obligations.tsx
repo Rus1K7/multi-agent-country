@@ -119,10 +119,31 @@ export function ObligationsCard({
             <NumberField label="Количество" value={form.quantity} onValueChange={(quantity) => edit({ quantity })} disabled={locked} />
             <NumberField label="Тариф" unit="млн" value={form.tariff} onValueChange={(tariff) => edit({ tariff })} disabled={locked} />
             <NumberField label="Фиксированная часть" unit="млн" value={form.fixed} onValueChange={(fixed) => edit({ fixed })} disabled={locked} />
-            {form.kind === 'shares' ? dateFields('values', 'Доля', '%') : dateFields('values', form.kind === 'flexible' ? 'Заявка на' : 'Платёж', 'млн')}
+            {form.kind === 'shares' ? dateFields('values', 'Доля', '%') : dateFields('values', form.kind === 'amounts' ? 'Платёж' : 'Заявка на', 'млн')}
+            {form.kind === 'options' ? form.options.flatMap((option, number) => DATES.map((day, index) => (
+              <NumberField key={`option-${number}-${day}`} label={`График ${number + 2}, ${dayText(day)}`} unit="млн"
+                value={option[index]} disabled={locked}
+                onValueChange={(value) => edit({
+                  options: form.options.map((old, i) => (i === number ? old.map((x, j) => (j === index ? value : x)) : old)),
+                })} />
+            ))) : null}
             {form.kind === 'flexible' ? dateFields('min', 'Не меньше', 'млн') : null}
             {form.kind === 'flexible' ? dateFields('max', 'Не больше', 'млн') : null}
           </div>
+          {form.kind === 'options' ? (
+            <div>
+              {form.options.length < 4 ? (
+                <Button variant="ghost" size="sm" disabled={locked} onClick={() => edit({ options: [...form.options, ['', '', '']] })}>
+                  Ещё один график
+                </Button>
+              ) : null}
+              {form.options.length > 1 ? (
+                <Button variant="ghost" size="sm" disabled={locked} onClick={() => edit({ options: form.options.slice(0, -1) })}>
+                  Убрать последний
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           <p className="muted-text">
             За год: {row ? `${formatNumber(annualOf(row))} млн` : 'проверьте числа'}. В пустой срок платить нельзя.
           </p>
@@ -141,7 +162,9 @@ export function ObligationsCard({
 
 function scheduleText(row: Obligation): string {
   const unit = row.schedule.kind === 'shares' ? ' %' : '';
-  const parts = DATES.filter((day) => row.schedule.values[day] !== undefined)
-    .map((day) => `${dayText(day)} — ${formatNumber(row.schedule.values[day])}${unit}`);
-  return `${row.schedule.kind === 'flexible' ? 'Можно подвинуть, просят: ' : ''}${parts.join('; ')}`;
+  const dates = (values: Record<string, string>) => DATES.filter((day) => values[day] !== undefined)
+    .map((day) => `${dayText(day)} — ${formatNumber(values[day])}${unit}`).join('; ');
+  const asked = dates(row.schedule.values);
+  if (row.schedule.kind === 'flexible') return `Можно подвинуть, просят: ${asked}`;
+  return [asked, ...(row.schedule.options ?? []).map(dates)].join(', или ');
 }

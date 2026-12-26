@@ -24,6 +24,14 @@ describe('строка реестра обязательств', () => {
     expect(rowOf({ ...FORM, values: ['-1', '', ''] })).toBeUndefined();
   });
 
+  it('хранит несколько разрешённых графиков', () => {
+    const form = { ...FORM, kind: 'options' as const, values: ['', '30', ''], options: [['', '', '30'], ['', '10', '20']] };
+    const row = rowOf(form)!;
+    expect(row.schedule.options).toEqual([{ '2027-12-31': '30' }, { '2027-06-30': '10', '2027-12-31': '20' }]);
+    expect(rowOf(formOf('RP-3', row))).toEqual(row);
+    expect(rowOf({ ...form, options: [['', 'x', '']] })).toBeUndefined();
+  });
+
   it('форма и строка переводятся друг в друга', () => {
     const row = rowOf({ ...FORM, kind: 'flexible', fixed: '0', values: ['0', '10', '20'], min: ['', '5', ''] })!;
     expect(rowOf(formOf('RP-3', row))).toEqual(row);

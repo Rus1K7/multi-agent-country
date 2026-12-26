@@ -43,6 +43,12 @@ export function CashTable({ run }: { run: RunDetails }) {
         </table>
       </div>
       <ul className="kg-links exchange-goals">
+        {(run.snapshot.schedules ?? []).length > 1 ? (
+          <li>
+            Таблица построена по заявкам. При других разрешённых графиках к 30.06.2027 свободно:{' '}
+            {run.snapshot.schedules!.slice(1).map((item) => `${formatNumber(item.left['2027-06-30'])} млн`).join(', ')}.
+          </li>
+        ) : null}
         <li>Конец года показан по сценарию {worst}: в нём денег меньше всего.</li>
         {calendar.filter((row) => row.source === 'CONTRACTS').map((row) => <li key={row.date}>{coverage(row)}</li>)}
       </ul>
