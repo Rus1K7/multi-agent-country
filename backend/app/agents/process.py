@@ -13,7 +13,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from ..adapters.portfolio_adapter import build_portfolio_snapshot, plan_inputs
+from ..adapters.portfolio_adapter import (build_portfolio_snapshot, contract_needs, payment_plan,
+                                          plan_inputs)
 from ..model.portfolio import calculate
 from .contract import (ANSWERS, FINAL_REPLIES, INTERNAL, PAYLOADS, REPLIES, REQUESTS,
                        SCHEMA_VERSION, SYSTEM, Count, Rejected, Strict, Text, check_event,
@@ -129,6 +130,12 @@ class Process:
                 for path in self.knowledge.controllers(code, version):
                     self._ask(path[-1].split(":", 1)[1], kind, event_type,
                               {"project_code": code, "territory": "NG"}, path)
+            for day, required in contract_needs(self.inputs).items():
+                self.required.append({"kind": "cash", "subject": f"CASH-{day}"})
+                for path in self.knowledge.controllers("CONTRACTS", version):
+                    self._ask(path[-1].split(":", 1)[1], "cash", "cash.check", {
+                        "project_code": f"CASH-{day}", "territory": "NG", "date": day,
+                        "required": required}, path)
         for group, first, second, owner in self.knowledge.shared_groups(version):
             if first in projects and second in projects:
                 self._ask(owner, "joint_choice", "overlap.suspected",
@@ -408,8 +415,14 @@ class Process:
                 row = known.get(code, {}).get(kind)
                 reports[kind] = (self._event(row["event_id"])["payload"] if row
                                  else {"decision": "unknown"})
+        cash = None
+        if "cash" in decisions:
+            answers = [self._event(known[code]["cash"]["event_id"])["payload"]
+                       for code in decisions["cash"] if "cash" in known.get(code, {})]
+            cash = {answer["date"]: answer for answer in answers}
         snapshot = build_portfolio_snapshot(
             self.inputs, admissions, fund=reports.get("fund"), emergency=reports.get("reserve"),
+            cash=cash,
             accepted=accepted, supply=decisions.get("supply"),
             subsidies={code: {"decision": value, "regional": regional[code]}
                        for code, value in decisions.get("cofinancing", {}).items()},
@@ -419,6 +432,8 @@ class Process:
         if snapshot["reserve"] and snapshot["reserve"]["basis"] == "needs_approval":
             waiting_for.append({"kind": "reserve_approval", "subject": "RESERVE"})
         result = calculate(copy.deepcopy(snapshot), self.scenario_codes)
+        if "gap" not in result and result["status"] != "invalid_input":
+            result["payments"] = payment_plan(self.inputs, snapshot, result)
         preliminary = result["status"] == "insufficient_data"
         self.status = {"insufficient_data": "waiting", "invalid_input": "failed"}.get(
             result["status"], "review")
@@ -433,7 +448,8 @@ class Process:
             "pending": result.get("pending", []), "waiting_for": waiting_for,
             "subsidies": snapshot["subsidies"],
             # «Альфа» не сошлась: отбор остановлен, победителя нет.
-            "gap": {"rule": result["rule"], "amount": str(result["gap"]), "date": result.get("date")}
+            "gap": {"rule": result["rule"], "amount": str(result["gap"]), "date": result.get("date"),
+                    "source": result.get("source"), "codes": result.get("codes", [])}
             if "gap" in result else None,
             "evidence": evidence,
             "versions": {"revision": self.revision, "knowledge": self.knowledge_version,

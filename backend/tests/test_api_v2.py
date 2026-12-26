@@ -58,7 +58,7 @@ def seats():
 
 
 START = {"revision": 1, "profile": "expanded_v2", "scenario_codes": ["S0", "S1", "S2", "S3"],
-         "knowledge_version": 3}
+         "knowledge_version": 4}
 
 
 def _start(seats, run=True, **body):
@@ -656,6 +656,42 @@ def test_a09_gap_stops_the_choice(seats):
     assert (run["result"], run["chosen"], run["gap"]["amount"]) == ("budget_gap", [], "51")
 
 
+# ----- реестр обязательств и касса (A02, A11, A12) -----
+
+def test_a02_gap_comes_from_the_treasury(seats):
+    finance, treasury = seats["FINANCE"], seats["TREASURY"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    treasury.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+        {"object": "fact:cash:CASH-2027-06-30", "field": "available", "value": "55"}]}, 200, "PATCH")
+    process_id = _start_plan(seats, plan_id, 2)
+    run = finance.get(f"/processes/{process_id}")["runs"][-1]
+    assert (run["gap"]["amount"], run["gap"]["date"], run["gap"]["codes"]) == ("5", "2027-06-30", ["OB-1"])
+    # Казначейство видит свой вывод, но не чужой расчёт.
+    view = treasury.get(f"/processes/{process_id}")
+    assert view["conclusions"]["CASH-2027-06-30"]["shortage"]["value"] == "5" and "runs" not in view
+
+
+def test_register_is_edited_by_finance_only(seats):
+    finance = seats["FINANCE"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    row = {"title": "Ремонт", "agency": "HEALTH", "basis": "Договор № 3", "source": "GENERAL",
+           "quantity": "0", "tariff": "0", "fixed": "5",
+           "schedule": {"kind": "shares", "values": {"2027-06-30": "50", "2027-12-31": "45"}}}
+    change = {"object": "obligation:RP-3", "field": "new", "value": row}
+    seats["HEALTH"].send(f"/plans/{plan_id}", {"revision": 1, "changes": [change]}, 422, "PATCH")
+    reply = finance.send(f"/plans/{plan_id}", {"revision": 1, "changes": [change]}, 422, "PATCH")
+    assert reply["field"] == "changes.0" and "95 %" in reply["message"]
+    row["schedule"]["values"]["2027-12-31"] = "50"
+    finance.send(f"/plans/{plan_id}", {"revision": 1, "changes": [change]}, 200, "PATCH")
+    reply = finance.send(f"/plans/{plan_id}", {"revision": 2, "changes": [change]}, 422, "PATCH")
+    assert "RP-3 уже есть" in reply["message"]
+    process_id = _start_plan(seats, plan_id, 2)
+    run = finance.get(f"/processes/{process_id}")["runs"][-1]
+    details = finance.get(f"/runs/{run['run_id']}")
+    assert details["snapshot"]["scenarios"]["S3"]["limit"] == "104"
+    assert [x["code"] for x in details["details"]["payments"]["lines"]] == ["OB-1", "OB-2", "RP-3"]
+
+
 # ----- загрузка доходов (M43) -----
 
 def _upload(seat, plan_id, content, status=201, name="Доходы.xlsx"):
@@ -763,7 +799,7 @@ def test_m38_old_database_keeps_its_data():
         before = [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables]
         assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies",
                              "005_imports", "006_knowledge",
-                             "007_regions", "008_alpha"]
+                             "007_regions", "008_alpha", "009_cash"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
         assert sql("SELECT count(*) FROM agencies") == [(11,)]

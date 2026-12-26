@@ -1,14 +1,36 @@
 {
-  "source": "Нордгард_Отчёт, таблицы 2, 3, 5 и 10",
-  "note": "Плановый баланс. Перевод фонда и резерв ЧС уточняются по сведениям управляющего и службы ЧС.",
-  "parameters": {"opening_balance": "100", "borrowing": "80", "fund_contribution": "50"},
-  "scenarios": {
-    "S0": {"income": "9850", "fund_transfer": "20", "payment_cap": "10000", "obligations": "9800", "reserve": "50", "limit": "150"},
-    "S1": {"income": "9850", "fund_transfer": "20", "payment_cap": "10000", "obligations": "9802", "reserve": "50", "limit": "148"},
-    "S2": {"income": "9831", "fund_transfer": "20", "payment_cap": "9981", "obligations": "9802", "reserve": "50", "limit": "129"},
-    "S3": {"income": "9831", "fund_transfer": "0", "payment_cap": "9961", "obligations": "9802", "reserve": "50", "limit": "109"}
+  "source": "Нордгард_Отчёт, таблицы 2–5 и 10",
+  "note": "Плановый баланс. Перевод фонда, резерв ЧС и целевые деньги уточняются по сведениям ведомств.",
+  "parameters": {
+    "opening_balance": "100", "borrowing": "80", "fund_contribution": "50",
+    "current_payments": "9710", "repayment": "80"
   },
-  "calendar": {"2027-03-31": "0"},
+  "scenarios": {
+    "S0": {"income": "9850", "fund_transfer": "20", "payment_cap": "10000", "interest": "10", "obligations": "9800", "reserve": "50", "limit": "150"},
+    "S1": {"income": "9850", "fund_transfer": "20", "payment_cap": "10000", "interest": "12", "obligations": "9802", "reserve": "50", "limit": "148"},
+    "S2": {"income": "9831", "fund_transfer": "20", "payment_cap": "9981", "interest": "12", "obligations": "9802", "reserve": "50", "limit": "129"},
+    "S3": {"income": "9831", "fund_transfer": "0", "payment_cap": "9961", "interest": "12", "obligations": "9802", "reserve": "50", "limit": "109"}
+  },
+  "cash": {
+    "income": {"2027-03-31": "2420", "2027-06-30": "2500"},
+    "withheld": "20",
+    "other": {"2027-03-31": "2420", "2027-06-30": "2365"},
+    "detail": "180",
+    "tied": {"2027-03-31": "30", "2027-06-30": "90", "2027-12-31": "180"},
+    "june_limit": "75"
+  },
+  "obligations": {
+    "OB-1": {
+      "title": "Услуги по договору № 1", "agency": "FINANCE", "basis": "Договор № 1", "source": "CONTRACTS",
+      "quantity": "12", "tariff": "10", "fixed": "0",
+      "schedule": {"kind": "shares", "values": {"2027-03-31": "25", "2027-06-30": "25", "2027-12-31": "50"}}
+    },
+    "OB-2": {
+      "title": "Работы по договору № 2", "agency": "FINANCE", "basis": "Договор № 2", "source": "CONTRACTS",
+      "quantity": "0", "tariff": "0", "fixed": "60",
+      "schedule": {"kind": "flexible", "values": {"2027-06-30": "40", "2027-12-31": "20"}}
+    }
+  },
   "policy": {
     "fund": {"share_pct": "50", "ceiling": "25", "approved": "20"},
     "reserve": {"coverage_pct": "80", "approved": null, "extra": null}

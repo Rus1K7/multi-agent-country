@@ -7,7 +7,7 @@ import threading
 from psycopg2.errors import UniqueViolation
 from psycopg2.extras import Json
 
-from ..adapters.portfolio_adapter import ChangeError, apply_changes, load_budget, plan_inputs
+from ..adapters.portfolio_adapter import ChangeError, apply_changes, plan_inputs, with_budget
 from ..agents.contract import ANSWERS
 from ..agents.facts import change_facts, own_facts, with_defaults
 from ..agents.process import ProcessError, load
@@ -70,7 +70,7 @@ def load_plan(conn, plan_id, lock=False):
                     "WHERE plan_id = %s AND revision = %s", (plan_id, plan["revision"]))
         content = cur.fetchone()
         # План, созданный раньше, получает баланс и сведения, которых в нём ещё не было.
-        content["inputs"] = {"budget": load_budget(), **content["inputs"]}
+        content["inputs"] = with_budget(content["inputs"])
         content["facts"] = with_defaults(content["facts"] or [], load(content["profile"])["facts"])
         return {**plan, **content}
 

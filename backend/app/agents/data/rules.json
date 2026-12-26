@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "rules": [
     {
       "code": "H01",
@@ -1081,6 +1081,76 @@
       "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "(1), (4)",
       "tests": ["A06", "M12"]
+    },
+    {
+      "code": "K09",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_cash",
+      "level": "obligation",
+      "trigger": "cash.check",
+      "all": [{"op": "gte", "left": "available", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "cash", "value": "allowed"},
+        {"action": "emit", "type": "cash.decision", "recipient": "FINANCE", "payload": {"decision": "cash"}}
+      ],
+      "explain": "К $date по договорам нужно $required млн, доступно $available. Денег хватает.",
+      "basis_code": "NG-CASH-01",
+      "basis": "К каждому сроку денег должно хватать на обязательные платежи.",
+      "math_ref": "α3, (3)",
+      "tests": ["A01", "A03"]
+    },
+    {
+      "code": "K10",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_cash",
+      "level": "obligation",
+      "trigger": "cash.check",
+      "all": [{"op": "lt", "left": "available", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["required", "available"]},
+        {"action": "derive", "field": "cash", "value": "denied"},
+        {"action": "emit", "type": "cash.decision", "recipient": "FINANCE", "payload": {"decision": "cash"}}
+      ],
+      "explain": "К $date по договорам нужно $required млн, доступно $available. Не хватает $shortage млн. Обязательство и срок сохраняются.",
+      "basis_code": "NG-CASH-01",
+      "basis": "К каждому сроку денег должно хватать на обязательные платежи.",
+      "math_ref": "α3, (14)",
+      "tests": ["A02"]
+    },
+    {
+      "code": "K11",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_cash",
+      "level": "obligation",
+      "trigger": "cash.check",
+      "all": [{"op": "missing", "field": "available"}],
+      "then": [
+        {"action": "derive", "field": "cash", "value": "unknown"},
+        {"action": "emit", "type": "cash.decision", "recipient": "FINANCE", "payload": {"decision": "cash"}}
+      ],
+      "explain": "Остаток целевых денег к $date не подтверждён. По договорам нужно $required млн.",
+      "basis_code": "NG-CASH-01",
+      "basis": "К каждому сроку денег должно хватать на обязательные платежи.",
+      "math_ref": "α3, (3)",
+      "tests": ["A02"]
+    },
+    {
+      "code": "F12",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "cash.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "cash", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Казначейство ответило о деньгах к $date, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "(1), (К1)",
+      "tests": ["A02"]
     }
   ]
 }

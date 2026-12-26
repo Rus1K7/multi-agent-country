@@ -215,6 +215,36 @@
         "territory": "NG"
       },
       "editable": {"old_claims": "money", "losses": "series", "hours_used": "count", "hours_reserved": "count"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "cash",
+      "project_code": "CASH-2027-03-31",
+      "version": 1,
+      "title": "Целевые деньги на договоры к 31.03.2027",
+      "source": "Кассовый план, нарастающим итогом с начала года",
+      "values": {"available": "30", "territory": "NG"},
+      "editable": {"available": "money"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "cash",
+      "project_code": "CASH-2027-06-30",
+      "version": 1,
+      "title": "Целевые деньги на договоры к 30.06.2027",
+      "source": "Кассовый план, нарастающим итогом с начала года",
+      "values": {"available": "90", "territory": "NG"},
+      "editable": {"available": "money"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "cash",
+      "project_code": "CASH-2027-12-31",
+      "version": 1,
+      "title": "Целевые деньги на договоры к 31.12.2027",
+      "source": "Кассовый план, нарастающим итогом с начала года",
+      "values": {"available": "180", "territory": "NG"},
+      "editable": {"available": "money"}
     }
   ],
   "edges": [
@@ -295,6 +325,13 @@
       "from": "source:RESERVE",
       "relation": "controlled_by",
       "to": "agency:EMERGENCY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {
+      "from": "source:CONTRACTS",
+      "relation": "controlled_by",
+      "to": "agency:TREASURY",
       "since": 1,
       "actors": ["ROUTER"]
     }

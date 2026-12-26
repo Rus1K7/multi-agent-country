@@ -56,7 +56,8 @@ def _portfolio(s, codes):
     for i, row in enumerate(s.get("calendar", [])):
         left = number(row, "left", f"calendar[{i}]", signed=True)
         if left < 0:
-            return stop("cash_gap", gap=text(-left), date=row["date"], rule="alpha_cash")
+            return stop("cash_gap", gap=text(-left), date=row["date"], rule="alpha_cash",
+                        source=row.get("source"), codes=row.get("codes", []))
 
     hours = field(s, "hours")
     free = integer(field(hours, "total", "hours"), "hours.total")

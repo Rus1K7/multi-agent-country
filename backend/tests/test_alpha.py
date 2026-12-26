@@ -77,6 +77,15 @@ def _limits(process):
     return [process.runs[-1]["snapshot"]["scenarios"][c]["limit"] for c in CODES]
 
 
+def _gap(run):
+    return run["gap"]["rule"], run["gap"]["amount"], run["gap"]["date"]
+
+
+def _free(process):
+    """Свободно для проектов в общей кассе к каждому сроку."""
+    return [row["left"] for row in process.runs[-1]["snapshot"]["calendar"] if row["source"] == "GENERAL"]
+
+
 def _change(target, field, value):
     return {"object": target, "field": field, "value": value}
 
@@ -145,8 +154,7 @@ def test_reserve_growth_reduces_limit_and_june():
     snapshot = process.runs[-1]["snapshot"]
     assert snapshot["reserve"]["amount"] == "45"
     assert _limits(process) == ["155", "153", "134", "114"]
-    assert snapshot["calendar"] == [{"date": "2027-03-31", "left": "5"},
-                                    {"date": "2027-06-30", "left": "80"}]
+    assert _free(process) == ["5", "80", "114"]
     assert snapshot["cash"][0]["limit"] == "80"
 
 
@@ -154,7 +162,7 @@ def test_a08_missing_hours_stop_the_choice():
     process = _decided(changes=[_change("resource:hours", "total", 845)])
     run = process.runs[-1]
     assert (run["result"], run["chosen"]) == ("resource_gap", [])
-    assert run["gap"] == {"rule": "alpha_resource", "amount": "5", "date": None}
+    assert _gap(run) == ("alpha_resource", "5", None)
     # Те же часы служба ЧС может занять сама.
     busy = _decided(_setup(losses={"hours_reserved": 185}))
     assert busy.runs[-1]["gap"]["amount"] == "5"
@@ -165,7 +173,7 @@ def test_a09_reserve_above_the_balance():
     run = process.runs[-1]
     assert run["snapshot"]["reserve"]["amount"] == "210"
     assert (run["result"], run["chosen"], run["approval_allowed"]) == ("budget_gap", [], False)
-    assert run["gap"] == {"rule": "alpha_budget", "amount": "10", "date": None}
+    assert _gap(run) == ("alpha_budget", "10", None)
     assert run["next_action"] == "change_plan"
 
 
@@ -204,7 +212,7 @@ def test_extra_aid_is_held_from_its_date(day, june, result, chosen):
     assert run["snapshot"]["cash"][0]["limit"] == june
     assert (run["result"], run["chosen"]) == (result, chosen)
     if result == "cash_gap":
-        assert run["gap"] == {"rule": "alpha_cash", "amount": "35", "date": "2027-03-31"}
+        assert _gap(run) == ("alpha_cash", "35", "2027-03-31") and run["gap"]["source"] == "GENERAL"
 
 
 def test_gap_from_unconfirmed_sums_is_not_final():

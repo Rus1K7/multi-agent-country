@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "grants": [
     {
       "sender": "HEALTH",
@@ -352,6 +352,17 @@
       "valid_from": "2026-12-01T00:00:00Z",
       "valid_until": "2028-01-01T00:00:00Z",
       "basis": "α4: годовые суммы потерь без сведений о событиях"
+    },
+    {
+      "sender": "TREASURY",
+      "recipient": "FINANCE",
+      "type": "cash.decision",
+      "purpose": "check_cash",
+      "fields": ["project_code", "territory", "decision", "date", "required", "available", "shortage", "rule_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "α3: доступная касса, дата и разрыв"
     }
   ]
 }

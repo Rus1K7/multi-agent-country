@@ -1002,5 +1002,80 @@
     ],
     "title": "EmergencyReport",
     "type": "object"
+  },
+  "cash.decision": {
+    "additionalProperties": false,
+    "description": "Хватает ли целевых денег к сроку. Выписок и реквизитов получателей в нём нет.",
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied",
+          "unknown"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "date": {
+        "title": "Date",
+        "type": "string"
+      },
+      "required": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Required",
+        "type": "string"
+      },
+      "available": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Available"
+      },
+      "shortage": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Shortage"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "decision",
+      "date",
+      "required",
+      "rule_code"
+    ],
+    "title": "CashDecision",
+    "type": "object"
   }
 }
