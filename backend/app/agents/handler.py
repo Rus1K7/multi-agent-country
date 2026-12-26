@@ -1,7 +1,7 @@
 """Общий обработчик всех ведомств. Чем агенты отличаются, решают их правила и факты."""
 import copy
 
-from .contract import PAYLOADS, REPLIES, REQUESTS
+from .contract import PAYLOADS, REPLIES, REQUESTS, subject
 from .rules import RuleConflict, infer
 
 CONTROL = "CONTROL"  # контролёр: люди, которым передают спорное решение
@@ -39,9 +39,9 @@ def handle(state, event, permitted_facts, rules):
 
     result.update(derived={k: v["value"] for k, v in derived.items()},
                   explanations=trace, skipped=skipped)
-    project = event["payload"].get("project_code")
-    if project and derived:
-        _remember(state, project, event, derived)
+    about = subject(event["payload"])
+    if about and derived:
+        _remember(state, about, event, derived)
     values = {**event["payload"], **(request["payload"] if request else {}), **facts,
               **result["derived"]}
     for rule, action in actions:
@@ -56,15 +56,15 @@ def handle(state, event, permitted_facts, rules):
     return result
 
 
-def _remember(state, project, event, derived):
+def _remember(state, about, event, derived):
     """Новый ответ на тот же вопрос отменяет прежние выводы из старого ответа."""
     basis = event["reply_to"] or event["type"]
-    kept = {f: row for f, row in state["projects"].get(project, {}).items()
+    kept = {f: row for f, row in state["projects"].get(about, {}).items()
             if row["basis"] != basis}
     for field, row in derived.items():
         kept[field] = {"value": row["value"], "rule": row["rule"], "version": row["version"],
                        "event_id": event["event_id"], "basis": basis}
-    state["projects"][project] = kept
+    state["projects"][about] = kept
 
 
 def _message(state, event, request, rule, action, values, now, index):

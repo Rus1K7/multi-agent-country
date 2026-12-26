@@ -61,12 +61,15 @@ def _portfolio(s, codes):
     cash = [dict(date=field(row, "date", f"cash[{i}]"), share=number(row, "share", f"cash[{i}]"),
                  limit=number(row, "limit", f"cash[{i}]"))
             for i, row in enumerate(field(s, "cash"))]
-    conflicts = [tuple(pair) for pair in field(s, "incompatible")]
+    conflicts = {tuple(pair): code for key, code in (("incompatible", "incompatible"),
+                                                     ("unclear_pairs", "pair_unknown"))
+                 for pair in field(s, key)}
     check(all(len(p) == 2 and set(p) <= set(projects) for p in conflicts), "incompatible")
 
     # Ответа нет — нет и согласия: такой проект не участвует, а итог предварительный.
     pending = [k for k, p in projects.items()
                if p["admission"] == "unknown" or p["source_allowed"] is None]
+    pending += ["+".join(pair) for pair, code in conflicts.items() if code == "pair_unknown"]
     variants, candidates = [], []
     for size in range(len(projects) + 1):
         for group in combinations(projects, size):
@@ -181,9 +184,9 @@ def _violations(group, projects, goals, service, conflicts, cash, cost, need, fr
         if projects[k]["source_allowed"] is not True:
             add("source" if projects[k]["source_allowed"] is False else "source_unknown",
                 "permission", project=k)
-    for pair in conflicts:
+    for pair, code in conflicts.items():
         if set(pair) <= set(group):
-            add("incompatible", "permission", projects=list(pair))
+            add(code, "permission", projects=list(pair))
     for g, goal in goals.items():
         if service[g]["guaranteed"] < goal["minimum"]:
             add("service_min", goal["unit"], goal["minimum"], service[g]["guaranteed"], goal=g)

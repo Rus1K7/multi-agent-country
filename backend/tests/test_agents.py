@@ -1,4 +1,4 @@
-"""Первый диалог ведомств без браузера и БД: M04–M06, M09–M10, M13, M31–M36."""
+"""Обмен шести ведомств без браузера и БД: M04–M07, M09, M10, M13, M21, M31–M36, M41."""
 import copy
 import json
 from datetime import datetime, timedelta, timezone
@@ -8,7 +8,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from app.adapters.portfolio_adapter import load_inputs
-from app.agents.contract import INTERNAL, Rejected, check_event
+from app.agents.contract import INTERNAL, PAYLOADS, Rejected, check_event
 from app.agents.handler import handle, new_state
 from app.agents.knowledge import Knowledge
 from app.agents.process import Process, ProcessError, load
@@ -19,6 +19,9 @@ FLOW = json.loads((DOCS / "contracts" / "flow.json").read_text(encoding="utf-8")
 FORBIDDEN = json.loads((DOCS / "contracts" / "forbidden_event.json").read_text(encoding="utf-8"))
 SCHEMA = Draft202012Validator(
     json.loads((DOCS / "contracts" / "event.schema.json").read_text(encoding="utf-8")))
+STAGE2 = json.loads((DOCS / "contracts" / "stage2.schema.json").read_text(encoding="utf-8"))
+RESERVE_DIALOGUE = {"guarantee.request", "guarantee.response", "guarantee.unknown",
+                    "admission.decision"}
 FLOW_EVENTS = [*FLOW["events"], *(e for rows in FLOW["alternative_after_request"].values()
                                   for e in rows)]
 SECRET = "TEST-NOT-FOR-DELIVERY"
@@ -54,8 +57,24 @@ def _answer(process, guaranteed=9000, evidence="RES-7", **fact):
                  "territory": "NG", "valid_until": "2027-12-31T23:59:59Z", **fact}})
 
 
-def _rules_fired(process):
-    return [row["rule"] for row in process.journal if row["kind"] == "rule"]
+def _setup(**changes):
+    """Профиль с изменёнными сведениями: {"places": {"confirmed": 8}}."""
+    setup = load("expanded_v2")
+    for name, values in changes.items():
+        name, _, project = name.partition("__")
+        for fact in setup["facts"]:
+            if fact["name"] == name and project in ("", fact["project_code"]):
+                fact["values"].update(values)
+    return setup
+
+
+def _rules_fired(process, agency=None):
+    return [row["rule"] for row in process.journal
+            if row["kind"] == "rule" and agency in (None, row["agency"])]
+
+
+def _events(process, kind):
+    return [e for e in process.events if e["type"] == kind]
 
 
 def _kinds(process):
@@ -87,10 +106,18 @@ def test_all_agency_messages_match_shared_schema():
     process = _started()
     _answer(process)
     messages = [e for e in process.events if e["type"] not in INTERNAL]
-    assert [e["type"] for e in messages] == ["guarantee.request", "guarantee.unknown",
-                                             "guarantee.response", "admission.decision"]
+    assert RESERVE_DIALOGUE <= {e["type"] for e in messages}
     for message in messages:
-        SCHEMA.validate(message)
+        if message["type"] in RESERVE_DIALOGUE:
+            SCHEMA.validate(message)
+        else:
+            Draft202012Validator(STAGE2[message["type"]]).validate(message["payload"])
+
+
+def test_stage2_schema_is_up_to_date():
+    # Файл читает напарник, поэтому он не должен расходиться с кодом.
+    assert STAGE2 == {name: model.model_json_schema() for name, model in PAYLOADS.items()
+                      if name not in INTERNAL | RESERVE_DIALOGUE}
 
 
 # ----- диалог -----
@@ -100,11 +127,13 @@ def test_m04_health_finds_deficit_and_asks_by_itself():
     assert process.status == "waiting"
     assert process.states["HEALTH"]["projects"]["B"]["deficit"]["value"] == 1000
     assert _request(process)["payload"] == FLOW["events"][0]["payload"]
-    assert _rules_fired(process) == ["F00", "H01", "H02", "S02", "H05"]
+    assert _rules_fired(process, "HEALTH") == ["H01", "H02", "H05"]
+    assert _rules_fired(process, "SCIENCE") == ["S02"]
     run, = process.runs
     expected = {k: v for k, v in FLOW["runs"][0].items() if k not in ("run_id", "snapshot_id")}
     assert {k: run[k] for k in expected} == expected
     assert run["next_action"] == "wait_for_response"
+    assert run["waiting_for"] == [{"kind": "admission", "subject": "B"}]
     assert process.view("SCIENCE")["tasks"] == [_request(process)["event_id"]]
 
 
@@ -126,7 +155,7 @@ def test_m05_confirmation_changes_choice_and_keeps_first_run():
 def test_run_shows_what_led_to_admission():
     process = _started()
     _answer(process)
-    evidence, = process.runs[1]["evidence"]
+    evidence = next(e for e in process.runs[1]["evidence"] if e["kind"] == "admission")
     kinds = {e["event_id"]: e["type"] for e in process.events}
     assert evidence["decided_by"] == "H03"
     assert [kinds[e] for e in evidence["chain"]] == [
@@ -182,20 +211,119 @@ def test_no_reserve_needed_when_minimum_is_already_met():
     inputs["services"]["health"]["base"] = 90
     process = _started(setup=setup, inputs=inputs)
     assert process.status == "review"
-    assert process.events[-1]["payload"]["rule_code"] == "H06"
+    assert _events(process, "admission.decision")[0]["payload"]["rule_code"] == "H06"
 
 
-def test_m10_forbidden_and_unknown_source():
+def _respond(process, agency, kind, **fact):
+    request = next(e for e in _events(process, kind)
+                   if e["event_id"] in process.view(agency)["tasks"])
+    return process.respond(agency, {"revision": 7, "reply_to": request["event_id"], "fact": {
+        "evidence_code": "DOC-1", "territory": "NG", "valid_until": "2027-12-31T23:59:59Z", **fact}})
+
+
+# ----- все ведомства -----
+
+def test_every_agency_makes_its_own_decision():
+    process = _started()
+    _answer(process)
+    decided = {(e["kind"], e["subject"]): e["decided_by"] for e in process.runs[-1]["evidence"]}
+    assert decided == {
+        ("source", "A"): "K02", ("source", "B"): "K02", ("source", "C"): "K02",
+        ("source", "D"): "K02", ("admission", "B"): "H03", ("readiness", "C"): "C01",
+        ("readiness", "D"): "C01", ("joint_choice", "C+D"): "L01"}
+
+
+def test_m07_shared_group_forbids_only_joint_choice():
+    process = _started()
+    request, = _events(process, "overlap.request")
+    assert (request["sender"], request["recipient"], request["payload"]["seats"]) == (
+        "EDU", "LABOUR", 120)
+    _answer(process)
+    variants = {"".join(v["projects"]): v for v in process.runs[-1]["details"]["variants"]}
+    assert variants["BC"]["feasible"] and variants["BD"]["feasible"]
+    assert "incompatible" in [v["code"] for v in variants["BCD"]["violations"]]
+    # В обмене только код группы и число людей.
+    assert set(_events(process, "overlap.response")[0]["payload"]) == {
+        "project_code", "other_project", "territory", "group_code", "overlap", "people",
+        "evidence_code"}
+
+
+def test_ban_comes_from_labour_and_not_from_inputs():
     inputs = load_inputs()
-    inputs["projects"]["D"]["source_allowed"] = False
+    inputs["incompatible"] = []
     process = _started(inputs=inputs)
+    assert process.runs[0]["snapshot"]["incompatible"] == [["C", "D"]]
+    free = _started(setup=_setup(group_check={"overlap": False}))
+    assert free.runs[0]["snapshot"]["incompatible"] == []
+    assert _rules_fired(free, "EDU")[-1] == "E03"
+
+
+def test_unchecked_group_waits_for_labour():
+    process = _started(setup=_setup(group_check={"overlap": None}))
+    _answer(process)
+    run = process.runs[-1]
+    assert (process.status, run["waiting_for"]) == (
+        "waiting", [{"kind": "joint_choice", "subject": "C+D"}])
+    assert run["next_action"] == "wait_for_response"
+    _respond(process, "LABOUR", "overlap.request", overlap=True, people=120)
+    assert (process.status, process.runs[-1]["chosen"]) == ("review", ["B", "D"])
+
+
+def test_m10_source_not_in_the_list():
+    process = _started(setup=_setup(source_terms__D={"allowed_purposes": ["обучение"]}))
     _answer(process)
     assert (process.status, process.runs[-1]["chosen"], process.runs[-1]["effect"]) == (
         "review", ["B", "C"], "15.00")
-    inputs["projects"]["D"]["source_allowed"] = None
-    process = _started(inputs=inputs)
+    text = next(r["explanation"] for r in process.journal if r.get("rule") == "K01")
+    assert "не разрешает цель «стажировки»" in text and "обучение" in text
+
+
+def test_m10_missing_list_is_not_a_permission():
+    process = _started(setup=_setup(source_terms__D={"allowed_purposes": None}))
     _answer(process)
-    assert (process.status, process.runs[-1]["next_action"]) == ("waiting", "resolve_manually")
+    run = process.runs[-1]
+    assert (process.status, run["waiting_for"], run["approval_allowed"]) == (
+        "waiting", [{"kind": "source", "subject": "D"}], False)
+    _respond(process, "TREASURY", "source.request", allowed_purposes=["стажировки"])
+    assert (process.status, process.runs[-1]["chosen"]) == ("review", ["B", "D"])
+
+
+@pytest.mark.parametrize("supplied, chosen, effect", [(8, ["A"], "10.00"), (10, ["B", "C"], "15.00")])
+def test_m21_supply_between_regions(supplied, chosen, effect):
+    process = _started(setup=_setup(workshop={"confirmed": supplied},
+                                    source_terms__D={"allowed_purposes": []}))
+    _answer(process)
+    assert (process.runs[-1]["chosen"], process.runs[-1]["effect"]) == (chosen, effect)
+    if supplied == 8:
+        assert process.states["EDU"]["projects"]["C"]["shortage"]["value"] == 2
+        text = next(r["explanation"] for r in process.journal if r.get("rule") == "C02")
+        assert "Север — Юг" in text and "Не хватает 2" in text
+
+
+@pytest.mark.parametrize("trips, decision, rule", [(8, "denied", "C02"), (10, "allowed", "C01"),
+                                                   (None, "unknown", "C03")])
+def test_m41_new_agency_is_only_data(trips, decision, rule):
+    setup, policies = load("expanded_v2"), load("policies")
+    setup["facts"].append({"owner": "TRANSPORT", "name": "trips", "project_code": "C",
+                           "version": 1, "source": "TR01", "values": {
+                               "resource_name": "рейсы", "required": 10, "confirmed": trips,
+                               "territory": "NG"}})
+    setup["edges"] += [
+        {"from": "project:C", "relation": "requires", "to": "resource:TRIPS", "since": 1,
+         "actors": ["ROUTER"]},
+        {"from": "resource:TRIPS", "relation": "managed_by", "to": "agency:TRANSPORT", "since": 1,
+         "actors": ["ROUTER"]}]
+    grant = next(g for g in policies["grants"] if g["type"] == "readiness.decision")
+    policies["grants"].append({**grant, "sender": "TRANSPORT"})
+    process = _started(setup=setup, policies=policies)
+    message = next(e for e in _events(process, "readiness.decision") if e["sender"] == "TRANSPORT")
+    assert (message["payload"]["decision"], message["payload"]["rule_code"]) == (decision, rule)
+    _answer(process)
+    pair = next(v for v in process.runs[-1]["details"]["variants"] if v["projects"] == ["B", "C"])
+    assert pair["feasible"] == (decision == "allowed")
+    assert process.status == ("waiting" if trips is None else "review")
+    if trips is None:
+        assert process.runs[-1]["next_action"] == "resolve_manually"
 
 
 # ----- права -----
@@ -232,7 +360,8 @@ def test_m13_closed_exchange_leaves_b_unconfirmed():
     _answer(process)
     refusal = next(r for r in process.journal if r["kind"] == "rejected")
     assert (refusal["code"], refusal["sender"]) == ("no_grant", "SCIENCE")
-    assert process.status == "waiting" and "admission" not in str(process.states["FINANCE"])
+    assert process.status == "waiting"
+    assert "admission" not in process.states["FINANCE"]["projects"]["B"]
     assert refusal not in process.view("HEALTH")["journal"]
 
 
@@ -244,7 +373,9 @@ def test_each_agency_sees_only_its_own_part():
     assert not [e for e in science["events"] if e["type"] == "admission.decision"]
     assert not [e for e in finance["events"] if e["type"].startswith("guarantee.")]
     assert {r["agency"] for r in finance["journal"] if r["kind"] == "rule"} == {"FINANCE"}
-    assert process.view("EDU")["events"] == [] and process.view("EDU")["journal"] == []
+    assert not [e for e in process.view("EDU")["events"] if "guarantee" in e["type"]]
+    outsider = process.view("TRANSPORT")
+    assert outsider["events"] == [] and outsider["journal"] == []
 
 
 @pytest.mark.parametrize("agency, change, code", [

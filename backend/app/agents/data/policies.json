@@ -1,29 +1,148 @@
 {
-  "version": 3,
+  "version": 4,
   "grants": [
     {
-      "sender": "HEALTH", "recipient": "SCIENCE", "type": "guarantee.request", "purpose": "check_guarantee",
+      "sender": "HEALTH",
+      "recipient": "SCIENCE",
+      "type": "guarantee.request",
+      "purpose": "check_guarantee",
       "fields": ["project_code", "unit", "territory", "minimum", "deadline"],
-      "territories": ["NG"], "valid_from": "2026-12-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
       "basis": "ТЗ, раздел 9: проверить Б"
     },
     {
-      "sender": "SCIENCE", "recipient": "HEALTH", "type": "guarantee.response", "purpose": "check_guarantee",
+      "sender": "SCIENCE",
+      "recipient": "HEALTH",
+      "type": "guarantee.response",
+      "purpose": "check_guarantee",
       "fields": ["project_code", "unit", "territory", "guaranteed", "confirmation", "evidence_code"],
-      "territories": ["NG"], "valid_from": "2026-12-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
       "basis": "ТЗ, раздел 9: подтвердить резерв"
     },
     {
-      "sender": "SCIENCE", "recipient": "HEALTH", "type": "guarantee.unknown", "purpose": "check_guarantee",
+      "sender": "SCIENCE",
+      "recipient": "HEALTH",
+      "type": "guarantee.unknown",
+      "purpose": "check_guarantee",
       "fields": ["project_code", "unit", "territory", "reason_code"],
-      "territories": ["NG"], "valid_from": "2026-12-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
       "basis": "ТЗ, раздел 9: подтвердить резерв"
     },
     {
-      "sender": "HEALTH", "recipient": "FINANCE", "type": "admission.decision", "purpose": "check_guarantee",
+      "sender": "HEALTH",
+      "recipient": "FINANCE",
+      "type": "admission.decision",
+      "purpose": "check_guarantee",
       "fields": ["project_code", "unit", "territory", "minimum", "guaranteed", "forecast", "decision", "rule_code"],
-      "territories": ["NG"], "valid_from": "2026-12-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
       "basis": "ТЗ, раздел 9: сообщить решение о допуске"
+    },
+    {
+      "sender": "FINANCE",
+      "recipient": "TREASURY",
+      "type": "source.request",
+      "purpose": "check_source",
+      "fields": ["project_code", "territory", "source_code", "purpose"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: проверить источник"
+    },
+    {
+      "sender": "TREASURY",
+      "recipient": "FINANCE",
+      "type": "source.decision",
+      "purpose": "check_source",
+      "fields": ["project_code", "territory", "source_code", "decision", "rule_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: проверить источник"
+    },
+    {
+      "sender": "TREASURY",
+      "recipient": "FINANCE",
+      "type": "source.unknown",
+      "purpose": "check_source",
+      "fields": ["project_code", "territory", "source_code", "reason_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: проверить источник"
+    },
+    {
+      "sender": "EDU",
+      "recipient": "LABOUR",
+      "type": "overlap.request",
+      "purpose": "check_overlap",
+      "fields": ["project_code", "territory", "other_project", "group_code", "period", "seats"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: сверить общую группу"
+    },
+    {
+      "sender": "LABOUR",
+      "recipient": "EDU",
+      "type": "overlap.response",
+      "purpose": "check_overlap",
+      "fields": ["project_code", "territory", "other_project", "group_code", "overlap", "people", "evidence_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: сверить общую группу"
+    },
+    {
+      "sender": "LABOUR",
+      "recipient": "EDU",
+      "type": "overlap.unknown",
+      "purpose": "check_overlap",
+      "fields": ["project_code", "territory", "other_project", "group_code", "reason_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: сверить общую группу"
+    },
+    {
+      "sender": "LABOUR",
+      "recipient": "FINANCE",
+      "type": "joint.decision",
+      "purpose": "check_overlap",
+      "fields": ["project_code", "territory", "other_project", "group_code", "decision", "rule_code"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: сообщить решение по паре проектов"
+    },
+    {
+      "sender": "EDU",
+      "recipient": "FINANCE",
+      "type": "readiness.decision",
+      "purpose": "check_resource",
+      "fields": ["project_code", "territory", "resource_code", "decision", "rule_code", "required", "confirmed"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: сообщить готовность проекта"
+    },
+    {
+      "sender": "LABOUR",
+      "recipient": "FINANCE",
+      "type": "readiness.decision",
+      "purpose": "check_resource",
+      "fields": ["project_code", "territory", "resource_code", "decision", "rule_code", "required", "confirmed"],
+      "territories": ["NG"],
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_until": "2028-01-01T00:00:00Z",
+      "basis": "ТЗ, раздел 9: сообщить готовность проекта"
     }
   ]
 }

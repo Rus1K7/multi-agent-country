@@ -1,0 +1,361 @@
+{
+  "source.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "source_code": {
+        "minLength": 1,
+        "title": "Source Code",
+        "type": "string"
+      },
+      "purpose": {
+        "minLength": 1,
+        "title": "Purpose",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "source_code",
+      "purpose"
+    ],
+    "title": "SourceRequest",
+    "type": "object"
+  },
+  "source.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "source_code": {
+        "minLength": 1,
+        "title": "Source Code",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "source_code",
+      "decision",
+      "rule_code"
+    ],
+    "title": "SourceDecision",
+    "type": "object"
+  },
+  "source.unknown": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "source_code": {
+        "minLength": 1,
+        "title": "Source Code",
+        "type": "string"
+      },
+      "reason_code": {
+        "minLength": 1,
+        "title": "Reason Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "source_code",
+      "reason_code"
+    ],
+    "title": "SourceUnknown",
+    "type": "object"
+  },
+  "overlap.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "other_project": {
+        "minLength": 1,
+        "title": "Other Project",
+        "type": "string"
+      },
+      "group_code": {
+        "minLength": 1,
+        "title": "Group Code",
+        "type": "string"
+      },
+      "period": {
+        "minLength": 1,
+        "title": "Period",
+        "type": "string"
+      },
+      "seats": {
+        "minimum": 0,
+        "title": "Seats",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "other_project",
+      "group_code",
+      "period",
+      "seats"
+    ],
+    "title": "OverlapRequest",
+    "type": "object"
+  },
+  "overlap.response": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "other_project": {
+        "minLength": 1,
+        "title": "Other Project",
+        "type": "string"
+      },
+      "group_code": {
+        "minLength": 1,
+        "title": "Group Code",
+        "type": "string"
+      },
+      "overlap": {
+        "title": "Overlap",
+        "type": "boolean"
+      },
+      "people": {
+        "minimum": 0,
+        "title": "People",
+        "type": "integer"
+      },
+      "evidence_code": {
+        "minLength": 1,
+        "title": "Evidence Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "other_project",
+      "group_code",
+      "overlap",
+      "people",
+      "evidence_code"
+    ],
+    "title": "OverlapResponse",
+    "type": "object"
+  },
+  "overlap.unknown": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "other_project": {
+        "minLength": 1,
+        "title": "Other Project",
+        "type": "string"
+      },
+      "group_code": {
+        "minLength": 1,
+        "title": "Group Code",
+        "type": "string"
+      },
+      "reason_code": {
+        "minLength": 1,
+        "title": "Reason Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "other_project",
+      "group_code",
+      "reason_code"
+    ],
+    "title": "OverlapUnknown",
+    "type": "object"
+  },
+  "joint.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "other_project": {
+        "minLength": 1,
+        "title": "Other Project",
+        "type": "string"
+      },
+      "group_code": {
+        "minLength": 1,
+        "title": "Group Code",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "other_project",
+      "group_code",
+      "decision",
+      "rule_code"
+    ],
+    "title": "JointDecision",
+    "type": "object"
+  },
+  "readiness.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied",
+          "unknown"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      },
+      "required": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Required"
+      },
+      "confirmed": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Confirmed"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "decision",
+      "rule_code"
+    ],
+    "title": "ReadinessDecision",
+    "type": "object"
+  }
+}

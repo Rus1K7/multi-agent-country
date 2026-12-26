@@ -1,18 +1,27 @@
 {
-  "version": 2,
+  "version": 3,
   "rules": [
     {
-      "code": "H01", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
-      "level": "obligation", "trigger": "risk.detected",
+      "code": "H01",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "obligation",
+      "trigger": "risk.detected",
       "all": [{"op": "lt", "left": "base", "right": "minimum"}],
       "then": [{"action": "derive", "field": "deficit", "subtract": ["minimum", "base"]}],
       "explain": "Охват $base ниже минимума $minimum. Дефицит — $deficit.",
       "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
-      "math_ref": "β4 (10)", "tests": ["M04"]
+      "math_ref": "β4 (10)",
+      "tests": ["M04"]
     },
     {
-      "code": "H02", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
-      "level": "evidence", "trigger": "risk.detected",
+      "code": "H02",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "evidence",
+      "trigger": "risk.detected",
       "all": [
         {"op": "exists", "field": "deficit"},
         {"op": "eq", "field": "depends_on_reserve", "value": true},
@@ -24,11 +33,16 @@
       ],
       "explain": "Проект $project_code зависит от резервного порядка, гарантия неизвестна. Запрошена сводная гарантия не ниже $minimum. До ответа проект не допускается.",
       "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
-      "math_ref": "β4 (10)", "tests": ["M04"]
+      "math_ref": "β4 (10)",
+      "tests": ["M04"]
     },
     {
-      "code": "H03", "version": 2, "owner": "HEALTH", "applies_to": "check_guarantee",
-      "level": "obligation", "trigger": "guarantee.response",
+      "code": "H03",
+      "version": 2,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "obligation",
+      "trigger": "guarantee.response",
       "requires": ["valid_sender", "same_revision", "unexpired", "same_unit", "same_territory", "confirmation"],
       "all": [
         {"op": "eq", "field": "confirmation", "value": "confirmed"},
@@ -36,15 +50,25 @@
       ],
       "then": [
         {"action": "derive", "field": "health_admission", "value": "allowed"},
-        {"action": "emit", "type": "admission.decision", "recipient": "FINANCE", "payload": {"decision": "health_admission"}}
+        {
+          "action": "emit",
+          "type": "admission.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "health_admission"}
+        }
       ],
       "explain": "Гарантия $guaranteed ≥ минимума $minimum, подтверждение $evidence_code действует. Проект $project_code прошёл медицинскую проверку.",
       "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
-      "math_ref": "β4 (10)", "tests": ["M04", "M05", "M06", "M09"]
+      "math_ref": "β4 (10)",
+      "tests": ["M04", "M05", "M06", "M09"]
     },
     {
-      "code": "H04", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
-      "level": "obligation", "trigger": "guarantee.response",
+      "code": "H04",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "obligation",
+      "trigger": "guarantee.response",
       "requires": ["valid_sender", "same_revision", "unexpired", "same_unit", "same_territory", "confirmation"],
       "all": [
         {"op": "eq", "field": "confirmation", "value": "confirmed"},
@@ -53,37 +77,62 @@
       "then": [
         {"action": "derive", "field": "shortage", "subtract": ["minimum", "guaranteed"]},
         {"action": "derive", "field": "health_admission", "value": "denied"},
-        {"action": "emit", "type": "admission.decision", "recipient": "FINANCE", "payload": {"decision": "health_admission"}}
+        {
+          "action": "emit",
+          "type": "admission.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "health_admission"}
+        }
       ],
       "explain": "Гарантия $guaranteed ниже минимума $minimum, не хватает $shortage. Подтверждение $evidence_code. Проект $project_code не допущен.",
       "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
-      "math_ref": "β4 (10)", "tests": ["M06"]
+      "math_ref": "β4 (10)",
+      "tests": ["M06"]
     },
     {
-      "code": "H05", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
-      "level": "evidence", "trigger": "guarantee.unknown",
+      "code": "H05",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "evidence",
+      "trigger": "guarantee.unknown",
       "requires": ["valid_sender", "same_revision"],
       "all": [{"op": "exists", "field": "reason_code"}],
       "then": [{"action": "derive", "field": "health_admission", "value": "unknown"}],
       "explain": "Подтверждения по проекту $project_code пока нет ($reason_code). Нет ответа — нет согласия, ожидание продолжается.",
       "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
-      "math_ref": "β4 (10)", "tests": ["M04"]
+      "math_ref": "β4 (10)",
+      "tests": ["M04"]
     },
     {
-      "code": "H06", "version": 1, "owner": "HEALTH", "applies_to": "check_guarantee",
-      "level": "obligation", "trigger": "risk.detected",
+      "code": "H06",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "obligation",
+      "trigger": "risk.detected",
       "all": [{"op": "gte", "left": "base", "right": "minimum"}],
       "then": [
         {"action": "derive", "field": "health_admission", "value": "allowed"},
-        {"action": "emit", "type": "admission.decision", "recipient": "FINANCE", "payload": {"decision": "health_admission", "guaranteed": "base"}}
+        {
+          "action": "emit",
+          "type": "admission.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "health_admission", "guaranteed": "base"}
+        }
       ],
       "explain": "Охват $base без проекта не ниже минимума $minimum. Гарантия от резерва проекта $project_code не требуется.",
       "basis": "Учебная гарантия HEALTH01, решение правительства Нордгарда.",
-      "math_ref": "β4 (10)", "tests": []
+      "math_ref": "β4 (10)",
+      "tests": []
     },
     {
-      "code": "S01", "version": 1, "owner": "SCIENCE", "applies_to": "check_guarantee",
-      "level": "evidence", "trigger": ["guarantee.request", "evidence.recorded"],
+      "code": "S01",
+      "version": 1,
+      "owner": "SCIENCE",
+      "applies_to": "check_guarantee",
+      "level": "evidence",
+      "trigger": ["guarantee.request", "evidence.recorded"],
       "all": [
         {"op": "eq", "field": "confirmation", "value": "confirmed"},
         {"op": "exists", "field": "guaranteed"},
@@ -95,11 +144,16 @@
       ],
       "explain": "Резерв по проекту $project_code подтверждён документом $evidence_code. Передана сводная гарантия $guaranteed.",
       "basis": "Порядок обмена сведениями о резерве, учебная редакция.",
-      "math_ref": "β4 (10)", "tests": ["M05", "M06"]
+      "math_ref": "β4 (10)",
+      "tests": ["M05", "M06"]
     },
     {
-      "code": "S02", "version": 1, "owner": "SCIENCE", "applies_to": "check_guarantee",
-      "level": "evidence", "trigger": "guarantee.request",
+      "code": "S02",
+      "version": 1,
+      "owner": "SCIENCE",
+      "applies_to": "check_guarantee",
+      "level": "evidence",
+      "trigger": "guarantee.request",
       "all": [{"op": "missing", "field": "guaranteed"}],
       "then": [
         {"action": "derive", "field": "answer", "value": "awaiting_evidence"},
@@ -107,30 +161,345 @@
       ],
       "explain": "Действующего подтверждения резерва по проекту $project_code нет. Вопрос передан сотруднику ведомства.",
       "basis": "Порядок обмена сведениями о резерве, учебная редакция.",
-      "math_ref": "β4 (10)", "tests": ["M04"]
+      "math_ref": "β4 (10)",
+      "tests": ["M04"]
     },
     {
-      "code": "F00", "version": 1, "owner": "FINANCE", "applies_to": "select_portfolio",
-      "level": "evidence", "trigger": "process.started",
+      "code": "F00",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "evidence",
+      "trigger": "process.started",
       "all": [{"op": "exists", "field": "profile"}],
       "then": [{"action": "recalculate"}],
       "explain": "Процесс начат, профиль $profile. Отбор идёт среди подтверждённых заявок.",
       "basis": "Порядок отбора проектов, учебная редакция.",
-      "math_ref": "β5 (11)", "tests": ["M04"]
+      "math_ref": "β5 (11)",
+      "tests": ["M04"]
     },
     {
-      "code": "F01", "version": 1, "owner": "FINANCE", "applies_to": "select_portfolio",
-      "level": "evidence", "trigger": "admission.decision",
+      "code": "F01",
+      "version": 2,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "evidence",
+      "trigger": "admission.decision",
       "all": [{"op": "exists", "field": "decision"}],
       "then": [
         {"action": "derive", "field": "admission", "from": "decision"},
         {"action": "derive", "field": "confirmed_guarantee", "from": "guaranteed"},
-        {"action": "derive", "field": "decided_by", "from": "rule_code"},
         {"action": "recalculate"}
       ],
       "explain": "Получено решение по проекту $project_code: $decision, правило $rule_code. Отбор повторяется.",
       "basis": "Порядок отбора проектов, учебная редакция.",
-      "math_ref": "β5 (11)", "tests": ["M05", "M06"]
+      "math_ref": "β5 (11)",
+      "tests": ["M05", "M06"]
+    },
+    {
+      "code": "F02",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "check_source",
+      "level": "obligation",
+      "trigger": "project.submitted",
+      "all": [{"op": "exists", "field": "source_code"}, {"op": "exists", "field": "purpose"}],
+      "then": [{"action": "emit", "type": "source.request", "recipient": "TREASURY"}],
+      "explain": "Проект $project_code хочет использовать источник $source_code на цель «$purpose». Запрошено разрешение Казначейства.",
+      "basis": "Порядок отбора проектов, учебная редакция.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "F03",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "source.decision",
+      "requires": ["valid_sender", "same_revision", "unexpired"],
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "source", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Казначейство решило по источнику проекта $project_code: $decision, правило $rule_code.",
+      "basis": "Порядок отбора проектов, учебная редакция.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "F04",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "source.unknown",
+      "requires": ["valid_sender", "same_revision"],
+      "all": [{"op": "exists", "field": "reason_code"}],
+      "then": [{"action": "derive", "field": "source", "value": "unknown"}, {"action": "recalculate"}],
+      "explain": "Перечня целей источника $source_code пока нет. Проект $project_code ждёт разрешения.",
+      "basis": "Порядок отбора проектов, учебная редакция.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "F05",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "readiness.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "readiness", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Готовность проекта $project_code: $decision, правило $rule_code.",
+      "basis": "Порядок отбора проектов, учебная редакция.",
+      "math_ref": "β4 (10)",
+      "tests": ["M21", "M41"]
+    },
+    {
+      "code": "F06",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "joint.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "joint_choice", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Совместный выбор $project_code и $other_project: $decision, правило $rule_code. Оба проекта остаются кандидатами.",
+      "basis": "Порядок отбора проектов, учебная редакция.",
+      "math_ref": "β4 (10)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "K01",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_source",
+      "level": "obligation",
+      "trigger": ["source.request", "evidence.recorded"],
+      "all": [{"op": "not_in", "left": "purpose", "right": "allowed_purposes"}],
+      "then": [
+        {"action": "derive", "field": "source_permission", "value": "denied"},
+        {
+          "action": "emit",
+          "type": "source.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "source_permission"}
+        }
+      ],
+      "explain": "Источник $source_code не разрешает цель «$purpose». В перечне: $allowed_purposes.",
+      "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "K02",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_source",
+      "level": "obligation",
+      "trigger": ["source.request", "evidence.recorded"],
+      "all": [{"op": "in", "left": "purpose", "right": "allowed_purposes"}],
+      "then": [
+        {"action": "derive", "field": "source_permission", "value": "allowed"},
+        {
+          "action": "emit",
+          "type": "source.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "source_permission"}
+        }
+      ],
+      "explain": "Источник $source_code разрешает цель «$purpose».",
+      "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "K03",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_source",
+      "level": "obligation",
+      "trigger": "source.request",
+      "all": [{"op": "missing", "field": "allowed_purposes"}],
+      "then": [
+        {"action": "derive", "field": "source_permission", "value": "awaiting_evidence"},
+        {
+          "action": "emit",
+          "type": "source.unknown",
+          "recipient": "FINANCE",
+          "payload": {"reason_code": "source_permission"}
+        }
+      ],
+      "explain": "Перечня целей источника $source_code нет. Отсутствие перечня — не разрешение, вопрос передан сотруднику.",
+      "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "E01",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.suspected",
+      "all": [{"op": "eq", "left": "group_code", "right": "own_group"}],
+      "then": [
+        {"action": "derive", "field": "joint_choice", "value": "unknown"},
+        {"action": "emit", "type": "overlap.request", "recipient": "LABOUR"}
+      ],
+      "explain": "Проекты $project_code и $other_project набирают одну группу $group_code на период $period. Запрошена проверка пересечения.",
+      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "E02",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [{"op": "eq", "field": "overlap", "value": true}],
+      "then": [{"action": "derive", "field": "joint_choice", "value": "denied"}],
+      "explain": "Минтруд подтвердил пересечение: $people человек. Вместе $project_code и $other_project выбирать нельзя, по отдельности можно.",
+      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "E03",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [{"op": "eq", "field": "overlap", "value": false}],
+      "then": [{"action": "derive", "field": "joint_choice", "value": "allowed"}],
+      "explain": "Пересечения группы $group_code нет. Проекты $project_code и $other_project можно выбрать вместе.",
+      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "E04",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.unknown",
+      "requires": ["valid_sender", "same_revision"],
+      "all": [{"op": "exists", "field": "reason_code"}],
+      "then": [{"action": "derive", "field": "joint_choice", "value": "unknown"}],
+      "explain": "Минтруд ещё не проверил группу $group_code. Ожидание продолжается.",
+      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "L01",
+      "version": 1,
+      "owner": "LABOUR",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": ["overlap.request", "evidence.recorded"],
+      "all": [{"op": "eq", "field": "overlap", "value": true}, {"op": "exists", "field": "people"}],
+      "then": [
+        {"action": "derive", "field": "joint_choice", "value": "denied"},
+        {"action": "emit", "type": "overlap.response", "recipient": "EDU"},
+        {"action": "emit", "type": "joint.decision", "recipient": "FINANCE", "payload": {"decision": "joint_choice"}}
+      ],
+      "explain": "Группа $group_code общая: $people человек. Одни и те же люди не засчитываются дважды, совместный выбор $project_code и $other_project запрещён.",
+      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "L02",
+      "version": 1,
+      "owner": "LABOUR",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": ["overlap.request", "evidence.recorded"],
+      "all": [{"op": "eq", "field": "overlap", "value": false}, {"op": "exists", "field": "people"}],
+      "then": [
+        {"action": "derive", "field": "joint_choice", "value": "allowed"},
+        {"action": "emit", "type": "overlap.response", "recipient": "EDU"},
+        {"action": "emit", "type": "joint.decision", "recipient": "FINANCE", "payload": {"decision": "joint_choice"}}
+      ],
+      "explain": "Пересечения группы $group_code не найдено. Совместный выбор $project_code и $other_project разрешён.",
+      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "L03",
+      "version": 1,
+      "owner": "LABOUR",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.request",
+      "all": [{"op": "missing", "field": "overlap"}],
+      "then": [
+        {"action": "derive", "field": "joint_choice", "value": "awaiting_evidence"},
+        {"action": "emit", "type": "overlap.unknown", "recipient": "EDU", "payload": {"reason_code": "joint_choice"}}
+      ],
+      "explain": "Группа $group_code ещё не сверена. Вопрос передан сотруднику.",
+      "basis": "Запрет двойного учёта получателей, учебная редакция.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "C01",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_resource",
+      "level": "obligation",
+      "trigger": "resource.check",
+      "all": [{"op": "gte", "left": "confirmed", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "readiness", "value": "allowed"},
+        {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
+      ],
+      "explain": "Проекту $project_code нужно $required, подтверждено $confirmed ($resource_name). Мощности хватает.",
+      "basis": "Проект запускается только при подтверждённой мощности, учебная редакция.",
+      "math_ref": "α5 (5)",
+      "tests": ["M21", "M41"]
+    },
+    {
+      "code": "C02",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_resource",
+      "level": "obligation",
+      "trigger": "resource.check",
+      "all": [{"op": "lt", "left": "confirmed", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["required", "confirmed"]},
+        {"action": "derive", "field": "readiness", "value": "denied"},
+        {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
+      ],
+      "explain": "Проекту $project_code нужно $required, подтверждено $confirmed ($resource_name). Не хватает $shortage, запускать нельзя.",
+      "basis": "Проект запускается только при подтверждённой мощности, учебная редакция.",
+      "math_ref": "α5 (5)",
+      "tests": ["M21", "M41"]
+    },
+    {
+      "code": "C03",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_resource",
+      "level": "obligation",
+      "trigger": "resource.check",
+      "all": [{"op": "missing", "field": "confirmed"}],
+      "then": [
+        {"action": "derive", "field": "readiness", "value": "unknown"},
+        {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
+      ],
+      "explain": "Мощность для проекта $project_code не подтверждена. Нужно разрешённое подтверждение.",
+      "basis": "Проект запускается только при подтверждённой мощности, учебная редакция.",
+      "math_ref": "α5 (5)",
+      "tests": ["M41"]
     }
   ]
 }

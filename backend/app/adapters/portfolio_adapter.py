@@ -16,7 +16,7 @@ def load_inputs():
 
 # Что можно менять в плане: тип объекта -> поле -> где лежит значение.
 EDITABLE = {
-    "project": ("source_allowed", "hours", "savings", "nominal_cost", "additional_income"),
+    "project": ("hours", "savings", "nominal_cost", "additional_income"),
     "scenario": ("limit",),
     "resource": ("total",),
     "cash": ("limit",),
@@ -60,11 +60,25 @@ def apply_changes(inputs, changes):
     return inputs
 
 
-def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100):
-    """admissions — решения о допуске по проектам, которым оно нужно:
-    {"B": {"decision": "allowed", "guaranteed": 9000}}. Гарантия берётся только
-    из подтверждения. scale переводит людей в единицу модели (сотни пациентов)."""
-    admissions = admissions or {}
+SOURCE = {"allowed": True, "denied": False, "unknown": None}
+
+
+def _strictest(*decisions):
+    """Отказ сильнее ожидания, ожидание сильнее согласия."""
+    return next((d for d in ("denied", "unknown") if d in decisions), "allowed")
+
+
+def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, *,
+                             readiness=None, sources=None, conflicts=None):
+    """Решения ведомств переводятся в ограничения модели.
+
+    admissions — допуск с гарантией: {"B": {"decision": "allowed", "guaranteed": 9000}}.
+    readiness, sources и conflicts — решения по проектам {"D": "denied"} и парам
+    {"C+D": "denied"}. Без sources и conflicts берутся условия из самих входов.
+    scale переводит людей в единицу модели (сотни пациентов)."""
+    admissions, readiness = admissions or {}, readiness or {}
+    if conflicts is None:
+        conflicts = {"+".join(pair): "denied" for pair in inputs["incompatible"]}
     goals = {code: {key: str(row[key]) for key in ("base", "minimum", "target", "ceiling")}
              | {"unit": row["unit"], "weight": row.get("weight")}
              for code, row in inputs["services"].items()}
@@ -73,9 +87,8 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100):
         # Прирост науки учитывается только после приёмки, поэтому здесь его нет.
         expected = {g: str(x) for g, x in row["service_increment"].items()}
         guaranteed = dict(expected)
-        decision = "allowed"
+        decision = _strictest(admissions.get(code, {}).get("decision"), readiness.get(code))
         if code in admissions:
-            decision = admissions[code]["decision"]
             guaranteed[goal] = "0"
             if admissions[code].get("guaranteed") is not None:
                 level = Decimal(admissions[code]["guaranteed"]) / scale
@@ -88,7 +101,8 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100):
             "expected": expected,
             "guaranteed": guaranteed,
             "admission": decision,
-            "source_allowed": row.get("source_allowed", True),
+            "source_allowed": (row.get("source_allowed", True) if sources is None
+                               else SOURCE[sources.get(code, "unknown")]),
         }
     return {
         "scenarios": {code: {"limit": limit}
@@ -97,7 +111,8 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100):
         "discount_rate": inputs["discount_rate"],
         "hours": dict(inputs["hours"]),
         "cash": [{"date": JUNE, "share": inputs["june_share"], "limit": inputs["june_limit"]}],
-        "incompatible": [list(pair) for pair in inputs["incompatible"]],
+        "incompatible": [p.split("+") for p, d in conflicts.items() if d == "denied"],
+        "unclear_pairs": [p.split("+") for p, d in conflicts.items() if d == "unknown"],
         "goals": goals,
         "projects": projects,
     }

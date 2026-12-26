@@ -10,14 +10,14 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
-from typing import Literal
 
 from pydantic import ValidationError
 
 from ..adapters.portfolio_adapter import build_portfolio_snapshot, load_inputs
 from ..model.portfolio import calculate
-from .contract import (FINAL_REPLIES, INTERNAL, PAYLOADS, REPLIES, REQUESTS, SCHEMA_VERSION, SYSTEM,
-                       Count, Rejected, Strict, Text, UtcTime, check_event, parse_time)
+from .contract import (ANSWERS, FINAL_REPLIES, INTERNAL, PAYLOADS, REPLIES, REQUESTS,
+                       SCHEMA_VERSION, SYSTEM, Count, Rejected, Strict, Text, check_event,
+                       parse_time, subject)
 from .handler import handle, new_state
 from .knowledge import Knowledge
 from .policy import check_grant
@@ -38,18 +38,10 @@ class ProcessError(ValueError):
         self.code, self.field, self.message = code, field, message
 
 
-class Fact(Strict):
-    evidence_code: Text
-    guaranteed: Count
-    unit: Literal["patient"]
-    territory: Text
-    valid_until: UtcTime
-
-
 class Response(Strict):
     revision: Count
     reply_to: Text
-    fact: Fact
+    fact: dict
 
 
 def load(name):
@@ -75,9 +67,9 @@ class Process:
         self.inputs = copy.deepcopy(inputs or load_inputs())
         self.setup, self.clock, self.auto = setup, clock, auto
         self.facts = setup["facts"]
-        self.fact_version = 1
+        self.fact_version = max((f["version"] for f in self.facts), default=1)
         self.status, self.reason = "created", None
-        self.required = []   # проекты, которым нужен допуск ведомства
+        self.required = []   # каких решений ждёт отбор: {"kind": ..., "subject": "B" или "C+D"}
         self.states = {}
         self.events, self.journal, self.runs = [], [], []
         self.waits = {}      # запрос -> срок, попытка, передан ли человеку
@@ -94,25 +86,34 @@ class Process:
         if self.status != "created":
             return self.status
         self.status = "collecting"
+        version, projects = self.knowledge_version, self.inputs["projects"]
         self._system(self.coordinator, "process.started", {"profile": self.setup["profile"]})
+        for code in sorted(projects):
+            self._ask(self.coordinator, "source", "project.submitted", {"project_code": code})
         for risk in self.setup["risks"]:
-            for _, project, _, owner in self.knowledge.affected(risk, self.knowledge_version):
-                code = project.split(":", 1)[1]
-                if code not in self.required:
-                    self.required.append(code)
-                self._system(owner.split(":", 1)[1], "risk.detected",
-                             {"project_code": code, "risk_code": risk})
+            for _, project, _, owner in self.knowledge.affected(risk, version):
+                self._ask(owner.split(":", 1)[1], "admission", "risk.detected",
+                          {"project_code": project.split(":", 1)[1], "risk_code": risk})
+        for code, resource, owner in self.knowledge.resources(version):
+            if code in projects:
+                self._ask(owner, "readiness", "resource.check",
+                          {"project_code": code, "resource_code": resource})
+        for group, first, second, owner in self.knowledge.shared_groups(version):
+            if first in projects and second in projects:
+                self._ask(owner, "joint_choice", "overlap.suspected",
+                          {"project_code": first, "other_project": second, "group_code": group})
         return self._settle()
+
+    def _ask(self, agency, kind, event_type, payload):
+        """Поставить вопрос ведомству и запомнить, что без ответа отбор не окончательный."""
+        need = {"kind": kind, "subject": subject(payload)}
+        if need not in self.required:
+            self.required.append(need)
+        self._system(agency, event_type, payload)
 
     def respond(self, agency, body):
         """Сотрудник ведомства сообщает факт. Ответ адресату формирует его агент."""
-        try:
-            answer = Response.model_validate(body)
-        except ValidationError as exc:
-            where = exc.errors(include_input=False)[0]
-            known = where["type"] != "extra_forbidden"
-            field = ".".join(map(str, where["loc"])) if known else None
-            raise ProcessError("invalid_fact", field, "Проверьте поля ответа.") from None
+        answer = _parse(Response, body)
         request = next((e for e in self.events if e["event_id"] == answer.reply_to
                         and e["type"] in REQUESTS), None)
         # Чужому ведомству не сообщаем даже о существовании запроса.
@@ -122,7 +123,8 @@ class Process:
             self._log("stale", type="evidence.recorded", reply_to=answer.reply_to)
             raise ProcessError("revision_conflict", "revision",
                                "План изменён. Откройте актуальную версию.")
-        fact = answer.fact
+        name, model, added = ANSWERS[request["type"]]
+        fact = _parse(model, answer.fact, "fact")
         if fact.territory != request["payload"]["territory"]:
             raise ProcessError("invalid_fact", "fact.territory", "Ответ относится к другой территории.")
         if parse_time(fact.valid_until) <= self.clock():
@@ -130,13 +132,14 @@ class Process:
 
         self.fact_version += 1
         self.facts.append({
-            "owner": agency, "name": "reserve", "project_code": request["payload"]["project_code"],
+            "owner": agency, "name": name, "project_code": request["payload"]["project_code"],
             "version": self.fact_version, "source": fact.evidence_code,
             "valid_until": fact.valid_until,
-            "values": {"guaranteed": fact.guaranteed, "evidence_code": fact.evidence_code,
-                       "confirmation": "confirmed", "evidence_valid_until": fact.valid_until}})
+            "values": {**fact.model_dump(exclude={"valid_until", "territory", "unit"}), **added,
+                       "evidence_valid_until": fact.valid_until}})
         event_id = self._system(agency, "evidence.recorded",
-                                {"project_code": request["payload"]["project_code"]},
+                                {k: v for k, v in request["payload"].items()
+                                 if k in ("project_code", "other_project")},
                                 reply_to=request["event_id"],
                                 correlation_id=request["correlation_id"])
         self.status = "collecting"
@@ -342,16 +345,26 @@ class Process:
     def _calculate(self):
         self.status = "calculating"
         known = self.states[self.coordinator]["projects"]
-        admissions, evidence = {}, []
-        for code in self.required:
-            row = known.get(code, {})
-            admissions[code] = {
-                "decision": row["admission"]["value"] if "admission" in row else "unknown",
-                "guaranteed": row.get("confirmed_guarantee", {}).get("value")}
-            if "admission" in row:
-                evidence.append({"project_code": code, "decided_by": row["decided_by"]["value"],
-                                 "chain": self._chain(row["admission"]["event_id"])})
-        snapshot = build_portfolio_snapshot(self.inputs, admissions, **self.setup["guarantee"])
+        # Вид решения -> предмет -> решение. Нет ответа — «unknown», а не согласие.
+        decisions, evidence, waiting_for = {}, [], []
+        for need in self.required:
+            kind, about = need["kind"], need["subject"]
+            row = known.get(about, {}).get(kind)
+            value = row["value"] if row else "unknown"
+            decisions.setdefault(kind, {})[about] = value
+            if value == "unknown":
+                waiting_for.append(need)
+            else:
+                evidence.append({**need, "decision": value,
+                                 "decided_by": self._event(row["event_id"])["payload"]["rule_code"],
+                                 "chain": self._chain(row["event_id"])})
+        admissions = {code: {"decision": value, "guaranteed": known.get(code, {}).get(
+            "confirmed_guarantee", {}).get("value")}
+            for code, value in decisions.get("admission", {}).items()}
+        snapshot = build_portfolio_snapshot(
+            self.inputs, admissions, readiness=decisions.get("readiness"),
+            sources=decisions.get("source"), conflicts=decisions.get("joint_choice"),
+            **self.setup["guarantee"])
         result = calculate(copy.deepcopy(snapshot), self.scenario_codes)
         preliminary = result["status"] == "insufficient_data"
         self.status = {"insufficient_data": "waiting", "invalid_input": "failed"}.get(
@@ -364,7 +377,8 @@ class Process:
             "preliminary": preliminary, "chosen": result["selected"],
             "effect": None, "snapshot_id": f"{self.id}-s{number}", "approval_allowed": False,
             "next_action": self._next_action(result),
-            "pending": result.get("pending", []), "evidence": evidence,
+            "pending": result.get("pending", []), "waiting_for": waiting_for,
+            "evidence": evidence,
             "versions": {"revision": self.revision, "knowledge": self.knowledge_version,
                          "rules": self.rules["version"], "policy": self.policies["version"],
                          "facts": self.fact_version},
@@ -378,14 +392,13 @@ class Process:
         self._log("run", agency=self.coordinator, run_id=number, result=run["result"],
                   chosen=list(run["chosen"]), effect=run["effect"], preliminary=preliminary)
 
-
     def _next_action(self, result):
         if result["status"] == "ok":
             return "review_ok"
         if result["status"] != "insufficient_data":
             return "change_plan"
-        # Ждать есть смысл, только если вопрос по каждому проекту кому-то задан.
-        asked = {self._event(request_id)["payload"]["project_code"] for request_id in self.waits}
+        # Ждать есть смысл, только если вопрос по каждому предмету кому-то задан.
+        asked = {subject(self._event(request_id)["payload"]) for request_id in self.waits}
         pending = set(result["pending"])
         return "wait_for_response" if pending and pending <= asked else "resolve_manually"
 
@@ -396,6 +409,17 @@ class Process:
             chain.insert(0, event_id)
             event_id = known[event_id]["causation_id"]
         return chain
+
+
+def _parse(model, data, prefix=None):
+    try:
+        return model.model_validate(data)
+    except ValidationError as exc:
+        where = exc.errors(include_input=False)[0]
+        # Имя лишнего поля само может быть закрытым сведением.
+        field = None if where["type"] == "extra_forbidden" else ".".join(
+            str(part) for part in (prefix, *where["loc"]) if part is not None)
+        raise ProcessError("invalid_fact", field, "Проверьте поля ответа.") from None
 
 
 def _two(value):

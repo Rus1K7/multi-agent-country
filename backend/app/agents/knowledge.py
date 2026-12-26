@@ -1,5 +1,6 @@
 """Граф знаний в памяти. Те же связи и ответы, что в docs/architecture/graph_lab.sql;
 реализация на PostgreSQL заменит этот класс, не меняя агентов."""
+from itertools import combinations
 
 # Риск -> проект -> показатель -> владелец показателя.
 RISK_ROUTE = ("affects", "changes", "owned_by")
@@ -9,11 +10,14 @@ class Knowledge:
     def __init__(self, edges):
         self.edges = edges
 
+    def _live(self, relation, version, actor):
+        return [e for e in self.edges
+                if e["relation"] == relation and actor in e["actors"] and e["since"] <= version
+                and (e.get("until") is None or version < e["until"])]
+
     def _next(self, node, relation, version, actor):
         """Видимость проверяется на каждом шаге, а не после обхода."""
-        return [e["to"] for e in self.edges
-                if e["from"] == node and e["relation"] == relation and actor in e["actors"]
-                and e["since"] <= version and (e.get("until") is None or version < e["until"])]
+        return [e["to"] for e in self._live(relation, version, actor) if e["from"] == node]
 
     def affected(self, risk, version, actor="ROUTER"):
         """Пути [риск, проект, показатель, ведомство] для этой версии графа."""
@@ -23,3 +27,23 @@ class Knowledge:
                      for node in self._next(path[-1], relation, version, actor)
                      if node not in path]
         return paths
+
+    def resources(self, version, actor="ROUTER"):
+        """(проект, ресурс, ведомство): у кого спросить, хватит ли мощности."""
+        return [(_code(e["from"]), _code(e["to"]), _code(owner))
+                for e in self._live("requires", version, actor)
+                for owner in self._next(e["to"], "managed_by", version, actor)]
+
+    def shared_groups(self, version, actor="ROUTER"):
+        """(группа, проект, проект, ведомство первого): возможен повторный учёт людей."""
+        groups = {}
+        for e in self._live("recruits", version, actor):
+            groups.setdefault(e["to"], []).append(e["from"])
+        return [(_code(group), _code(first), _code(second), _code(owner))
+                for group, projects in groups.items()
+                for first, second in combinations(sorted(projects), 2)
+                for owner in self._next(first, "proposed_by", version, actor)]
+
+
+def _code(node):
+    return node.split(":", 1)[1]

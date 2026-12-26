@@ -14,10 +14,13 @@ COMPARE = {
     "eq": lambda a, b: a == b,
     "gte": lambda a, b: a >= b,
     "lt": lambda a, b: a < b,
+    "in": lambda a, b: a in b,
+    "not_in": lambda a, b: a not in b,
 }
+MEMBERSHIP = ("in", "not_in")
+ANY_OWNER = "*"  # общее правило для любого ведомства, например проверка мощности
 PRESENCE = ("exists", "missing")
 ACTIONS = ("derive", "emit", "recalculate")
-SKIP = object()
 
 
 class RuleError(ValueError):
@@ -105,7 +108,11 @@ def _holds(condition, memory):
         return (left is not None) == (op == "exists")
     right = condition["value"] if "value" in condition else memory.get(condition.get("right"))
     # Пропуск — не ноль и не отказ: сравнение с ним не выполняется.
-    if left is None or right is None or (op != "eq" and type(left) is not type(right)):
+    if left is None or right is None:
+        return False
+    if op in MEMBERSHIP:
+        return isinstance(right, list) and COMPARE[op](left, right)
+    if op != "eq" and type(left) is not type(right):
         return False
     return COMPARE[op](left, right)
 
@@ -130,6 +137,8 @@ def _inputs(rule, memory):
 
 
 def _show(value):
+    if isinstance(value, list):
+        return ", ".join(map(str, value)) or "пусто"
     return f"{value:,}".replace(",", " ") if type(value) is int else str(value)
 
 
@@ -145,7 +154,7 @@ def infer(rules, event, request, facts, now):
     # Свои сведения сильнее пришедших, а срок, единицу и маршрут сверяют GUARDS.
     memory = {**event["payload"], **(request["payload"] if request else {}), **facts}
     candidates = [r for r in rules
-                  if r["owner"] == event["recipient"] and event["type"] in _triggers(r)
+                  if r["owner"] in (event["recipient"], ANY_OWNER) and event["type"] in _triggers(r)
                   and r.get("status", "active") == "active"]
     skipped = []
     for rule in list(candidates):
