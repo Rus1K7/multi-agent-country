@@ -12,6 +12,9 @@ import { FACT_HINTS, factFromText, factToText } from '../../lib/facts';
 import { NumberField, SelectField, TextField } from '../fields';
 import { Button, Card, CardHead } from '../ui';
 
+/** Поля о будущем решении ЦБ: пустота здесь значит, что решения нет. */
+const OPTIONAL = new Set(['next_rate_pct', 'announced', 'effective']);
+
 /** Сведения ведомства в плане. Правка создаёт новую версию плана. */
 export function AgencyFacts({
   planId,
@@ -107,6 +110,19 @@ export function AgencyFacts({
       );
     }
     const wrong = factFromText(kind, common.value) === undefined;
+    const hint = OPTIONAL.has(field) ? 'Пусто, если нового решения нет.' : FACT_HINTS[kind];
+    if (kind === 'day') {
+      return (
+        <div className="field" key={field}>
+          <label htmlFor={id} className="field-label">{common.label}</label>
+          <div className="input-wrap">
+            <input id={id} type="date" className="input" value={common.value} disabled={common.disabled}
+              onChange={(event) => common.onValueChange(event.target.value)} />
+          </div>
+          <span className="field-hint">{hint}</span>
+        </div>
+      );
+    }
     if (kind === 'list' || kind === 'series' || kind === 'scenarios') {
       return (
         <TextField key={field} {...common} hint={FACT_HINTS[kind]} error={wrong ? 'Проверьте значения.' : undefined} />
@@ -117,7 +133,7 @@ export function AgencyFacts({
         key={field}
         {...common}
         inputMode={kind === 'count' ? 'numeric' : 'decimal'}
-        hint={FACT_HINTS[kind]}
+        hint={hint}
         error={wrong ? (kind === 'count' ? 'Укажите целое число.' : 'Укажите число.') : undefined}
       />
     );

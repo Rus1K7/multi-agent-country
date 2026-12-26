@@ -26,7 +26,7 @@ describe('сведения ведомства', () => {
   });
 
   it('обратно превращается в то же значение', () => {
-    for (const [kind, value] of [['money', '7.5'], ['rate', '-1.5'], ['scenarios', ['S3']], ['count', 20]] as const) {
+    for (const [kind, value] of [['money', '7.5'], ['rate', '-1.5'], ['scenarios', ['S3']], ['day', '2027-07-01'], ['count', 20]] as const) {
       expect(factFromText(kind, factToText(kind, value as never))).toEqual(value);
     }
   });

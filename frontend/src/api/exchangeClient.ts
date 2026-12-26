@@ -184,6 +184,8 @@ export interface RunDetails extends RunSummary {
     selected: string[];
     variants?: PortfolioVariant[];
     service?: Record<string, { forecast: string; guaranteed: string }>;
+    /** Доля цели и закрытая часть разрыва, %. */
+    progress?: Record<string, { target_pct: string | null; closed_pct: string | null }>;
     /** График по реестру обязательств. Его нет, если отбор остановлен. */
     payments?: { lines: PaymentLine[]; moved: string } | null;
   };
@@ -192,6 +194,8 @@ export interface RunDetails extends RunSummary {
     fund?: FundResult | null;
     reserve?: ReserveResult | null;
     calendar?: CashRow[];
+    debt?: DebtResult | null;
+    projects?: Record<string, { growth?: string }>;
     goals: Record<string, { unit: string; base: string; minimum: string; target: string }>;
   };
 }
@@ -204,7 +208,7 @@ export interface ReserveDecision {
 }
 
 export type FactValue = string | number | boolean | string[] | null;
-export type FactKind = 'count' | 'flag' | 'list' | 'money' | 'rate' | 'series' | 'scenarios';
+export type FactKind = 'count' | 'flag' | 'list' | 'money' | 'rate' | 'series' | 'scenarios' | 'day';
 /** Касса источника к сроку, нарастающим итогом с начала года, млн. */
 export interface CashRow {
   date: string;
@@ -257,6 +261,28 @@ export type ChangeValue = FactValue | SubsidyTerms | ReserveDecision | Obligatio
 export interface BudgetPolicy {
   fund: { share_pct: string; ceiling: string; approved: string };
   reserve: { coverage_pct: string; approved: ReserveDecision | null; extra: ReserveDecision | null };
+}
+
+/** Условия займа с плавающей ставкой и пределы долга, млн. */
+export interface LoanTerms {
+  fixings: string[];
+  balance_limit: string;
+  borrowing_limit: string;
+  service_pct: string;
+}
+
+/** Договор, по которому государству передаётся удорожание кредита подрядчика. */
+export interface CreditTerms {
+  base: string;
+  agreed_pct: string;
+  index_pct: string;
+  pass_pct: string;
+  from: string;
+}
+
+export interface DebtResult {
+  coupons: Record<string, Array<{ from: string; rate_pct: string; amount: string }>>;
+  checks: Array<{ code: string; scenario: string | null; need: string; limit: string }>;
 }
 
 /** Строка баланса по сценарию: из чего сложился лимит проектов, млн. */
@@ -360,7 +386,13 @@ export interface PlanView {
   profile: string;
   name?: string;
   facts: AgencyFact[];
-  inputs?: { limits: string[]; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: { policy: BudgetPolicy; obligations?: Record<string, Obligation> } };
+  inputs?: { limits: string[]; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: {
+      policy: BudgetPolicy;
+      obligations?: Record<string, Obligation>;
+      debt?: LoanTerms;
+      credit?: Record<string, CreditTerms>;
+    };
+  };
 }
 
 export interface PlanChange {

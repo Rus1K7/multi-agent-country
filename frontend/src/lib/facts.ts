@@ -13,6 +13,7 @@ export const FACT_HINTS: Record<FactKind, string> = {
   // Запятая здесь нужна дробям, поэтому годы разделяет точка с запятой.
   series: 'Через точку с запятой. Год без потерь — 0. Пустое поле — истории нет.',
   scenarios: 'Коды S0–S3 через запятую.',
+  day: EMPTY,
 };
 
 const SCENARIOS = ['S0', 'S1', 'S2', 'S3'];
@@ -41,6 +42,8 @@ export function factFromText(kind: FactKind, text: string): FactValue | undefine
   }
   if (!text.trim()) return null;
   switch (kind) {
+    case 'day':
+      return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : undefined;
     case 'flag':
       return text === 'yes';
     case 'list':

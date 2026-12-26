@@ -138,6 +138,11 @@ describe('фонд, резерв и разрыв баланса', () => {
     expect(describeGap({ rule: 'alpha_resource', amount: '5', date: null })).toContain('дефицит 5 ч');
   });
 
+  it('называет превышенный предел долга', () => {
+    expect(describeGap({ rule: 'alpha_debt', amount: '0.69', date: null, source: 'service', codes: [] }))
+      .toBe('Превышен предел долга, выплаты по долгу: лишние 0,69 млн.');
+  });
+
   it('объясняет перевод фонда', () => {
     const codes = { S0: '20', S3: '0' };
     expect(describeFund({ decision: 'allowed', capital_gap: '0', future: codes, total: codes }))

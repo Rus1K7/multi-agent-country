@@ -15,6 +15,7 @@ export const AGENCIES: Record<string, string> = {
   SOUTH: 'Администрация Юга',
   FUND: 'Инвестиционный фонд',
   EMERGENCY: 'Служба ЧС',
+  BANK: 'Центральный банк',
   SYSTEM: 'Система',
   CONTROL: 'Контролёр',
 };
@@ -78,6 +79,8 @@ const MESSAGES: Record<string, string> = {
   'emergency.report': 'отчёт о потерях и требованиях',
   'cash.check': 'проверка денег к сроку',
   'cash.decision': 'решение о деньгах к сроку',
+  'rate.check': 'проверка ставки ЦБ',
+  'rate.report': 'решение о ключевой ставке',
 };
 
 const IGNORED: Record<string, string> = {
@@ -100,12 +103,14 @@ export const NEEDS: Record<string, string> = {
   reserve: 'сведения о потерях',
   reserve_approval: 'утверждённая сумма',
   cash: 'остаток денег',
+  rate: 'решение ЦБ',
 };
 
 /** Деньги вне отбора приходят с кодом вместо проекта. */
 const SUBJECTS: Record<string, string> = {
   FUND: 'инвестиционный фонд',
   RESERVE: 'чрезвычайный резерв',
+  RATE: 'ключевая ставка',
 };
 
 const CASH = 'CASH-';
@@ -265,9 +270,16 @@ export const SOURCES: Record<string, string> = {
   GENERAL: 'общая касса',
 };
 
+export const DEBT_LIMITS: Record<string, string> = {
+  borrowing: 'новые займы',
+  balance: 'долг на конец года',
+  service: 'выплаты по долгу',
+};
+
 const GAPS: Record<string, string> = {
   alpha_budget: 'Обязательства, резерв и субсидии больше предела выплат',
   alpha_cash: 'Денег не хватает к сроку',
+  alpha_debt: 'Превышен предел долга',
   alpha_resource: 'Рабочих часов не хватает ещё до проектов',
 };
 
@@ -276,8 +288,8 @@ export function describeGap(gap: NonNullable<RunSummary['gap']>): string {
   const unit = gap.rule === 'alpha_resource' ? 'ч' : 'млн';
   const day = gap.date ? ` ${dayText(gap.date)}` : '';
   const lines = gap.codes?.length ? ` На эти деньги рассчитывают строки ${gap.codes.join(', ')}.` : '';
-  const source = gap.source ? `, ${SOURCES[gap.source] ?? gap.source}` : '';
-  return `${GAPS[gap.rule] ?? 'План не сходится'}${day}${source}: дефицит ${formatNumber(gap.amount)} ${unit}.${lines}`;
+  const source = gap.source ? `, ${SOURCES[gap.source] ?? DEBT_LIMITS[gap.source] ?? gap.source}` : '';
+  return `${GAPS[gap.rule] ?? 'План не сходится'}${day}${source}: ${gap.rule === 'alpha_debt' ? 'лишние' : 'дефицит'} ${formatNumber(gap.amount)} ${unit}.${lines}`;
 }
 
 export function describeFund(fund: FundResult): string {
@@ -408,6 +420,11 @@ const FIELDS: Record<string, string> = {
   available: 'Доступно с начала года, млн',
   shortage: 'Не хватает',
   cash: 'Деньги к сроку',
+  rate: 'Ключевая ставка',
+  rate_pct: 'Действующая ставка, %',
+  next_rate_pct: 'Новая ставка, %',
+  announced: 'Решение объявлено',
+  effective: 'Вступает в силу',
   reserve: 'Чрезвычайный резерв',
 };
 
@@ -419,6 +436,8 @@ const VALUES: Record<string, string> = {
   denied: 'не допущен',
   unknown: 'неизвестно',
   RESERVE: 'Чрезвычайный резерв',
+  RATE: 'Ключевая ставка',
+  known: 'подтверждена',
   history: 'по истории потерь',
   no_history: 'истории нет, нужна утверждённая сумма',
   sent: 'отправлен',

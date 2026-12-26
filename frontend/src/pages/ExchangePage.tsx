@@ -13,6 +13,7 @@ import { AgencyFacts } from '../components/exchange/AgencyFacts';
 import { Income } from '../components/exchange/Income';
 import { BudgetPolicyCard, BudgetTable } from '../components/exchange/Budget';
 import { CashTable, PaymentTable } from '../components/exchange/Cash';
+import { DebtTable, LoanCard } from '../components/exchange/Debt';
 import { ObligationsCard } from '../components/exchange/Obligations';
 import { Risks } from '../components/exchange/Risks';
 import { Subsidies } from '../components/exchange/Subsidies';
@@ -293,6 +294,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             onSaved={() => setPulse((value) => value + 1)}
             onError={report}
           />
+          <LoanCard
+            planId={view?.plan_id}
+            disabled={offline}
+            onSaved={() => setPulse((value) => value + 1)}
+            onError={report}
+          />
           <BudgetPolicyCard
             planId={view?.plan_id}
             disabled={offline}
@@ -473,6 +480,10 @@ function Answered({
   );
 }
 
+function percent(value: string | null | undefined): string {
+  return value ? `${formatNumber(value)} %` : '—';
+}
+
 /** Что даст выбранный набор: ожидание отдельно от гарантии. */
 function Goals({ run }: { run: RunDetails }) {
   const service = run.details.service;
@@ -488,6 +499,8 @@ function Goals({ run }: { run: RunDetails }) {
             <th scope="col">Гарантия</th>
             <th scope="col">Ожидание</th>
             <th scope="col">Цель</th>
+            <th scope="col">Доля цели</th>
+            <th scope="col">Закрыто разрыва</th>
           </tr>
         </thead>
         <tbody>
@@ -501,6 +514,8 @@ function Goals({ run }: { run: RunDetails }) {
                 <td>{formatNumber(value.guaranteed)}</td>
                 <td>{formatNumber(value.forecast)}</td>
                 <td>{formatNumber(goal.target)}</td>
+                <td>{percent(run.details.progress?.[code]?.target_pct)}</td>
+                <td>{percent(run.details.progress?.[code]?.closed_pct)}</td>
               </tr>
             );
           })}
@@ -524,6 +539,7 @@ function Variants({ run }: { run: RunDetails }) {
       <section className="exchange-variants" aria-label={`Баланс расчёта № ${run.number}`}>
         <h3>Расчёт № {run.number}: наборы не сравнивались</h3>
         <BudgetTable run={run} />
+        <DebtTable run={run} />
         <CashTable run={run} />
       </section>
     );
@@ -542,6 +558,7 @@ function Variants({ run }: { run: RunDetails }) {
         Лимит {formatNumber(run.details.common_limit)} млн, свободно {formatNumber(run.details.available_hours)} ч.
       </p>
       <BudgetTable run={run} />
+      <DebtTable run={run} />
       <CashTable run={run} />
       <PaymentTable run={run} />
       <Goals run={run} />

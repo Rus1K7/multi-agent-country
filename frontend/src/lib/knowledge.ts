@@ -166,6 +166,7 @@ const ACTIONS: Record<string, string> = {
   'fund.report': 'передать отчёт о капитале',
   'emergency.report': 'передать отчёт о потерях',
   'cash.decision': 'сообщить решение о деньгах к сроку',
+  'rate.report': 'передать решение о ставке',
 };
 
 export function actionText(action: RuleView['actions'][number]): string {
