@@ -101,6 +101,11 @@ export function Layout() {
             ))}
           </div>
           <div className="tabs-tools">
+            {/* Новая вкладка: несохранённый черновик остаётся на месте, вход у обмена свой. */}
+            <a href="#/exchange" target="_blank" rel="noreferrer" className="btn btn--ghost btn--sm">
+              <Icon name="external" size={16} />
+              Обмен агентов
+            </a>
             <ExamplesSelect />
             <Button variant="ghost" size="sm" onClick={() => setExamplesOpen(true)}>
               <Icon name="layers" size={16} />

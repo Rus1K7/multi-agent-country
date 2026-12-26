@@ -3666,3 +3666,206 @@ dialog.dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Обмен агентов ---------- */
+
+.exchange-logout {
+  padding: 5px 12px;
+  border: 1px solid rgba(219, 229, 232, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: #f4efe4;
+  cursor: pointer;
+}
+
+.exchange-logout:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.exchange-login {
+  max-width: 460px;
+  margin: 32px auto;
+}
+
+.exchange-login form {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.exchange-bar {
+  display: grid;
+  grid-template-columns: minmax(240px, 400px) 1fr;
+  align-items: end;
+  gap: 24px;
+}
+
+.exchange-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 42px;
+}
+
+.exchange-task {
+  border-color: #ecd7bc;
+  background: var(--warning-soft);
+}
+
+.exchange-runs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.exchange-run {
+  padding: 16px;
+  border: 1px solid var(--teal-line);
+  border-radius: 12px;
+  background: var(--teal-soft);
+}
+
+.exchange-run.is-preliminary {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+.exchange-run p {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.exchange-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exchange-choice {
+  display: block;
+  margin: 8px 0 6px;
+  color: var(--navy);
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.exchange-variants {
+  margin-top: 20px;
+}
+
+.exchange-variants h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.exchange-table {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.exchange-table thead th {
+  position: sticky;
+  top: 0;
+}
+
+.exchange-table .is-viewed > * {
+  background: var(--teal-soft);
+}
+
+.exchange-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.exchange-facts + .exchange-facts {
+  margin-top: 14px;
+}
+
+.exchange-facts dt {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.exchange-facts dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.exchange-facts .muted-text {
+  font-weight: 400;
+}
+
+.exchange-journal {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exchange-entry {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 12px;
+  padding: 9px 12px;
+  border-left: 3px solid var(--border);
+  font-size: 13.5px;
+}
+
+.exchange-entry time {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.exchange-entry p {
+  margin: 2px 0 0;
+}
+
+.exchange-entry summary {
+  margin-top: 4px;
+  color: var(--teal-dark);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.exchange-entry details[open] summary {
+  margin-bottom: 8px;
+}
+
+.exchange-entry--info {
+  border-left-color: #7fa7bf;
+}
+
+.exchange-entry--success {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+}
+
+.exchange-entry--warning {
+  border-left-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.exchange-entry--danger {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+@media (max-width: 780px) {
+  .exchange-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .exchange-entry {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
