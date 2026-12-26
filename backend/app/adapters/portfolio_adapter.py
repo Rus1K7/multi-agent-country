@@ -279,7 +279,7 @@ def _alpha(inputs, fund, emergency, federal):
     return {
         "limits": {c: text(x) for c, x in result.items()}, "budget": rows,
         "fund": None if fund is None else {
-            "decision": fund["decision"], "deficit": fund.get("deficit"),
+            "decision": fund["decision"], "capital_gap": fund.get("capital_gap"),
             **{key: {c: text(t[key]) for c, t in transfers.items()} for key in ("future", "total")}},
         "reserve": {k: text(x) if isinstance(x, Fraction) else x for k, x in reserve.items()},
         "calendar": [{"date": day, "left": text(x)} for day, x in left.items()],

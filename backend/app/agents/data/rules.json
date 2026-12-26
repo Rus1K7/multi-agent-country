@@ -904,11 +904,11 @@
       "trigger": "fund.check",
       "all": [{"op": "lt", "left": "real_capital", "right": "protected"}, {"op": "exists", "field": "paid"}],
       "then": [
-        {"action": "derive", "field": "deficit", "subtract": ["protected", "real_capital"]},
+        {"action": "derive", "field": "capital_gap", "subtract": ["protected", "real_capital"]},
         {"action": "derive", "field": "transfer", "value": "denied"},
         {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
       ],
-      "explain": "Капитал фонда в постоянных ценах $real_capital млн, это меньше защищённой базы $protected. Не хватает $deficit млн, новые переводы остановлены. Уже перечисленные $paid млн остаются в казне.",
+      "explain": "Капитал фонда в постоянных ценах $real_capital млн, это меньше защищённой базы $protected. Не хватает $capital_gap млн, новые переводы остановлены. Уже перечисленные $paid млн остаются в казне.",
       "basis_code": "NG-FUND-01",
       "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
       "math_ref": "(ИФ1), (ИФ3)",
@@ -929,7 +929,7 @@
         {"op": "exists", "field": "liquidity"}
       ],
       "then": [
-        {"action": "derive", "field": "deficit", "value": "0"},
+        {"action": "derive", "field": "capital_gap", "value": "0"},
         {"action": "derive", "field": "transfer", "value": "allowed"},
         {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
       ],

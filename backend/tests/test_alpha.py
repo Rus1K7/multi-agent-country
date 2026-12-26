@@ -51,6 +51,7 @@ def test_a07_new_claim_is_limited_by_three_conditions():
 @pytest.mark.parametrize("change, total", [
     ({}, 20), ({"approved": F(40)}, 20), ({"assets": F(2000), "approved": F(40)}, 25),
     ({"liquidity": F(7)}, 7), ({"rate": F(-3, 100)}, 0), ({"approved": F(5)}, 5),
+    ({"assets": F(2000), "approved": F(10), "paid": F(8)}, 10),  # разрешение уже частично выбрано
     ({"paid": F(8)}, 20), ({"paid": F(8), "liquidity": F(7)}, 15),
     ({"stopped": True}, 0), ({"paid": F(8), "stopped": True}, 8),  # A10
     ({"paid": F(22)}, 22),  # уже больше разрешённого: новых переводов нет, возврата тоже
@@ -109,7 +110,7 @@ def test_a10_deficit_stops_only_future_transfers():
     process = _decided(_setup(fund={"paid": "8", "real_capital": "990"}))
     assert _rules_fired(process, "FUND") == ["I01"]
     report, = _events(process, "fund.report")
-    assert (report["payload"]["decision"], report["payload"]["deficit"]) == ("denied", "10")
+    assert (report["payload"]["decision"], report["payload"]["capital_gap"]) == ("denied", "10")
     fund = process.runs[-1]["snapshot"]["fund"]
     assert set(fund["future"].values()) == {"0"} and set(fund["total"].values()) == {"8"}
     assert _limits(process) == ["138", "136", "117", "117"]

@@ -601,7 +601,9 @@ def test_m22_subsidy_through_api(seats):
 def test_fund_manager_and_emergency_service_have_own_seats(seats):
     finance, fund, rescue = seats["FINANCE"], seats["FUND"], seats["EMERGENCY"]
     plan_id = finance.send("/plans", {}, 201)["id"]
-    assert [f["object"] for f in fund.get(f"/plans/{plan_id}")["facts"]] == ["fact:fund:FUND"]
+    own, = fund.get(f"/plans/{plan_id}")["facts"]
+    assert own["object"] == "fact:fund:FUND"
+    assert list(own["editable"])[:3] == ["net_assets", "real_return_pct", "liquidity"]  # порядок формы
     assert [f["object"] for f in rescue.get(f"/plans/{plan_id}")["facts"]] == ["fact:losses:RESERVE"]
     for wrong in ({"field": "paid", "value": 8}, {"field": "stressed_scenarios", "value": ["S9"]},
                   {"field": "real_return_pct", "value": "4%"}):
@@ -616,7 +618,7 @@ def test_fund_manager_and_emergency_service_have_own_seats(seats):
     run = finance.get(f"/processes/{process_id}")["runs"][-1]
     details = finance.get(f"/runs/{run['run_id']}")["snapshot"]
     assert [details["scenarios"][c]["limit"] for c in ("S0", "S3")] == ["138", "117"]
-    assert details["fund"]["deficit"] == "10"
+    assert details["fund"]["capital_gap"] == "10"
 
 
 def test_m12_reserve_waits_for_approval(seats):
@@ -632,6 +634,17 @@ def test_m12_reserve_waits_for_approval(seats):
          "value": {"amount": "35", "basis": "Постановление 7"}}]}, 200, "PATCH")
     view = finance.get(f"/processes/{_start_plan(seats, plan_id, 3)}")
     assert (view["status"], view["runs"][-1]["preliminary"]) == ("review", False)
+
+
+def test_plan_saved_before_the_balance_still_works(seats):
+    finance = seats["FINANCE"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    with connection() as conn, conn.cursor() as cur:  # так план выглядел до миграции 008
+        cur.execute("UPDATE plan_revisions SET inputs = inputs - 'budget' WHERE plan_id = %s", (plan_id,))
+        assert cur.rowcount == 1
+    assert finance.get(f"/plans/{plan_id}")["inputs"]["budget"]["policy"]["fund"]["approved"] == "20"
+    process_id = _start_plan(seats, plan_id, 1)
+    assert _chosen(seats, process_id)[-1] == (["B", "D"], "17.50", False)
 
 
 def test_a09_gap_stops_the_choice(seats):

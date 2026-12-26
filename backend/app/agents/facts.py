@@ -72,5 +72,7 @@ def with_defaults(facts, profile):
     for default in profile:
         saved = known.pop((default["owner"], fact_id(default)), None)
         result.append(copy.deepcopy(default) if saved is None else
-                      {**default, **saved, "values": {**default["values"], **saved["values"]}})
+                      {**default, **saved, "values": {**default["values"], **saved["values"]},
+                       # Что можно менять и в каком порядке показывать, решает профиль.
+                       "editable": default.get("editable", {})})
     return result + list(known.values())

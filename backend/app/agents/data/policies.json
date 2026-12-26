@@ -333,7 +333,7 @@
         "real_return_pct",
         "liquidity",
         "paid",
-        "deficit",
+        "capital_gap",
         "stressed_scenarios",
         "rule_code"
       ],

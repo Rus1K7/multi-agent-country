@@ -228,7 +228,7 @@ class FundReport(Topic):
     real_return_pct: Optional[Rate] = None
     liquidity: Optional[Money] = None
     paid: Optional[Money] = None
-    deficit: Optional[Money] = None
+    capital_gap: Optional[Money] = None
     stressed_scenarios: Optional[list[Scenario]] = None
     rule_code: Text
 
