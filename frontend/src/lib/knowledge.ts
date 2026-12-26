@@ -165,6 +165,7 @@ const ACTIONS: Record<string, string> = {
   'subsidy.decision': 'сообщить решение по субсидии',
   'fund.report': 'передать отчёт о капитале',
   'emergency.report': 'передать отчёт о потерях',
+  'cash.decision': 'сообщить решение о деньгах к сроку',
 };
 
 export function actionText(action: RuleView['actions'][number]): string {

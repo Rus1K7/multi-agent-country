@@ -98,7 +98,13 @@ export interface RunSummary {
   waiting_for: Need[];
   subsidies?: SubsidyResult[];
   /** Не хватило денег или часов ещё до отбора проектов. */
-  gap?: { rule: string; amount: string; date: string | null } | null;
+  gap?: {
+    rule: string;
+    amount: string;
+    date: string | null;
+    source?: string | null;
+    codes?: string[];
+  } | null;
   evidence: Array<Need & { decision: string; decided_by: string; paths: string[][]; chain: string[] }>;
 }
 
@@ -178,12 +184,14 @@ export interface RunDetails extends RunSummary {
     selected: string[];
     variants?: PortfolioVariant[];
     service?: Record<string, { forecast: string; guaranteed: string }>;
+    /** График по реестру обязательств. Его нет, если отбор остановлен. */
+    payments?: { lines: PaymentLine[]; moved: string } | null;
   };
   snapshot: {
     budget?: Record<string, BudgetRow> | null;
     fund?: FundResult | null;
     reserve?: ReserveResult | null;
-    calendar?: Array<{ date: string; left: string }>;
+    calendar?: CashRow[];
     goals: Record<string, { unit: string; base: string; minimum: string; target: string }>;
   };
 }
@@ -197,7 +205,54 @@ export interface ReserveDecision {
 
 export type FactValue = string | number | boolean | string[] | null;
 export type FactKind = 'count' | 'flag' | 'list' | 'money' | 'rate' | 'series' | 'scenarios';
-export type ChangeValue = FactValue | SubsidyTerms | ReserveDecision;
+/** Касса источника к сроку, нарастающим итогом с начала года, млн. */
+export interface CashRow {
+  date: string;
+  source?: 'CONTRACTS' | 'GENERAL';
+  total: string;
+  left: string;
+  codes?: string[];
+  /** Только у целевых денег */
+  need?: string;
+  /** Только у общей кассы: сценарий, в котором денег меньше всего */
+  scenario?: string;
+  tied?: string;
+  obligations?: string;
+  reserve?: string;
+  extra?: string;
+  subsidies?: string;
+  manual?: string;
+}
+
+export interface PaymentLine {
+  code: string;
+  title: string;
+  source: string;
+  total: string;
+  moved: string;
+  amounts: Record<string, string>;
+  wish: Record<string, string>;
+}
+
+export type ScheduleKind = 'shares' | 'amounts' | 'flexible';
+
+export interface Obligation {
+  title: string;
+  agency: string;
+  basis: string;
+  source: string;
+  quantity: string;
+  tariff: string;
+  fixed: string;
+  schedule: {
+    kind: ScheduleKind;
+    values: Record<string, string>;
+    min?: Record<string, string>;
+    max?: Record<string, string>;
+  };
+}
+
+export type ChangeValue = FactValue | SubsidyTerms | ReserveDecision | Obligation;
 
 export interface BudgetPolicy {
   fund: { share_pct: string; ceiling: string; approved: string };
@@ -207,7 +262,7 @@ export interface BudgetPolicy {
 /** Строка баланса по сценарию: из чего сложился лимит проектов, млн. */
 export type BudgetRow = Record<
   | 'income' | 'fund' | 'opening' | 'borrowing' | 'contribution' | 'cap' | 'obligations'
-  | 'reserve' | 'extra' | 'subsidies' | 'manual' | 'limit',
+  | 'idle' | 'reserve' | 'extra' | 'subsidies' | 'manual' | 'limit',
   string
 >;
 
@@ -305,7 +360,7 @@ export interface PlanView {
   profile: string;
   name?: string;
   facts: AgencyFact[];
-  inputs?: { limits: string[]; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: { policy: BudgetPolicy } };
+  inputs?: { limits: string[]; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: { policy: BudgetPolicy; obligations?: Record<string, Obligation> } };
 }
 
 export interface PlanChange {

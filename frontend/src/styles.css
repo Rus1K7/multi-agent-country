@@ -3731,8 +3731,13 @@ dialog.dialog::backdrop {
   background: var(--surface-2);
 }
 
-.exchange-goals {
+.exchange-goals,
+.kg-links.exchange-goals {
   margin-bottom: 16px;
+}
+
+.table-scroll + .exchange-riskform {
+  margin-top: 16px;
 }
 
 .exchange-run p {

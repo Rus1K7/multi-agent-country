@@ -76,6 +76,8 @@ const MESSAGES: Record<string, string> = {
   'fund.report': 'отчёт о капитале фонда',
   'emergency.check': 'проверка чрезвычайного резерва',
   'emergency.report': 'отчёт о потерях и требованиях',
+  'cash.check': 'проверка денег к сроку',
+  'cash.decision': 'решение о деньгах к сроку',
 };
 
 const IGNORED: Record<string, string> = {
@@ -97,6 +99,7 @@ export const NEEDS: Record<string, string> = {
   fund: 'сведения о капитале',
   reserve: 'сведения о потерях',
   reserve_approval: 'утверждённая сумма',
+  cash: 'остаток денег',
 };
 
 /** Деньги вне отбора приходят с кодом вместо проекта. */
@@ -105,17 +108,25 @@ const SUBJECTS: Record<string, string> = {
   RESERVE: 'чрезвычайный резерв',
 };
 
+const CASH = 'CASH-';
+
+export function dayText(date: string): string {
+  return date.split('-').reverse().join('.');
+}
+
 export function subjectName(code: string): string {
+  if (code.startsWith(CASH)) return `деньги к ${dayText(code.slice(CASH.length))}`;
   return SUBJECTS[code] ?? code;
 }
 
 export function isProject(code: string): boolean {
-  return !(code in SUBJECTS) && !code.startsWith('SUB-');
+  return subjectName(code) === code && !code.startsWith('SUB-');
 }
 
 export function needText(need: Need): string {
   const kind = NEEDS[need.kind] ?? need.kind;
-  return need.subject in SUBJECTS ? `${kind} (${subjectName(need.subject)})` : `${kind} ${need.subject}`;
+  const name = subjectName(need.subject);
+  return name === need.subject ? `${kind} ${name}` : `${kind} (${name})`;
 }
 
 export const REACTIONS: Record<string, { label: string; tone: Tone }> = {
@@ -223,6 +234,13 @@ export function signed(value: string): string {
   return `${Number(value) > 0 ? '+' : ''}${formatNumber(value)}`;
 }
 
+const MONEY_ANSWERS: Record<string, string> = { allowed: 'хватает', denied: 'не хватает' };
+
+/** Вывод агента. Про деньги говорят «хватает», а не «допущен». */
+export function conclusionText(field: string, value: Parameters<typeof fieldValue>[0]): string {
+  return (field === 'cash' && MONEY_ANSWERS[String(value)]) || fieldValue(value);
+}
+
 const UNITS: Record<string, string> = { mln: 'млн', hours: 'ч' };
 
 /** Почему набор не прошёл: ограничение, требуемое, доступное и нехватка. */
@@ -242,6 +260,11 @@ export function describeSubsidy(subsidy: SubsidyResult): string {
   return `${parts.join(', ')}.`;
 }
 
+export const SOURCES: Record<string, string> = {
+  CONTRACTS: 'целевые деньги на договоры',
+  GENERAL: 'общая касса',
+};
+
 const GAPS: Record<string, string> = {
   alpha_budget: 'Обязательства, резерв и субсидии больше предела выплат',
   alpha_cash: 'Денег не хватает к сроку',
@@ -251,8 +274,10 @@ const GAPS: Record<string, string> = {
 /** Почему отбор не начался. */
 export function describeGap(gap: NonNullable<RunSummary['gap']>): string {
   const unit = gap.rule === 'alpha_resource' ? 'ч' : 'млн';
-  const day = gap.date ? ` ${gap.date.split('-').reverse().join('.')}` : '';
-  return `${GAPS[gap.rule] ?? 'План не сходится'}${day}: дефицит ${formatNumber(gap.amount)} ${unit}.`;
+  const day = gap.date ? ` ${dayText(gap.date)}` : '';
+  const lines = gap.codes?.length ? ` На эти деньги рассчитывают строки ${gap.codes.join(', ')}.` : '';
+  const source = gap.source ? `, ${SOURCES[gap.source] ?? gap.source}` : '';
+  return `${GAPS[gap.rule] ?? 'План не сходится'}${day}${source}: дефицит ${formatNumber(gap.amount)} ${unit}.${lines}`;
 }
 
 export function describeFund(fund: FundResult): string {
@@ -379,6 +404,10 @@ const FIELDS: Record<string, string> = {
   transfer: 'Новый перевод',
   fund: 'Перевод из фонда',
   history: 'Основа резерва',
+  date: 'Срок',
+  available: 'Доступно с начала года, млн',
+  shortage: 'Не хватает',
+  cash: 'Деньги к сроку',
   reserve: 'Чрезвычайный резерв',
 };
 
@@ -394,7 +423,6 @@ const VALUES: Record<string, string> = {
   no_history: 'истории нет, нужна утверждённая сумма',
   sent: 'отправлен',
   deficit: 'Дефицит охвата',
-  shortage: 'Не хватает до минимума',
   health_admission: 'Медицинский допуск',
   answer: 'Ответ на запрос',
   admission: 'Допуск',

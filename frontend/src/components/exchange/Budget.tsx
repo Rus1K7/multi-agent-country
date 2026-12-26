@@ -15,6 +15,7 @@ const ROWS: Array<{ key: keyof BudgetRow; label: string; sign: string; optional?
   { key: 'contribution', label: 'Взнос в фонд и удержание', sign: '−' },
   { key: 'cap', label: 'Предел выплат', sign: '=', total: true },
   { key: 'obligations', label: 'Обязательные выплаты', sign: '−' },
+  { key: 'idle', label: 'Целевые деньги без договоров', sign: '−', optional: true },
   { key: 'reserve', label: 'Чрезвычайный резерв', sign: '−' },
   { key: 'extra', label: 'Помощь сверх резерва', sign: '−', optional: true },
   { key: 'subsidies', label: 'Субсидии регионам', sign: '−', optional: true },
@@ -24,10 +25,10 @@ const ROWS: Array<{ key: keyof BudgetRow; label: string; sign: string; optional?
 
 /** Из чего сложился лимит проектов в каждом сценарии. */
 export function BudgetTable({ run }: { run: RunDetails }) {
-  const { budget, fund, reserve, calendar } = run.snapshot;
+  const { budget, fund, reserve } = run.snapshot;
   if (!budget) return null;
   const codes = Object.keys(budget);
-  const rows = ROWS.filter((row) => !row.optional || codes.some((code) => Number(budget[code][row.key]) !== 0));
+  const rows = ROWS.filter((row) => !row.optional || codes.some((code) => Number(budget[code][row.key] ?? 0) !== 0));
   return (
     <>
       <div className="table-scroll exchange-goals">
@@ -51,17 +52,6 @@ export function BudgetTable({ run }: { run: RunDetails }) {
       <ul className="kg-links exchange-goals">
         {fund ? <li>{describeFund(fund)}</li> : null}
         {reserve ? <li>{describeReserve(reserve)}</li> : null}
-        {calendar?.length ? (
-          <li>
-            Свободно для проектов по срокам:{' '}
-            {calendar.map((row) => {
-              const day = row.date.split('-').reverse().join('.');
-              return Number(row.left) < 0
-                ? `к ${day} не хватает ${formatNumber(row.left.slice(1))} млн`
-                : `к ${day} ${formatNumber(row.left)} млн`;
-            }).join(', ')}.
-          </li>
-        ) : null}
       </ul>
     </>
   );

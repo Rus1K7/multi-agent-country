@@ -12,6 +12,8 @@ import {
 import { AgencyFacts } from '../components/exchange/AgencyFacts';
 import { Income } from '../components/exchange/Income';
 import { BudgetPolicyCard, BudgetTable } from '../components/exchange/Budget';
+import { CashTable, PaymentTable } from '../components/exchange/Cash';
+import { ObligationsCard } from '../components/exchange/Obligations';
 import { Risks } from '../components/exchange/Risks';
 import { Subsidies } from '../components/exchange/Subsidies';
 import { TaskCard } from '../components/exchange/TaskCard';
@@ -25,6 +27,7 @@ import {
   NEEDS,
   STATUSES,
   agencyName,
+  conclusionText,
   describeEntry,
   describeGap,
   describeSubsidy,
@@ -284,6 +287,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             onPublished={() => setPulse((value) => value + 1)}
             onError={report}
           />
+          <ObligationsCard
+            planId={view?.plan_id}
+            disabled={offline}
+            onSaved={() => setPulse((value) => value + 1)}
+            onError={report}
+          />
           <BudgetPolicyCard
             planId={view?.plan_id}
             disabled={offline}
@@ -374,7 +383,7 @@ function Runs({
                   <ul className="exchange-decisions">
                     {run.evidence.map((item) => (
                       <li key={`${item.kind}-${item.subject}`}>
-                        {subjectName(item.subject)}, {NEEDS[item.kind] ?? item.kind}: {fieldValue(item.decision)}{' · '}
+                        {subjectName(item.subject)}, {NEEDS[item.kind] ?? item.kind}: {conclusionText(item.kind, item.decision)}{' · '}
                         <Link to={`/knowledge?rule=${item.decided_by}&at=${view.started_at.slice(0, 10)}`}>
                           правило {item.decided_by}
                         </Link>
@@ -515,6 +524,7 @@ function Variants({ run }: { run: RunDetails }) {
       <section className="exchange-variants" aria-label={`Баланс расчёта № ${run.number}`}>
         <h3>Расчёт № {run.number}: наборы не сравнивались</h3>
         <BudgetTable run={run} />
+        <CashTable run={run} />
       </section>
     );
   }
@@ -532,6 +542,8 @@ function Variants({ run }: { run: RunDetails }) {
         Лимит {formatNumber(run.details.common_limit)} млн, свободно {formatNumber(run.details.available_hours)} ч.
       </p>
       <BudgetTable run={run} />
+      <CashTable run={run} />
+      <PaymentTable run={run} />
       <Goals run={run} />
       <div className="table-scroll exchange-table">
         <table className="data-table">
@@ -585,7 +597,7 @@ function Conclusions({ view }: { view: ProcessView }) {
             <div key={name}>
               <dt>{fieldLabel(name)}</dt>
               <dd>
-                {fieldValue(row.value)} <span className="muted-text">правило {row.rule}</span>
+                {conclusionText(name, row.value)} <span className="muted-text">правило {row.rule}</span>
               </dd>
             </div>
           ))}
