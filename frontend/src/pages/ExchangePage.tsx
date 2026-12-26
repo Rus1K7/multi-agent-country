@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   exchangeApi,
-  readToken,
-  writeToken,
   type JournalEntry,
   type ProcessSummary,
   type ProcessView,
@@ -15,9 +13,10 @@ import { AgencyFacts } from '../components/exchange/AgencyFacts';
 import { Income } from '../components/exchange/Income';
 import { Risks } from '../components/exchange/Risks';
 import { TaskCard } from '../components/exchange/TaskCard';
-import { SelectField, TextField } from '../components/fields';
+import { SelectField } from '../components/fields';
 import { Badge, Button, Card, CardHead, EmptyState, InfoNote, PageHeader } from '../components/ui';
 import { formatDateTime } from '../lib/dates';
+import { knowledgeApi } from '../api/knowledgeClient';
 import { messageOf, useActionKey } from '../lib/actions';
 import {
   FINISHED,
@@ -29,139 +28,17 @@ import {
   fieldValue,
   signed,
 } from '../lib/exchange';
+import { pathText } from '../lib/knowledge';
 import { formatNumber } from '../lib/money';
 import { ApiError } from '../types';
+import { useSeat } from './SeatShell';
 
 const FAST = 700;
 const SLOW = 3000;
 
 export default function ExchangePage() {
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [checking, setChecking] = useState(() => Boolean(readToken()));
-
-  useEffect(() => {
-    if (!readToken()) return;
-    exchangeApi
-      .me()
-      .then(setUser)
-      .catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 401) writeToken(null);
-      })
-      .finally(() => setChecking(false));
-  }, []);
-
-  useEffect(() => {
-    const previous = document.title;
-    document.title = `Нордгард — обмен агентов${user ? `, ${user.agency_name}` : ''}`;
-    return () => {
-      document.title = previous;
-    };
-  }, [user]);
-
-  const leave = useCallback(() => {
-    writeToken(null);
-    setUser(null);
-  }, []);
-
-  function logout(): void {
-    exchangeApi.logout().catch(() => undefined).finally(leave);
-  }
-
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <Link to="/exchange" className="brand">
-            <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-word">НОРДГАРД</span>
-            <span className="brand-divider" aria-hidden="true">/</span>
-            <span className="brand-sub">{user ? user.agency_name : 'Обмен ведомств'}</span>
-          </Link>
-          <div className="topbar-meta">
-            {user ? (
-              <>
-                <span>{user.name}</span>
-                <button type="button" className="exchange-logout" onClick={logout}>
-                  Выйти
-                </button>
-              </>
-            ) : (
-              <span>Учебные данные</span>
-            )}
-          </div>
-        </div>
-      </header>
-      <main className="main" id="main-content">
-        {checking ? null : user ? (
-          <Workspace key={user.login} user={user} onSessionLost={leave} />
-        ) : (
-          <LoginForm
-            onLogin={(token, next) => {
-              writeToken(token);
-              setUser(next);
-            }}
-          />
-        )}
-      </main>
-    </div>
-  );
-}
-
-function LoginForm({ onLogin }: { onLogin: (token: string, user: SessionUser) => void }) {
-  const [login, setLogin] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const reply = await exchangeApi.login(login.trim(), password);
-      onLogin(reply.token, reply.user);
-    } catch (reason) {
-      setError(messageOf(reason));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card className="exchange-login">
-      <CardHead
-        title="Вход для ведомств"
-        subtitle="Каждое ведомство видит только свою часть обмена. Чтобы показать два сеанса, войдите во второй вкладке от другого ведомства."
-      />
-      <form onSubmit={(event) => void submit(event)}>
-        <TextField label="Логин" value={login} onValueChange={setLogin} disabled={busy} required />
-        <div className="field">
-          <label htmlFor="exchange-password" className="field-label">
-            Пароль<span className="required" aria-hidden="true"> *</span>
-          </label>
-          <div className="input-wrap">
-            <input
-              id="exchange-password"
-              type="password"
-              className="input"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
-              disabled={busy}
-            />
-          </div>
-        </div>
-        {error ? <p className="field-error" role="alert">{error}</p> : null}
-        <Button type="submit" disabled={busy || !login.trim() || !password}>
-          {busy ? 'Входим…' : 'Войти'}
-        </Button>
-      </form>
-      <p className="field-hint">
-        Учебные логины: minfin, minzdrav, minnauki, minobr, mintrud, kazna. Пароль задан в файле
-        .env.example.
-      </p>
-      <Link to="/overview" className="text-link">Вернуться к расчёту бюджета</Link>
-    </Card>
-  );
+  const { user, leave } = useSeat();
+  return <Workspace key={user.login} user={user} onSessionLost={leave} />;
 }
 
 function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: () => void }) {
@@ -272,7 +149,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       const plan = planId === undefined
         ? await exchangeApi.createPlan(planKey.current())
         : await exchangeApi.getPlan(planId);
-      const process = await exchangeApi.startProcess(plan.id, plan.revision, startKey.current());
+      const { latest } = await knowledgeApi.versions();
+      const process = await exchangeApi.startProcess(plan.id, plan.revision, latest, startKey.current());
       planKey.reset();
       startKey.reset();
       open(process.process_id);
@@ -351,7 +229,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               <Badge tone={status.tone}>{status.label}</Badge>
               <span>{status.hint}</span>
               <span className="muted-text">
-                Версия плана {view.revision}
+                Версия плана {view.revision}, базы знаний {view.knowledge_version}
                 {updatedAt ? ` · обновлено ${formatDateTime(updatedAt)}` : ''}
               </span>
             </div>
@@ -371,7 +249,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               onError={report}
             />
           ))}
-          {view.runs ? <Runs runs={view.runs} onError={report} /> : null}
+          {view.runs ? <Runs runs={view.runs} view={view} onError={report} /> : null}
           <Conclusions view={view} />
         </>
       ) : null}
@@ -396,7 +274,15 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   );
 }
 
-function Runs({ runs, onError }: { runs: RunSummary[]; onError: (reason: unknown) => void }) {
+function Runs({
+  runs,
+  view,
+  onError,
+}: {
+  runs: RunSummary[];
+  view: ProcessView;
+  onError: (reason: unknown) => void;
+}) {
   const [details, setDetails] = useState<RunDetails | null>(null);
   const [opened, setOpened] = useState<number | null>(null);
 
@@ -448,8 +334,18 @@ function Runs({ runs, onError }: { runs: RunSummary[]; onError: (reason: unknown
                 <ul className="exchange-decisions">
                   {run.evidence.map((item) => (
                     <li key={`${item.kind}-${item.subject}`}>
-                      {item.subject}, {NEEDS[item.kind] ?? item.kind}: {fieldValue(item.decision)}{' '}
-                      <span className="muted-text">правило {item.decided_by}</span>
+                      {item.subject}, {NEEDS[item.kind] ?? item.kind}: {fieldValue(item.decision)}{' · '}
+                      <Link to={`/knowledge?rule=${item.decided_by}&at=${view.started_at.slice(0, 10)}`}>
+                        правило {item.decided_by}
+                      </Link>
+                      {item.paths.map((path) => (
+                        <div key={path.join()} className="muted-text">
+                          <Link to={`/knowledge?path=${encodeURIComponent(path.join(','))}&version=${view.knowledge_version}`}>
+                            почему спросили
+                          </Link>
+                          : {pathText(path)}
+                        </div>
+                      ))}
                     </li>
                   ))}
                 </ul>

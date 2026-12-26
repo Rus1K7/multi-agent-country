@@ -3960,3 +3960,167 @@ dialog.dialog::backdrop {
   font-weight: 650;
   cursor: pointer;
 }
+
+/* ---------- База знаний ---------- */
+
+.kg-bar {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr;
+  gap: 16px;
+}
+
+.kg-scroll {
+  overflow-x: auto;
+}
+
+.kg-canvas {
+  position: relative;
+  margin: 0 auto;
+}
+
+.kg-canvas svg {
+  position: absolute;
+  inset: 0;
+}
+
+.kg-edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+}
+
+.kg-edge.is-main {
+  stroke: var(--teal);
+  stroke-width: 2;
+}
+
+.kg-node {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kg-node:hover {
+  background: var(--surface-3);
+}
+
+.kg-node.is-root {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.kg-node small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.kg-node span {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.kg-node--goal,
+.kg-node--program {
+  border-left-color: var(--gold);
+}
+
+.kg-node--risk {
+  border-left-color: var(--danger);
+}
+
+.kg-node--project {
+  border-left-color: var(--teal);
+}
+
+.kg-node--kpi,
+.kg-node--resource,
+.kg-node--group,
+.kg-node--source {
+  border-left-color: #7fa7bf;
+}
+
+.kg-node--agency {
+  border-left-color: var(--navy);
+}
+
+.kg-heading,
+.kg-norm h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.kg-heading {
+  margin-top: 16px;
+}
+
+.kg-links {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.kg-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal-dark);
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kg-link:hover {
+  text-decoration: underline;
+}
+
+.kg-norm,
+.kg-draft {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 13.5px;
+}
+
+.kg-norm p,
+.kg-rule p {
+  margin: 0;
+}
+
+.kg-norm summary {
+  color: var(--teal-dark);
+  cursor: pointer;
+}
+
+.kg-rule {
+  display: grid;
+  gap: 3px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-soft);
+  font-size: 13.5px;
+}
+
+@media (max-width: 780px) {
+  .kg-bar {
+    grid-template-columns: 1fr;
+  }
+}

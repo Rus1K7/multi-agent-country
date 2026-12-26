@@ -65,7 +65,7 @@ export interface RunSummary {
   june?: string;
   worst_scenario?: string;
   waiting_for: Need[];
-  evidence: Array<Need & { decision: string; decided_by: string; chain: string[] }>;
+  evidence: Array<Need & { decision: string; decided_by: string; paths: string[][]; chain: string[] }>;
 }
 
 export interface ProcessView {
@@ -76,6 +76,8 @@ export interface ProcessView {
   reason: string | null;
   agency: string;
   busy: boolean;
+  started_at: string;
+  knowledge_version: number;
   conclusions: Record<string, Record<string, Conclusion>>;
   tasks: Task[];
   runs?: RunSummary[];
@@ -305,7 +307,7 @@ interface RequestOptions {
   key?: string;
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {};
   const token = readToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -339,7 +341,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return body as T;
 }
 
-const id = encodeURIComponent;
+export const id = encodeURIComponent;
 
 export const exchangeApi = {
   login: (login: string, password: string) =>
@@ -347,7 +349,7 @@ export const exchangeApi = {
   me: () => request<SessionUser>('/me'),
   logout: () => request<void>('/sessions/current', { method: 'DELETE' }),
   createPlan: (key: string) => request<{ id: number; revision: number }>('/plans', { method: 'POST', body: {}, key }),
-  startProcess: (planId: number, revision: number, key: string) =>
+  startProcess: (planId: number, revision: number, knowledgeVersion: number, key: string) =>
     request<{ process_id: string }>(`/plans/${planId}/processes`, {
       method: 'POST',
       key,
@@ -355,7 +357,7 @@ export const exchangeApi = {
         revision,
         profile: 'expanded_v2',
         scenario_codes: ['S0', 'S1', 'S2', 'S3'],
-        knowledge_version: 1,
+        knowledge_version: knowledgeVersion,
       },
     }),
   listPlans: () => request<{ items: Array<{ id: number; revision: number }> }>('/plans'),

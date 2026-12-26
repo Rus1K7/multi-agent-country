@@ -8,13 +8,18 @@ import ResultPage from './pages/ResultPage';
 import HistoryPage from './pages/HistoryPage';
 import ChecksPage from './pages/ChecksPage';
 import ExchangePage from './pages/ExchangePage';
+import KnowledgePage from './pages/KnowledgePage';
+import { SeatShell } from './pages/SeatShell';
 import { AppProvider } from './state/AppContext';
 
 export default function App() {
   return (
     <Routes>
       {/* Отдельно от рабочего места Минфина: чужое ведомство не загружает его данные. */}
-      <Route path="exchange" element={<ExchangePage />} />
+      <Route element={<SeatShell />}>
+        <Route path="exchange" element={<ExchangePage />} />
+        <Route path="knowledge" element={<KnowledgePage />} />
+      </Route>
       <Route
         element={
           <AppProvider>
