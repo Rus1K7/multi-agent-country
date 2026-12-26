@@ -365,6 +365,9 @@ def test_m08_expected_values_follow_from_probability():
 def test_m20_threshold_is_compared_exactly(disputes, cases, asked):
     process = _started(setup=_setup(disputes={"disputes": disputes, "cases": cases}))
     assert bool(_events(process, "supply.request")) == asked
+    # Молчание не считается согласием: решение должно быть принято явным правилом.
+    fired = [code for code in _rules_fired(process, "EDU") if code in ("E05", "E06")]
+    assert fired == ["E05" if asked else "E06"]
 
 
 def test_m20_many_disputes_lead_to_a_question_not_a_penalty():
@@ -433,6 +436,7 @@ def test_m22_region_confirms_one_then_two():
     _confirm(process, "1")
     refusal = _events(process, "subsidy.decision")[-1]["payload"]
     assert (refusal["decision"], refusal["shortage"]) == ("denied", "1")
+    assert process.runs[-1]["subsidies"][0]["shortage"] == "1"
     assert process.runs[-1]["snapshot"]["scenarios"]["S3"]["limit"] == "109"  # отказ ничего не стоит
 
     _confirm(process, "2")
@@ -461,6 +465,10 @@ def test_subsidy_goes_to_the_named_region():
     process = _with_subsidy(region="NORTH")
     assert _events(process, "cofinancing.request")[0]["recipient"] == "NORTH"
     assert not process.view("SOUTH")["events"]
+    south = _with_subsidy()
+    _confirm(south, "2")
+    evidence, = [e for e in south.runs[-1]["evidence"] if e["kind"] == "cofinancing"]
+    assert [path[-1] for path in evidence["paths"]] == ["agency:SOUTH"]  # «почему спросили»
 
 
 def test_old_plan_gets_new_facts_without_losing_its_own():

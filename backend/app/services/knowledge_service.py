@@ -155,8 +155,9 @@ def _norm(conn, code, at):
 def _rule(rule):
     return {**{k: rule[k] for k in ("code", "version", "owner", "level", "trigger", "basis",
                                     "basis_code", "math_ref") if k in rule},
-            "conditions": rule.get("all", []), "requires": rule.get("requires", []),
-            "actions": [{k: a[k] for k in ("action", "field", "value", "type", "recipient") if k in a}
+            "conditions": rule.get("all", []), "any_of": rule.get("any", []), "requires": rule.get("requires", []),
+            "actions": [{k: a[k] for k in ("action", "field", "value", "type", "recipient",
+                                                "recipient_from") if k in a}
                         for a in rule["then"]]}
 
 

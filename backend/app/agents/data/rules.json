@@ -646,7 +646,7 @@
         {"action": "derive", "field": "answer", "value": "sent"},
         {"action": "emit", "type": "supply.response", "recipient": "EDU", "valid_until": "evidence_valid_until"}
       ],
-      "explain": "Срок поставки $resource_code подтверждён документом $evidence_code: $delivery_date.",
+      "explain": "Срок поставки для проекта $project_code подтверждён документом $evidence_code: $delivery_date.",
       "basis_code": "NG-SUPPLY-01",
       "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
       "math_ref": "β1",
@@ -664,7 +664,7 @@
         {"action": "derive", "field": "answer", "value": "awaiting_evidence"},
         {"action": "emit", "type": "supply.unknown", "recipient": "EDU", "payload": {"reason_code": "answer"}}
       ],
-      "explain": "Подтверждённого срока поставки $resource_code нет. Вопрос передан сотруднику.",
+      "explain": "Подтверждённого срока поставки для проекта $project_code нет. Вопрос передан сотруднику.",
       "basis_code": "NG-SUPPLY-01",
       "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
       "math_ref": "β1",

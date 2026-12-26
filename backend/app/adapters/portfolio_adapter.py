@@ -160,6 +160,7 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, 
 def _subsidy(code, terms, answer):
     """Кто сколько платит. До ответа региона из лимита вычитается плановая федеральная часть."""
     decision, cost = answer.get("decision", "unknown"), Decimal(terms["full_cost"])
+    required = cost * terms["share_pct"] / 100
     if decision == "denied":
         regional, federal = Decimal(answer["regional"]), Decimal(0)
     elif decision == "allowed":
@@ -167,8 +168,9 @@ def _subsidy(code, terms, answer):
         federal = cost - regional
     else:
         regional = None
-        federal = cost * (100 - terms["share_pct"]) / 100
+        federal = cost - required
     return {"code": code, "decision": decision, "region": terms["region"],
             "full_cost": terms["full_cost"], "share_pct": terms["share_pct"],
             "regional": None if regional is None else fmt_decimal(regional),
+            "shortage": fmt_decimal(required - regional) if decision == "denied" else None,
             "federal": fmt_decimal(federal)}
