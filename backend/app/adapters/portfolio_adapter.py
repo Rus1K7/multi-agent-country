@@ -3,10 +3,12 @@ import json
 import re
 from decimal import Decimal
 from fractions import Fraction
+from itertools import product
 from pathlib import Path
 
 from ..model.alpha import emergency_reserve, fund_transfer
-from ..model.cash import deviation, first_gap, least, needs, schedule
+from ..model import cash as schedules
+from ..model.cash import least, needs
 from ..model.debt import debt_checks, interest, price_growth
 from ..model.portfolio import calculate, text
 from ..utils import fmt_decimal
@@ -50,7 +52,7 @@ def _merge(default, saved):
 
 # Что можно менять в плане: тип объекта -> поле -> где лежит значение.
 EDITABLE = {
-    "project": ("hours", "savings", "nominal_cost", "additional_income"),
+    "project": ("hours", "savings", "nominal_cost", "additional_income", "volume"),
     "scenario": ("limit",),
     "resource": ("total",),
     "cash": ("limit",),
@@ -87,6 +89,8 @@ def apply_changes(inputs, changes):
                 if not isinstance(value, dict) or not set(value) <= set(inputs["scenarios"]):
                     raise ChangeError(i, "Укажите значения по сценариям.")
                 value = {**inputs["projects"][code][field], **value}
+            elif field == "volume":
+                value = _volume(value, i)
             inputs["projects"][code][field] = value
         elif kind == "scenario" and inputs.get("income"):
             raise ChangeError(i, "Лимит рассчитан из доходов. Загрузите новую книгу.")
@@ -127,6 +131,18 @@ def apply_changes(inputs, changes):
 def _money(value, index):
     if not isinstance(value, str) or not MONEY.fullmatch(value):
         raise ChangeError(index, "Укажите сумму в млн, не меньше нуля.")
+    return value
+
+
+def _volume(value, index):
+    """Какой частью можно запустить проект. None — только целиком."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or set(value) != {"min_pct", "step_pct"}:
+        raise ChangeError(index, "Укажите наименьший объём и шаг в процентах.")
+    low, step = (Decimal(_percent(value[k], index)) for k in ("min_pct", "step_pct"))
+    if not step or (100 - low) / step > 1000:
+        raise ChangeError(index, "Шаг объёма — больше нуля и не мельче тысячной части.")
     return value
 
 
@@ -242,8 +258,10 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, 
         projects[code] = {
             "hours": row["hours"],
             "savings": row["savings"],
-            "cost": {c: text(Fraction(x) + growth) for c, x in row["nominal_cost"].items()}
-            if growth else dict(row["nominal_cost"]),
+            "cost": {c: x if x is None or not growth else text(Fraction(x) + growth)
+                     for c, x in row["nominal_cost"].items()},
+            "volume": {"max": "100", "min": row["volume"]["min_pct"], "step": row["volume"]["step_pct"]}
+            if row.get("volume") else None,
             "growth": text(growth),
             "income": dict(row["additional_income"]),
             "expected": expected,
@@ -263,6 +281,7 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, 
         "reserve": alpha["reserve"],
         "calendar": alpha["calendar"],
         "payments": alpha["payments"],
+        "schedules": alpha["schedules"],
         "debt": alpha["debt"],
         "subsidies": funded,
         "unconfirmed": alpha["unconfirmed"] + [s["code"] for s in funded
@@ -300,7 +319,8 @@ def _subsidy(code, terms, answer):
 def contract_needs(inputs):
     """Сколько целевых денег нужно к каждому сроку. Об этом спрашивают Казначейство."""
     register = inputs["budget"]["obligations"]
-    return {day: text(x) for day, x in zip(DATES, needs(obligations.lines(register, CONTRACTS), 3))}
+    lines = [ways[0] for ways in obligations.choices(register, CONTRACTS)]
+    return {day: text(x) for day, x in zip(DATES, needs(lines, 3))}
 
 
 def _alpha(inputs, fund, emergency, cash, rate, federal):
@@ -312,7 +332,8 @@ def _alpha(inputs, fund, emergency, cash, rate, federal):
     if budget is None:  # план прежней версии: баланса в нём нет
         return {"limits": {c: text(x - federal) for c, x in limits.items()}, "budget": None,
                 "fund": None, "reserve": None, "calendar": [], "unconfirmed": [], "hours": {},
-                "june": inputs["june_limit"], "payments": None, "debt": None}
+                "june": inputs["june_limit"], "payments": None, "debt": None,
+                "schedules": []}
     plan, policy = inputs.get("income") or budget, budget["policy"]
     money = {k: Fraction(plan["parameters"][k]) for k in (
         "opening_balance", "borrowing", "fund_contribution", "current_payments", "repayment")}
@@ -323,8 +344,10 @@ def _alpha(inputs, fund, emergency, cash, rate, federal):
     extra = policy["reserve"]["extra"]
     aid = Fraction(extra["amount"]) if extra else Fraction(0)
 
-    contracts = obligations.lines(budget["obligations"], CONTRACTS)
-    general = obligations.lines(budget["obligations"], GENERAL)
+    register = budget["obligations"]
+    contracts = [ways[0] for ways in obligations.choices(register, CONTRACTS)]
+    options = [list(lines) for lines in product(*obligations.choices(register, GENERAL))]
+    general = options[0]  # графики по заявкам ведомств
     tied, silent = _tied(budget["cash"], cash)
     due, latest = needs(contracts, 3), needs(general, 3)
     withheld = Fraction(budget["cash"]["withheld"])
@@ -400,9 +423,13 @@ def _alpha(inputs, fund, emergency, cash, rate, federal):
                 service={c: money["repayment"] + x for c, x in due_interest.items()},
                 incomes={c: Fraction(plan["scenarios"][c]["income"]) for c in limits},
                 share=Fraction(budget["debt"]["service_pct"]) / 100)]},
-        # Сколько кассы есть у строк реестра до проектов, нарастающим итогом.
-        "payments": {CONTRACTS: [text(x) for x in tied],
-                     GENERAL: [text(worst[day] + latest[t]) for t, day in enumerate(DATES)]},
+        # Касса строк реестра до проектов, нарастающим итогом, и сами строки.
+        "payments": _payments(inputs, register, tied, [
+            worst[day] + latest[t] for t, day in enumerate(DATES)]),
+        # Свободная касса при каждом сочетании разрешённых графиков.
+        "schedules": [] if len(options) == 1 else [
+            {"left": {day: text(worst[day] + latest[t] - need)
+                      for t, (day, need) in enumerate(zip(DATES, needs(lines, 3)))}} for lines in options],
         "hours": {key: emergency[name] for key, name in (
             ("emergency_used", "hours_used"), ("emergency_reserved", "hours_reserved"))
             if emergency and emergency.get(name) is not None}}
@@ -460,28 +487,38 @@ def _early_income(inputs, budget):
     return [Fraction(budget["cash"]["income"][day]) for day in DATES[:2]]
 
 
+def _payments(inputs, register, tied, general):
+    def lines(source):
+        return [{"code": ways[0].code, "total": text(ways[0].total), "wish": list(map(text, ways[0].wish)),
+                 "ways": [{"low": list(map(text, way.low)), "high": list(map(text, way.high))}
+                          for way in ways]} for ways in obligations.choices(register, source)]
+    free = lines(GENERAL)
+    return {
+        # Зависит ли график от выбранных проектов.
+        "movable": any(len(row["ways"]) > 1 or row["ways"][0]["low"] != row["ways"][0]["high"] for row in free),
+        "sources": [
+            {"code": CONTRACTS, "projects": ["0", "0", "0"], "limits": list(map(text, tied)),
+             "lines": lines(CONTRACTS)},
+            {"code": GENERAL, "projects": ["0", inputs["june_share"], "1"], "limits": list(map(text, general)),
+             "lines": free}]}
+
+
 def payment_plan(inputs, snapshot, result):
     """График по строкам реестра после выбора проектов. None, если кассы не хватает.
 
     График выбирают последним: сначала узнают, каким проектам нужны деньги к сроку."""
-    if not snapshot["payments"]:
+    payments = snapshot["payments"]
+    found = payments and schedules.payment_plan(payments, Fraction(result.get("cost") or 0))
+    if not found:
         return None
-    share = Fraction(snapshot["cash"][0]["share"])
-    cost = Fraction(result.get("cost") or 0)
-    projects = [Fraction(0), cost * share, cost]
-    register, rows, moved = inputs["budget"]["obligations"], [], Fraction(0)
-    for source, caps in snapshot["payments"].items():
-        lines = obligations.lines(register, source)
-        caps = [Fraction(x) - (projects[t] if source == GENERAL else 0) for t, x in enumerate(caps)]
-        if first_gap(lines, caps):
-            return None
-        plan = schedule(lines, caps)
-        moved += deviation(lines, plan)
-        rows += [{"code": line.code, "title": register[line.code]["title"], "source": source,
-                  "total": text(line.total), "moved": text(deviation([line], plan)),
-                  "amounts": dict(zip(DATES, map(text, plan[line.code]))),
-                  "wish": dict(zip(DATES, map(text, line.wish)))} for line in lines]
-    return {"lines": rows, "moved": text(moved)}
+    plans, moved = found
+    register = inputs["budget"]["obligations"]
+    return {"moved": text(moved), "lines": [
+        {"code": row["code"], "title": register[row["code"]]["title"], "source": source["code"],
+         "total": row["total"], "amounts": dict(zip(DATES, map(text, plans[row["code"]]))),
+         "wish": dict(zip(DATES, row["wish"])),
+         "moved": text(sum(abs(x - Fraction(w)) for x, w in zip(plans[row["code"]], row["wish"])))}
+        for source in payments["sources"] for row in source["lines"]]}
 
 
 def _transfer(report, policy, code, planned):

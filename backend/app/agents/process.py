@@ -449,6 +449,9 @@ class Process:
             "next_action": self._next_action(result),
             "pending": result.get("pending", []), "waiting_for": waiting_for,
             "subsidies": snapshot["subsidies"],
+            # Доказан ли оптимум. Для bounded указано, насколько план может быть лучше.
+            "certainty": result.get("certainty"), "bound": result.get("bound"),
+            "volumes": result.get("volumes"),
             # «Альфа» не сошлась: отбор остановлен, победителя нет.
             "gap": {"rule": result["rule"], "amount": str(result["gap"]), "date": result.get("date"),
                     "source": result.get("source"), "codes": result.get("codes", [])}
@@ -470,6 +473,8 @@ class Process:
     def _next_action(self, result):
         if result["status"] == "ok":
             return "review_ok"
+        if result["status"] == "search_incomplete":
+            return "check_bound"
         if result["status"] != "insufficient_data":
             return "change_plan"
         # Ждать есть смысл, только если вопрос по каждому предмету кому-то задан.

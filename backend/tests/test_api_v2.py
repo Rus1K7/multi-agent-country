@@ -719,6 +719,28 @@ def test_a04_a05_through_api(seats):
     assert limit(3) == "149"
 
 
+# ----- объёмы и разрешённые графики (M39, M40) -----
+
+def test_volumes_and_schedule_options_through_api(seats):
+    finance = seats["FINANCE"]
+    plan_id = finance.send("/plans", {}, 201)["id"]
+    row = {"title": "Ремонт", "agency": "HEALTH", "basis": "Договор № 3", "source": "GENERAL",
+           "quantity": "0", "tariff": "0", "fixed": "20", "schedule": {
+               "kind": "options", "values": {"2027-06-30": "20"}, "options": [{"2027-12-31": "20"}]}}
+    changes = [{"object": "obligation:RP-3", "field": "new", "value": row},
+               {"object": "cash:2027-06-30", "field": "limit", "value": "40"},
+               {"object": "scenario:S3", "field": "limit", "value": "150"},
+               {"object": "project:A", "field": "volume", "value": {"min_pct": "20", "step_pct": "10"}}]
+    seats["HEALTH"].send(f"/plans/{plan_id}", {"revision": 1, "changes": changes[3:]}, 422, "PATCH")
+    finance.send(f"/plans/{plan_id}", {"revision": 1, "changes": changes}, 200, "PATCH")
+    run = finance.get(f"/processes/{_start_plan(seats, plan_id, 2)}")["runs"][-1]
+    assert (run["result"], run["certainty"], run["bound"]) == ("ok", "optimal", None)
+    details = finance.get(f"/runs/{run['run_id']}")
+    repair, = [x for x in details["details"]["payments"]["lines"] if x["code"] == "RP-3"]
+    assert repair["amounts"]["2027-12-31"] == "20"
+    assert any("volumes" in v for v in details["details"]["variants"])
+
+
 # ----- загрузка доходов (M43) -----
 
 def _upload(seat, plan_id, content, status=201, name="Доходы.xlsx"):

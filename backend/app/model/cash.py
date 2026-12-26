@@ -5,7 +5,7 @@
 """
 from collections import deque, namedtuple
 from fractions import Fraction
-from itertools import accumulate
+from itertools import accumulate, product
 
 ZERO = Fraction(0)
 
@@ -83,6 +83,44 @@ def schedule(lines, limits):
 def deviation(lines, plan):
     return sum((abs(paid - wish) for line in lines for paid, wish in zip(plan[line.code], line.wish)),
                ZERO)
+
+
+def best_schedule(ways, limits):
+    """(график, сумма сдвигов) или None. ways — разрешённые виды каждой строки реестра.
+
+    Из нескольких разрешённых графиков одной работы берётся тот, что ближе к заявке."""
+    best = None
+    for lines in product(*ways):
+        if first_gap(lines, limits):
+            continue
+        plan = schedule(lines, limits)
+        cells = [plan[line.code][t] for t in range(len(limits))
+                 for line in sorted(lines, key=lambda line: line.code)]
+        key = (deviation(lines, plan), cells)
+        if best is None or key < best[0]:
+            best = key, plan
+    return None if best is None else (best[1], best[0][0])
+
+
+def payment_plan(payments, cost):
+    """График всех строк, когда проектам нужна сумма cost. None, если кассы не хватает."""
+    plans, moved = {}, ZERO
+    for source in payments["sources"]:
+        taken = [cost * Fraction(share) for share in source["projects"]]
+        limits = [Fraction(limit) - part for limit, part in zip(source["limits"], taken)]
+        found = best_schedule([[_read(row, way) for way in row["ways"]] for row in source["lines"]], limits)
+        if found is None:
+            return None
+        plans.update(found[0])
+        moved += found[1]
+    return plans, moved
+
+
+def _read(row, way):
+    def numbers(values):
+        return [Fraction(x) for x in values]
+    return Line(row["code"], Fraction(row["total"]), numbers(way["low"]), numbers(way["high"]),
+                numbers(row["wish"]))
 
 
 class _Graph:
