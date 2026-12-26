@@ -42,6 +42,17 @@ const MESSAGES: Record<string, string> = {
   'guarantee.unknown': 'подтверждения пока нет',
   'admission.decision': 'решение о допуске',
   'evidence.recorded': 'сотрудник внёс подтверждение',
+  'project.submitted': 'заявка принята к отбору',
+  'resource.check': 'проверка мощности',
+  'overlap.suspected': 'возможно пересечение групп',
+  'source.request': 'запрос по источнику',
+  'source.decision': 'решение по источнику',
+  'source.unknown': 'перечня целей пока нет',
+  'overlap.request': 'запрос о пересечении группы',
+  'overlap.response': 'ответ о пересечении группы',
+  'overlap.unknown': 'группа ещё не сверена',
+  'joint.decision': 'решение о совместном выборе',
+  'readiness.decision': 'решение о готовности',
 };
 
 const IGNORED: Record<string, string> = {
@@ -50,6 +61,29 @@ const IGNORED: Record<string, string> = {
   expired: 'Срок действия сообщения истёк. На решение не влияет.',
   old_fact: 'Пришёл более старый факт. Действует последний.',
   unlinked: 'Ответ не относится ни к одному запросу.',
+};
+
+/** Решения, которых ждёт отбор. */
+export const NEEDS: Record<string, string> = {
+  admission: 'медицинский допуск',
+  readiness: 'готовность',
+  source: 'источник',
+  joint_choice: 'совместный выбор',
+};
+
+export const REACTIONS: Record<string, { label: string; tone: Tone }> = {
+  observe: { label: 'Наблюдать', tone: 'success' },
+  act: { label: 'Нужна мера', tone: 'warning' },
+  escalate: { label: 'Эскалация', tone: 'danger' },
+  not_assessed: { label: 'Не оценён', tone: 'neutral' },
+};
+
+export const NEXT_STEPS: Record<string, string> = {
+  review_on_date: 'Пересмотреть в срок.',
+  apply_measure: 'Выполнить меру в срок.',
+  escalate: 'Передать руководителю.',
+  request_range: 'Вероятность неизвестна. Укажите возможный ущерб хотя бы для двух сценариев.',
+  approve_reserve: 'Ущерб указан. Величину резерва должны утвердить отдельно.',
 };
 
 const REFUSALS: Record<string, string> = {
@@ -145,6 +179,8 @@ export function describeViolation(violation: Violation): string {
       return `${violation.project}: нет сведений об источнике`;
     case 'incompatible':
       return `${violation.projects?.join(' и ')} нельзя выбрать вместе`;
+    case 'pair_unknown':
+      return `${violation.projects?.join(' и ')}: пересечение групп не проверено`;
     case 'service_min':
       return (
         `${violation.unit}: гарантировано ${formatNumber(violation.available)} ` +
@@ -176,6 +212,22 @@ const FIELDS: Record<string, string> = {
   forecast: 'Прогноз',
   decision: 'Решение',
   rule_code: 'Правило',
+  source_code: 'Источник',
+  purpose: 'Цель',
+  other_project: 'Второй проект',
+  group_code: 'Код группы',
+  period: 'Период',
+  seats: 'Мест',
+  overlap: 'Группа общая',
+  people: 'Человек в группе',
+  resource_code: 'Ресурс',
+  required: 'Нужно',
+  confirmed: 'Подтверждено',
+  allowed_purposes: 'Разрешённые цели',
+  base: 'Сейчас',
+  depends_on_reserve: 'Зависит от резерва',
+  resource_name: 'Что нужно',
+  own_group: 'Своя группа',
 };
 
 const VALUES: Record<string, string> = {
@@ -193,13 +245,20 @@ const VALUES: Record<string, string> = {
   admission: 'Допуск',
   confirmed_guarantee: 'Подтверждённая гарантия',
   decided_by: 'Решено по правилу',
+  readiness: 'Готовность',
+  source: 'Источник',
+  source_permission: 'Разрешение источника',
+  joint_choice: 'Совместный выбор',
 };
 
 export function fieldLabel(name: string): string {
   return FIELDS[name] ?? VALUES[name] ?? name;
 }
 
-export function fieldValue(value: string | number | boolean): string {
+export function fieldValue(value: string | number | boolean | string[] | null): string {
+  if (value === null) return 'нет сведений';
+  if (Array.isArray(value)) return value.join(', ') || 'перечень пуст';
+  if (typeof value === 'boolean') return value ? 'да' : 'нет';
   if (typeof value === 'number') return formatNumber(value);
   return VALUES[String(value)] ?? String(value);
 }

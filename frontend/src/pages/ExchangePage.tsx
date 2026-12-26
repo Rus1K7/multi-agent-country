@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   exchangeApi,
@@ -10,41 +10,29 @@ import {
   type RunDetails,
   type RunSummary,
   type SessionUser,
-  type Task,
 } from '../api/exchangeClient';
-import { NumberField, SelectField, TextField } from '../components/fields';
+import { AgencyFacts } from '../components/exchange/AgencyFacts';
+import { Risks } from '../components/exchange/Risks';
+import { TaskCard } from '../components/exchange/TaskCard';
+import { SelectField, TextField } from '../components/fields';
 import { Badge, Button, Card, CardHead, EmptyState, InfoNote, PageHeader } from '../components/ui';
 import { formatDateTime } from '../lib/dates';
+import { messageOf, useActionKey } from '../lib/actions';
 import {
   FINISHED,
+  NEEDS,
   STATUSES,
-  agencyName,
   describeEntry,
   describeViolation,
   fieldLabel,
   fieldValue,
   signed,
 } from '../lib/exchange';
-import { formatNumber, parseDecimal } from '../lib/money';
+import { formatNumber } from '../lib/money';
 import { ApiError } from '../types';
 
 const FAST = 700;
 const SLOW = 3000;
-
-function messageOf(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Не удалось выполнить действие.';
-}
-
-/** Один ключ на одно намерение: повтор после сбоя сети не создаст второе действие. */
-function useActionKey(): { current: () => string; reset: () => void } {
-  const key = useRef<string | null>(null);
-  return {
-    current: () => (key.current ??= crypto.randomUUID()),
-    reset: () => {
-      key.current = null;
-    },
-  };
-}
 
 export default function ExchangePage() {
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -167,7 +155,8 @@ function LoginForm({ onLogin }: { onLogin: (token: string, user: SessionUser) =>
         </Button>
       </form>
       <p className="field-hint">
-        Учебные логины: minfin, minzdrav, minnauki. Пароль задан в файле .env.example.
+        Учебные логины: minfin, minzdrav, minnauki, minobr, mintrud, kazna. Пароль задан в файле
+        .env.example.
       </p>
       <Link to="/overview" className="text-link">Вернуться к расчёту бюджета</Link>
     </Card>
@@ -269,11 +258,14 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     };
   }, [selected, pulse, report]);
 
-  async function start(): Promise<void> {
+  /** Без planId создаётся новый учебный план, иначе берётся его текущая версия. */
+  async function start(planId?: number): Promise<void> {
     setStarting(true);
     setError(null);
     try {
-      const plan = await exchangeApi.createPlan(planKey.current());
+      const plan = planId === undefined
+        ? await exchangeApi.createPlan(planKey.current())
+        : await exchangeApi.getPlan(planId);
       const process = await exchangeApi.startProcess(plan.id, plan.revision, startKey.current());
       planKey.reset();
       startKey.reset();
@@ -297,7 +289,16 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             {canStart ? (
               <>
                 <Link to="/overview" className="text-link">Расчёт бюджета</Link>
-                <Button onClick={() => void start()} disabled={starting || offline}>
+                {view?.status === 'superseded' ? (
+                  <Button onClick={() => void start(view.plan_id)} disabled={starting || offline}>
+                    Согласовать новую версию плана
+                  </Button>
+                ) : null}
+                <Button
+                  variant={view?.status === 'superseded' ? 'secondary' : 'primary'}
+                  onClick={() => void start()}
+                  disabled={starting || offline}
+                >
                   {starting ? 'Запускаем…' : 'Начать согласование'}
                 </Button>
               </>
@@ -366,110 +367,19 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           ))}
           {view.runs ? <Runs runs={view.runs} onError={report} /> : null}
           <Conclusions view={view} />
-          <Journal entries={journal} />
         </>
       ) : null}
+      {canStart ? null : (
+        <AgencyFacts
+          planId={view?.plan_id}
+          disabled={offline}
+          onSaved={() => setPulse((value) => value + 1)}
+          onError={report}
+        />
+      )}
+      <Risks disabled={offline} onError={report} />
+      {view ? <Journal entries={journal} /> : null}
     </>
-  );
-}
-
-function TaskCard({
-  task,
-  view,
-  disabled,
-  onSent,
-  onError,
-}: {
-  task: Task;
-  view: ProcessView;
-  disabled: boolean;
-  onSent: () => void;
-  onError: (reason: unknown) => void;
-}) {
-  const [guaranteed, setGuaranteed] = useState('');
-  const [evidence, setEvidence] = useState('');
-  const [validUntil, setValidUntil] = useState(task.deadline);
-  const [sending, setSending] = useState(false);
-  const key = useActionKey();
-  const value = parseDecimal(guaranteed);
-  const valid = Number.isInteger(value) && value >= 0;
-
-  function edit(setter: (value: string) => void): (value: string) => void {
-    return (next) => {
-      key.reset(); // Другие данные — другое действие.
-      setter(next);
-    };
-  }
-
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault();
-    setSending(true);
-    try {
-      await exchangeApi.respond(view.process_id, view.revision, task.request_id, {
-        evidence_code: evidence.trim(),
-        guaranteed: value,
-        unit: task.unit,
-        territory: task.territory,
-        valid_until: `${validUntil}T23:59:59Z`,
-      }, key.current());
-      key.reset();
-      onSent();
-    } catch (reason) {
-      onError(reason);
-      setSending(false);
-    }
-  }
-
-  return (
-    <Card className="exchange-task">
-      <CardHead
-        kicker={`Запрос: ${agencyName(task.sender)}`}
-        title={`Подтвердите резерв по проекту ${task.project_code}`}
-        subtitle={`Нужно не меньше ${formatNumber(task.minimum)} пациентов, срок до ${task.deadline.split('-').reverse().join('.')}. Передаётся только итоговое число и код документа, внутренние сведения остаются у вас.`}
-        actions={task.escalated ? <Badge tone="warning">Срок ответа истёк</Badge> : undefined}
-      />
-      <form onSubmit={(event) => void submit(event)}>
-        <div className="form-grid form-grid--3">
-          <NumberField
-            label="Гарантированный охват"
-            value={guaranteed}
-            onValueChange={edit(setGuaranteed)}
-            unit="чел."
-            inputMode="numeric"
-            error={guaranteed && !valid ? 'Укажите целое число.' : undefined}
-            disabled={sending}
-            required
-          />
-          <TextField
-            label="Код документа"
-            value={evidence}
-            onValueChange={edit(setEvidence)}
-            placeholder="Например, RES-7"
-            disabled={sending}
-            required
-          />
-          <div className="field">
-            <label htmlFor={`until-${task.request_id}`} className="field-label">Действует до</label>
-            <div className="input-wrap">
-              <input
-                id={`until-${task.request_id}`}
-                type="date"
-                className="input"
-                value={validUntil}
-                onChange={(event) => edit(setValidUntil)(event.target.value)}
-                disabled={sending}
-              />
-            </div>
-          </div>
-        </div>
-        <div className="card-footer-actions">
-          <Button type="submit" disabled={disabled || sending || !valid || !evidence.trim() || !validUntil}>
-            {sending ? 'Отправляем…' : 'Отправить подтверждение'}
-          </Button>
-          <span className="muted-text">Решение о допуске примет агент ведомства, которое спрашивает.</span>
-        </div>
-      </form>
-    </Card>
   );
 }
 
@@ -514,12 +424,24 @@ function Runs({ runs, onError }: { runs: RunSummary[]; onError: (reason: unknown
                 {formatNumber(run.reserve)} млн, {formatNumber(run.hours)} ч.
               </p>
             ) : null}
-            {run.pending.length ? <p>Ждём подтверждения: {run.pending.join(', ')}.</p> : null}
-            {run.evidence.map((item) => (
-              <p key={item.project_code}>
-                Допуск {item.project_code} решён по правилу {item.decided_by}.
+            {run.waiting_for.length ? (
+              <p>
+                Ждём: {run.waiting_for.map((need) => `${NEEDS[need.kind] ?? need.kind} ${need.subject}`).join(', ')}.
               </p>
-            ))}
+            ) : null}
+            {run.evidence.length ? (
+              <details>
+                <summary>Решения ведомств: {run.evidence.length}</summary>
+                <ul className="exchange-decisions">
+                  {run.evidence.map((item) => (
+                    <li key={`${item.kind}-${item.subject}`}>
+                      {item.subject}, {NEEDS[item.kind] ?? item.kind}: {fieldValue(item.decision)}{' '}
+                      <span className="muted-text">правило {item.decided_by}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
             <Button
               variant="secondary"
               size="sm"

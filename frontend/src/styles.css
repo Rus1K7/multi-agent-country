@@ -3869,3 +3869,62 @@ dialog.dialog::backdrop {
     gap: 2px;
   }
 }
+
+.exchange-decisions {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.exchange-run summary {
+  margin-bottom: 8px;
+  color: var(--teal-dark);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.exchange-factlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.exchange-fact {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.exchange-fact h3,
+.exchange-shared h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.exchange-fact p {
+  margin: 0;
+}
+
+.exchange-score .badge {
+  margin-left: 0;
+}
+
+.exchange-shared {
+  margin-top: 18px;
+}
+
+.exchange-riskform {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid var(--teal-line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}

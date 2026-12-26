@@ -1,0 +1,169 @@
+import { useState, type FormEvent } from 'react';
+import { exchangeApi, type ProcessView, type Task } from '../../api/exchangeClient';
+import { parseList, useActionKey, useFormError } from '../../lib/actions';
+import { agencyName } from '../../lib/exchange';
+import { formatNumber, parseDecimal } from '../../lib/money';
+import { NumberField, SelectField, TextField } from '../fields';
+import { Badge, Button, Card, CardHead } from '../ui';
+
+const DEFAULT_UNTIL = '2027-12-31';
+
+function describe(task: Task): { title: string; text: string } {
+  switch (task.type) {
+    case 'guarantee.request':
+      return {
+        title: `Подтвердите резерв по проекту ${task.project_code}`,
+        text: `Нужно не меньше ${formatNumber(task.minimum)} пациентов. Передаётся только итоговое число и код документа, внутренние сведения остаются у вас.`,
+      };
+    case 'source.request':
+      return {
+        title: `Источник ${task.source_code} для проекта ${task.project_code}`,
+        text: `Проект просит деньги на цель «${task.purpose}». Укажите, какие цели разрешены в перечне. Пустой перечень значит, что не разрешено ничего.`,
+      };
+    case 'overlap.request':
+      return {
+        title: `Сверьте группу ${task.group_code} для проектов ${task.project_code} и ${task.other_project}`,
+        text: `Период ${task.period}, ${formatNumber(task.seats)} мест. Передаются только код группы и число человек, списки остаются у вас.`,
+      };
+  }
+}
+
+/** Запрос другого ведомства, на который агент не смог ответить сам. */
+export function TaskCard({
+  task,
+  view,
+  disabled,
+  onSent,
+  onError,
+}: {
+  task: Task;
+  view: ProcessView;
+  disabled: boolean;
+  onSent: () => void;
+  onError: (reason: unknown) => void;
+}) {
+  const [amount, setAmount] = useState('');
+  const [purposes, setPurposes] = useState('');
+  const [overlap, setOverlap] = useState('');
+  const [evidence, setEvidence] = useState('');
+  const [validUntil, setValidUntil] = useState(task.deadline ?? DEFAULT_UNTIL);
+  const [sending, setSending] = useState(false);
+  const key = useActionKey();
+  const failure = useFormError(onError);
+  const { title, text } = describe(task);
+  const count = parseDecimal(amount);
+  const countValid = Number.isInteger(count) && count >= 0;
+  const needsCount = task.type !== 'source.request';
+  const ready =
+    Boolean(evidence.trim() && validUntil) &&
+    (!needsCount || countValid) &&
+    (task.type !== 'overlap.request' || overlap !== '');
+
+  function edit(setter: (value: string) => void): (value: string) => void {
+    return (next) => {
+      key.reset(); // Другие данные — другое действие.
+      setter(next);
+    };
+  }
+
+  function answer(): Record<string, unknown> {
+    if (task.type === 'guarantee.request') return { guaranteed: count, unit: task.unit };
+    if (task.type === 'overlap.request') return { overlap: overlap === 'yes', people: count };
+    return { allowed_purposes: parseList(purposes) };
+  }
+
+  async function submit(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    setSending(true);
+    failure.clear();
+    try {
+      await exchangeApi.respond(view.process_id, view.revision, task.request_id, {
+        ...answer(),
+        evidence_code: evidence.trim(),
+        territory: task.territory,
+        valid_until: `${validUntil}T23:59:59Z`,
+      }, key.current());
+      key.reset();
+      onSent();
+    } catch (reason) {
+      failure.report(reason);
+      setSending(false);
+    }
+  }
+
+  return (
+    <Card className="exchange-task">
+      <CardHead
+        kicker={`Запрос: ${agencyName(task.sender)}`}
+        title={title}
+        subtitle={text}
+        actions={task.escalated ? <Badge tone="warning">Срок ответа истёк</Badge> : undefined}
+      />
+      <form onSubmit={(event) => void submit(event)}>
+        <div className="form-grid form-grid--3">
+          {task.type === 'source.request' ? (
+            <TextField
+              label="Разрешённые цели через запятую"
+              value={purposes}
+              onValueChange={edit(setPurposes)}
+              disabled={sending}
+            />
+          ) : null}
+          {task.type === 'overlap.request' ? (
+            <SelectField
+              label="Группа общая?"
+              value={overlap}
+              onValueChange={edit(setOverlap)}
+              options={[
+                { value: '', label: 'Выберите ответ' },
+                { value: 'yes', label: 'Да, одни и те же люди' },
+                { value: 'no', label: 'Нет, группы разные' },
+              ]}
+              disabled={sending}
+            />
+          ) : null}
+          {needsCount ? (
+            <NumberField
+              label={task.type === 'overlap.request' ? 'Человек в группе' : 'Гарантированный охват'}
+              value={amount}
+              onValueChange={edit(setAmount)}
+              unit="чел."
+              inputMode="numeric"
+              error={amount && !countValid ? 'Укажите целое число.' : undefined}
+              disabled={sending}
+              required
+            />
+          ) : null}
+          <TextField
+            label="Код документа"
+            value={evidence}
+            onValueChange={edit(setEvidence)}
+            placeholder="Например, RES-7"
+            disabled={sending}
+            required
+          />
+          <div className="field">
+            <label htmlFor={`until-${task.request_id}`} className="field-label">Действует до</label>
+            <div className="input-wrap">
+              <input
+                id={`until-${task.request_id}`}
+                type="date"
+                className="input"
+                value={validUntil}
+                onChange={(event) => edit(setValidUntil)(event.target.value)}
+                disabled={sending}
+              />
+            </div>
+          </div>
+        </div>
+        {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
+        <div className="card-footer-actions">
+          <Button type="submit" disabled={disabled || sending || !ready}>
+            {sending ? 'Отправляем…' : 'Отправить ответ'}
+          </Button>
+          <span className="muted-text">Решение примет агент по правилам, вы сообщаете только сведения.</span>
+        </div>
+      </form>
+    </Card>
+  );
+}

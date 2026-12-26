@@ -26,13 +26,28 @@ export interface Conclusion {
 
 export interface Task {
   request_id: string;
+  type: 'guarantee.request' | 'source.request' | 'overlap.request';
   sender: string;
   escalated: boolean;
   project_code: string;
-  unit: string;
   territory: string;
-  minimum: number;
-  deadline: string;
+  /** Запрос гарантии */
+  unit?: string;
+  minimum?: number;
+  deadline?: string;
+  /** Запрос по источнику */
+  source_code?: string;
+  purpose?: string;
+  /** Проверка общей группы */
+  other_project?: string;
+  group_code?: string;
+  period?: string;
+  seats?: number;
+}
+
+export interface Need {
+  kind: string;
+  subject: string;
 }
 
 export interface RunSummary {
@@ -49,7 +64,8 @@ export interface RunSummary {
   hours?: number;
   june?: string;
   worst_scenario?: string;
-  evidence: Array<{ project_code: string; decided_by: string; chain: string[] }>;
+  waiting_for: Need[];
+  evidence: Array<Need & { decision: string; decided_by: string; chain: string[] }>;
 }
 
 export interface ProcessView {
@@ -126,12 +142,79 @@ export interface RunDetails extends RunSummary {
   };
 }
 
-export interface EvidenceInput {
-  evidence_code: string;
-  guaranteed: number;
-  unit: string;
+export type FactValue = string | number | boolean | string[] | null;
+
+export interface AgencyFact {
+  object: string;
+  title: string;
+  projects: string[];
+  version: number;
+  source: string;
+  values: Record<string, FactValue>;
+  editable: Record<string, 'count' | 'flag' | 'list'>;
+}
+
+export interface PlanView {
+  id: number;
+  year: number;
+  revision: number;
+  profile: string;
+  name?: string;
+  facts: AgencyFact[];
+}
+
+export interface PlanChange {
+  object: string;
+  field: string;
+  value: FactValue;
+}
+
+export interface RiskAssessment {
+  score: number | null;
+  reaction: 'observe' | 'act' | 'escalate' | 'not_assessed';
+  next_step: string;
+  check_required: boolean;
+}
+
+export interface RiskInput {
+  code: string;
+  event: string;
+  category: string;
+  cause: string | null;
+  consequence: string | null;
+  project_code: string | null;
   territory: string;
-  valid_until: string;
+  probability_pct: string | null;
+  probability_basis: string | null;
+  impact_class: number | null;
+  threatens_guarantee: boolean;
+  stress_damages: string[];
+  owner_name: string | null;
+  measure: string | null;
+  review_date: string | null;
+  residual: string | null;
+  shared_summary: string | null;
+}
+
+export interface RiskCard extends RiskInput {
+  version: number;
+  updated_at: string;
+  assessment: RiskAssessment;
+}
+
+export interface SharedRisk {
+  agency: string;
+  code: string;
+  project_code: string | null;
+  summary: string;
+  score: number | null;
+  reaction: RiskAssessment['reaction'];
+}
+
+export interface RiskList {
+  method: { name: string; basis: string };
+  items: RiskCard[];
+  shared?: SharedRisk[];
 }
 
 const TOKEN_KEY = 'nordgard.v2.token';
@@ -203,11 +286,18 @@ export const exchangeApi = {
         knowledge_version: 1,
       },
     }),
+  listPlans: () => request<{ items: Array<{ id: number; revision: number }> }>('/plans'),
+  getPlan: (planId: number) => request<PlanView>(`/plans/${planId}`),
+  changePlan: (planId: number, revision: number, changes: PlanChange[], key: string) =>
+    request<{ revision: number }>(`/plans/${planId}`, { method: 'PATCH', body: { revision, changes }, key }),
+  listRisks: () => request<RiskList>('/risks'),
+  saveRisk: (risk: RiskInput, version: number, key: string) =>
+    request<{ version: number }>('/risks', { method: 'POST', body: { version, risk }, key }),
   listProcesses: () => request<{ items: ProcessSummary[] }>('/processes'),
   getProcess: (processId: string) => request<ProcessView>(`/processes/${id(processId)}`),
   getEvents: (processId: string, after: string | null) =>
     request<JournalPage>(`/processes/${id(processId)}/events${after ? `?after=${id(after)}` : ''}`),
-  respond: (processId: string, revision: number, replyTo: string, fact: EvidenceInput, key: string) =>
+  respond: (processId: string, revision: number, replyTo: string, fact: Record<string, unknown>, key: string) =>
     request<{ event_id: string }>(`/processes/${id(processId)}/responses`, {
       method: 'POST',
       key,

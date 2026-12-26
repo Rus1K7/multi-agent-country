@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JournalEntry } from '../api/exchangeClient';
+import { parseList } from './actions';
 import { formatDateTime } from './dates';
 import { describeEntry, describeViolation, fieldLabel, fieldValue, signed } from './exchange';
 
@@ -59,5 +60,24 @@ describe('дата и время', () => {
   it('день и время берутся в одном часовом поясе', () => {
     const moment = new Date(2026, 11, 27, 0, 24);
     expect(formatDateTime(moment.toISOString())).toMatch(/^27\.12\.2026.*00:24$/);
+  });
+});
+
+describe('сведения ведомств', () => {
+  it('отличает отсутствие сведений от пустого перечня и нуля', () => {
+    expect(fieldValue(null)).toBe('нет сведений');
+    expect(fieldValue([])).toBe('перечень пуст');
+    expect(fieldValue(0)).toBe('0');
+    expect(fieldValue(false)).toBe('нет');
+  });
+
+  it('разбирает список целей', () => {
+    expect(parseList(' обучение, стажировки ,, обучение')).toEqual(['обучение', 'стажировки']);
+    expect(parseList('  ')).toEqual([]);
+  });
+
+  it('объясняет непроверенную пару', () => {
+    expect(describeViolation({ code: 'pair_unknown', unit: 'permission', projects: ['C', 'D'] }))
+      .toBe('C и D: пересечение групп не проверено');
   });
 });
