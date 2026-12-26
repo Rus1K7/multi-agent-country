@@ -63,6 +63,7 @@ START = {"revision": 1, "profile": "expanded_v2", "scenario_codes": ["S0", "S1",
 
 def _start(seats, run=True, **body):
     plan = seats["FINANCE"].send("/plans", {}, 201)
+    process_service.run_pending()  # чужие сообщения из общей очереди тесту не достаются
     process = seats["FINANCE"].send(f"/plans/{plan['id']}/processes", {**START, **body}, 202)
     if run:
         process_service.run_pending()
