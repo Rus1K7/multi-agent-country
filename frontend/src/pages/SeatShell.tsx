@@ -21,16 +21,29 @@ export function SeatShell() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [checking, setChecking] = useState(() => Boolean(readToken()));
 
-  useEffect(() => {
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const restore = useCallback(() => {
     if (!readToken()) return;
     exchangeApi
       .me()
-      .then(setUser)
+      .then((next) => {
+        setUser(next);
+        setFailure(null);
+      })
       .catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 401) writeToken(null);
+        // Сервер мог не ответить, но вход ещё действует: форма входа здесь сбила бы с толку.
+        if (error instanceof ApiError && error.status === 401) {
+          writeToken(null);
+          setFailure(null);
+        } else {
+          setFailure(messageOf(error));
+        }
       })
       .finally(() => setChecking(false));
   }, []);
+
+  useEffect(restore, [restore]);
 
   useEffect(() => {
     const previous = document.title;
@@ -92,6 +105,14 @@ export function SeatShell() {
       <main className="main" id="main-content">
         {checking ? null : user ? (
           <Outlet context={{ user, leave } satisfies Seat} />
+        ) : failure ? (
+          <Card className="exchange-login">
+            <CardHead title="Не удалось открыть рабочее место" subtitle="Вход сохранён, повторно вводить пароль не нужно." />
+            <p className="field-error" role="alert">{failure}</p>
+            <div className="card-footer-actions">
+              <Button onClick={restore}>Повторить</Button>
+            </div>
+          </Card>
         ) : (
           <LoginForm
             onLogin={(token, next) => {
@@ -154,8 +175,8 @@ function LoginForm({ onLogin }: { onLogin: (token: string, user: SessionUser) =>
         </Button>
       </form>
       <p className="field-hint">
-        Учебные логины: minfin, minzdrav, minnauki, minobr, mintrud, kazna. Пароль задан в файле
-        .env.example.
+        Учебные логины: minfin, minzdrav, minnauki, minobr, mintrud, kazna, а также sud, sever и yug.
+        Пароль задан в файле .env.example.
       </p>
       <Link to="/overview" className="text-link">Вернуться к расчёту бюджета</Link>
     </Card>

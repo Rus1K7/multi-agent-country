@@ -3726,9 +3726,13 @@ dialog.dialog::backdrop {
   background: var(--teal-soft);
 }
 
-.exchange-run.is-preliminary {
+.exchange-run.is-muted {
   border-color: var(--border);
   background: var(--surface-2);
+}
+
+.exchange-goals {
+  margin-bottom: 16px;
 }
 
 .exchange-run p {

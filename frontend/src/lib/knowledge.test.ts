@@ -62,6 +62,12 @@ describe('карточка правила', () => {
     expect(conditionText({ op: 'missing', field: 'guaranteed' })).toBe('Гарантировано: нет сведений');
     expect(actionText({ action: 'emit', type: 'admission.decision', recipient: 'FINANCE' }))
       .toBe('сообщить решение о допуске: Минфин');
+    expect(conditionText({ op: 'share_over', part: 'disputes', whole: 'cases', right: 'dispute_threshold_pct' }))
+      .toBe('доля «Споров о поставках» от «Всего дел» больше, чем «Порог споров, %»');
+    expect(actionText({ action: 'emit', type: 'supply.request', recipient_from: 'supplier' }))
+      .toBe('спросить о сроке поставки: по графу');
+    expect(actionText({ action: 'derive', field: 'accepted_count', value: 0 }))
+      .toBe('вывод «Засчитано после приёмки»: 0');
     expect(actionText({ action: 'recalculate' })).toBe('повторить отбор проектов');
   });
 

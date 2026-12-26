@@ -40,6 +40,8 @@ export interface Condition {
   left?: string;
   right?: string;
   value?: string | number | boolean;
+  part?: string;
+  whole?: string;
 }
 
 export interface RuleView {
@@ -50,7 +52,16 @@ export interface RuleView {
   basis_code: string;
   math_ref?: string;
   conditions: Condition[];
-  actions: Array<{ action: string; field?: string; value?: string; type?: string; recipient?: string }>;
+  /** Достаточно одного из этих условий. */
+  any_of: Condition[];
+  actions: Array<{
+    action: string;
+    field?: string;
+    value?: string | number;
+    type?: string;
+    recipient?: string;
+    recipient_from?: string;
+  }>;
 }
 
 export interface NormEdition {

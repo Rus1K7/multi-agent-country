@@ -1,4 +1,4 @@
-import type { JournalEntry, Violation } from '../api/exchangeClient';
+import type { JournalEntry, RunSummary, SubsidyResult, Violation } from '../api/exchangeClient';
 import { formatNumber } from './money';
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -10,6 +10,9 @@ export const AGENCIES: Record<string, string> = {
   EDU: 'Минобр',
   LABOUR: 'Минтруд',
   TREASURY: 'Казначейство',
+  COURTS: 'Судебный департамент',
+  NORTH: 'Администрация Севера',
+  SOUTH: 'Администрация Юга',
   SYSTEM: 'Система',
   CONTROL: 'Контролёр',
 };
@@ -32,7 +35,8 @@ export const STATUSES: Record<string, { label: string; tone: Tone; hint: string 
   failed: { label: 'Остановлен', tone: 'danger', hint: 'Процесс остановлен из-за ошибки.' },
 };
 
-export const FINISHED = ['review', 'superseded', 'failed'];
+/** Больше не изменится. «Готово к проверке» сюда не входит: ведомство может исправить ответ. */
+export const FINISHED = ['superseded', 'failed'];
 
 const MESSAGES: Record<string, string> = {
   'process.started': 'согласование начато',
@@ -53,6 +57,19 @@ const MESSAGES: Record<string, string> = {
   'overlap.unknown': 'группа ещё не сверена',
   'joint.decision': 'решение о совместном выборе',
   'readiness.decision': 'решение о готовности',
+  'supply.check': 'проверка поставки',
+  'dispute.statistics': 'сводка споров о поставках',
+  'supply.request': 'вопрос о сроке поставки',
+  'supply.response': 'срок поставки подтверждён',
+  'supply.unknown': 'срока поставки пока нет',
+  'supply.decision': 'решение о сроке поставки',
+  'acceptance.check': 'проверка приёмки',
+  'acceptance.report': 'итог приёмки',
+  'subsidy.check': 'проверка субсидии',
+  'cofinancing.request': 'запрос доли региона',
+  'cofinancing.response': 'доля региона подтверждена',
+  'cofinancing.unknown': 'доля региона пока не подтверждена',
+  'subsidy.decision': 'решение по субсидии',
 };
 
 const IGNORED: Record<string, string> = {
@@ -69,6 +86,8 @@ export const NEEDS: Record<string, string> = {
   readiness: 'готовность',
   source: 'источник',
   joint_choice: 'совместный выбор',
+  supply: 'срок поставки',
+  cofinancing: 'доля региона',
 };
 
 export const REACTIONS: Record<string, { label: string; tone: Tone }> = {
@@ -103,9 +122,13 @@ export interface EntryText {
 }
 
 /** Запись журнала словами. Причины и числа приходят с сервера. */
+export function messageName(type: string | undefined): string {
+  return MESSAGES[type ?? ''] ?? type ?? 'сообщение';
+}
+
 export function describeEntry(entry: JournalEntry): EntryText {
   const route = `${agencyName(entry.sender)} → ${agencyName(entry.recipient)}`;
-  const message = MESSAGES[entry.type ?? ''] ?? entry.type ?? 'сообщение';
+  const message = messageName(entry.type);
   switch (entry.kind) {
     case 'delivered':
       return { title: `${route}: ${message}`, tone: 'info' };
@@ -156,6 +179,18 @@ export function describeEntry(entry: JournalEntry): EntryText {
   }
 }
 
+/** Рекомендация одна: последний расчёт действующей версии плана. */
+export function runLabel(
+  run: Pick<RunSummary, 'preliminary' | 'result'>,
+  current: boolean,
+): { label: string; tone: Tone } {
+  if (!current) return { label: 'Заменён', tone: 'neutral' };
+  if (run.preliminary) return { label: 'Предварительно, не для утверждения', tone: 'warning' };
+  return run.result === 'ok'
+    ? { label: 'Рекомендация', tone: 'success' }
+    : { label: 'Нет решения', tone: 'danger' };
+}
+
 export function signed(value: string): string {
   return `${Number(value) > 0 ? '+' : ''}${formatNumber(value)}`;
 }
@@ -163,6 +198,22 @@ export function signed(value: string): string {
 const UNITS: Record<string, string> = { mln: 'млн', hours: 'ч' };
 
 /** Почему набор не прошёл: ограничение, требуемое, доступное и нехватка. */
+const DECISIONS: Record<string, string> = {
+  allowed: 'разрешена',
+  denied: 'не разрешена',
+  unknown: 'ждёт ответа региона',
+};
+
+export function describeSubsidy(subsidy: SubsidyResult): string {
+  const parts = [`Субсидия ${subsidy.code}, ${agencyName(subsidy.region)}: ${DECISIONS[subsidy.decision]}`];
+  if (subsidy.regional !== null) parts.push(`регион ${formatNumber(subsidy.regional)} млн`);
+  if (subsidy.shortage) parts.push(`не хватает ${formatNumber(subsidy.shortage)} млн`);
+  if (subsidy.decision !== 'denied') {
+    parts.push(`из лимита вычтено ${formatNumber(subsidy.federal)} млн`);
+  }
+  return `${parts.join(', ')}.`;
+}
+
 export function describeViolation(violation: Violation): string {
   const unit = UNITS[violation.unit] ?? '';
   const numbers =
@@ -228,6 +279,21 @@ const FIELDS: Record<string, string> = {
   depends_on_reserve: 'Зависит от резерва',
   resource_name: 'Что нужно',
   own_group: 'Своя группа',
+  supplier: 'Поставщик',
+  disputes: 'Споров о поставках',
+  cases: 'Всего дел',
+  needed_by: 'Нужно к дате',
+  delivery_date: 'Дата поставки',
+  dispute_threshold_pct: 'Порог споров, %',
+  indicator_code: 'Показатель',
+  accepted: 'Внедрение принято',
+  accepted_count: 'Засчитано после приёмки',
+  added: 'Прибавится после приёмки',
+  full_cost: 'Полная стоимость, млн',
+  share_pct: 'Доля региона, %',
+  required_regional: 'Нужно от региона, млн',
+  regional: 'Часть региона, млн',
+  federal: 'Федеральная часть, млн',
 };
 
 const VALUES: Record<string, string> = {
@@ -249,6 +315,9 @@ const VALUES: Record<string, string> = {
   source: 'Источник',
   source_permission: 'Разрешение источника',
   joint_choice: 'Совместный выбор',
+  supply: 'Срок поставки',
+  subsidy: 'Субсидия',
+  cofinancing: 'Доля региона',
 };
 
 export function fieldLabel(name: string): string {
@@ -260,6 +329,9 @@ export function fieldValue(value: string | number | boolean | string[] | null): 
   if (Array.isArray(value)) return value.join(', ') || 'перечень пуст';
   if (typeof value === 'boolean') return value ? 'да' : 'нет';
   if (typeof value === 'number') return formatNumber(value);
+  if (/^\d{4}-\d\d-\d\d$/.test(value)) return value.split('-').reverse().join('.');
+  if (/^\d+\.\d+$/.test(value)) return formatNumber(value);
+  if (value in AGENCIES) return AGENCIES[value];
   return VALUES[String(value)] ?? String(value);
 }
 

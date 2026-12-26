@@ -26,7 +26,12 @@ export interface Conclusion {
 
 export interface Task {
   request_id: string;
-  type: 'guarantee.request' | 'source.request' | 'overlap.request';
+  type:
+    | 'guarantee.request'
+    | 'source.request'
+    | 'overlap.request'
+    | 'supply.request'
+    | 'cofinancing.request';
   sender: string;
   escalated: boolean;
   project_code: string;
@@ -43,6 +48,32 @@ export interface Task {
   group_code?: string;
   period?: string;
   seats?: number;
+  /** Срок поставки */
+  resource_code?: string;
+  needed_by?: string;
+  /** Часть региона в субсидии, млн */
+  full_cost?: string;
+  share_pct?: number;
+  required_regional?: string;
+}
+
+export interface SubsidyTerms {
+  full_cost: string;
+  share_pct: number;
+  region: string;
+  source_code: string;
+}
+
+export interface SubsidyResult {
+  code: string;
+  decision: 'allowed' | 'denied' | 'unknown';
+  region: string;
+  full_cost: string;
+  share_pct: number;
+  regional: string | null;
+  /** Сколько не хватило региону при отказе */
+  shortage: string | null;
+  federal: string;
 }
 
 export interface Need {
@@ -65,6 +96,7 @@ export interface RunSummary {
   june?: string;
   worst_scenario?: string;
   waiting_for: Need[];
+  subsidies?: SubsidyResult[];
   evidence: Array<Need & { decision: string; decided_by: string; paths: string[][]; chain: string[] }>;
 }
 
@@ -80,6 +112,8 @@ export interface ProcessView {
   knowledge_version: number;
   conclusions: Record<string, Record<string, Conclusion>>;
   tasks: Task[];
+  /** Вопросы, на которые ведомство уже ответило: ответ можно исправить. */
+  answered?: Task[];
   runs?: RunSummary[];
 }
 
@@ -141,10 +175,14 @@ export interface RunDetails extends RunSummary {
     available_hours: number;
     selected: string[];
     variants?: PortfolioVariant[];
+    service?: Record<string, { forecast: string; guaranteed: string }>;
+  };
+  snapshot: {
+    goals: Record<string, { unit: string; base: string; minimum: string; target: string }>;
   };
 }
 
-export type FactValue = string | number | boolean | string[] | null;
+export type FactValue = string | number | boolean | string[] | SubsidyTerms | null;
 
 export interface AgencyFact {
   object: string;
@@ -152,7 +190,7 @@ export interface AgencyFact {
   projects: string[];
   version: number;
   source: string;
-  values: Record<string, FactValue>;
+  values: Record<string, Exclude<FactValue, SubsidyTerms>>;
   editable: Record<string, 'count' | 'flag' | 'list'>;
 }
 
@@ -223,7 +261,7 @@ export interface PlanView {
   profile: string;
   name?: string;
   facts: AgencyFact[];
-  inputs?: { limits: string[]; income?: IncomeData };
+  inputs?: { limits: string[]; income?: IncomeData; subsidies?: Record<string, SubsidyTerms> };
 }
 
 export interface PlanChange {

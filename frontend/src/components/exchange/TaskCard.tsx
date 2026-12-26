@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { exchangeApi, type ProcessView, type Task } from '../../api/exchangeClient';
 import { parseList, useActionKey, useFormError } from '../../lib/actions';
-import { agencyName } from '../../lib/exchange';
+import { agencyName, fieldValue } from '../../lib/exchange';
 import { formatNumber, parseDecimal } from '../../lib/money';
 import { NumberField, SelectField, TextField } from '../fields';
 import { Badge, Button, Card, CardHead } from '../ui';
@@ -25,18 +25,30 @@ function describe(task: Task): { title: string; text: string } {
         title: `Сверьте группу ${task.group_code} для проектов ${task.project_code} и ${task.other_project}`,
         text: `Период ${task.period}, ${formatNumber(task.seats)} мест. Передаются только код группы и число человек, списки остаются у вас.`,
       };
+    case 'supply.request':
+      return {
+        title: `Подтвердите срок поставки для проекта ${task.project_code}`,
+        text: `Споров о поставках больше обычного, поэтому срок нужно подтвердить. Поставка нужна к ${fieldValue(task.needed_by ?? '')}. Пока ответа нет, проект не штрафуют.`,
+      };
+    case 'cofinancing.request':
+      return {
+        title: `Подтвердите долю региона в субсидии ${task.project_code}`,
+        text: `Полная стоимость ${formatNumber(task.full_cost)} млн. От региона нужно не меньше ${formatNumber(task.required_regional)} млн, это ${task.share_pct} %.`,
+      };
   }
 }
 
-/** Запрос другого ведомства, на который агент не смог ответить сам. */
+/** Запрос другого ведомства, на который агент не смог ответить сам, или исправление ответа. */
 export function TaskCard({
   task,
+  correction = false,
   view,
   disabled,
   onSent,
   onError,
 }: {
   task: Task;
+  correction?: boolean;
   view: ProcessView;
   disabled: boolean;
   onSent: () => void;
@@ -45,6 +57,7 @@ export function TaskCard({
   const [amount, setAmount] = useState('');
   const [purposes, setPurposes] = useState('');
   const [overlap, setOverlap] = useState('');
+  const [delivery, setDelivery] = useState('');
   const [evidence, setEvidence] = useState('');
   const [validUntil, setValidUntil] = useState(task.deadline ?? DEFAULT_UNTIL);
   const [sending, setSending] = useState(false);
@@ -52,12 +65,14 @@ export function TaskCard({
   const failure = useFormError(onError);
   const { title, text } = describe(task);
   const count = parseDecimal(amount);
-  const countValid = Number.isInteger(count) && count >= 0;
-  const needsCount = task.type !== 'source.request';
+  const isMoney = task.type === 'cofinancing.request';
+  const needsCount = isMoney || task.type === 'guarantee.request' || task.type === 'overlap.request';
+  const countValid = count >= 0 && (isMoney ? /^\d+([.,]\d{1,6})?$/.test(amount.trim()) : Number.isInteger(count));
   const ready =
     Boolean(evidence.trim() && validUntil) &&
     (!needsCount || countValid) &&
-    (task.type !== 'overlap.request' || overlap !== '');
+    (task.type !== 'overlap.request' || overlap !== '') &&
+    (task.type !== 'supply.request' || delivery !== '');
 
   function edit(setter: (value: string) => void): (value: string) => void {
     return (next) => {
@@ -68,6 +83,8 @@ export function TaskCard({
 
   function answer(): Record<string, unknown> {
     if (task.type === 'guarantee.request') return { guaranteed: count, unit: task.unit };
+    if (task.type === 'supply.request') return { delivery_date: delivery };
+    if (isMoney) return { regional: amount.trim().replace(',', '.') };
     if (task.type === 'overlap.request') return { overlap: overlap === 'yes', people: count };
     return { allowed_purposes: parseList(purposes) };
   }
@@ -88,6 +105,7 @@ export function TaskCard({
       setAmount('');
       setPurposes('');
       setOverlap('');
+      setDelivery('');
       setEvidence('');
       onSent();
     } catch (reason) {
@@ -100,7 +118,7 @@ export function TaskCard({
   return (
     <Card className="exchange-task">
       <CardHead
-        kicker={`Запрос: ${agencyName(task.sender)}`}
+        kicker={correction ? 'Исправить ответ' : `Запрос: ${agencyName(task.sender)}`}
         title={title}
         subtitle={text}
         actions={task.escalated ? <Badge tone="warning">Срок ответа истёк</Badge> : undefined}
@@ -130,15 +148,34 @@ export function TaskCard({
           ) : null}
           {needsCount ? (
             <NumberField
-              label={task.type === 'overlap.request' ? 'Человек в группе' : 'Гарантированный охват'}
+              label={
+                isMoney
+                  ? 'Регион подтверждает'
+                  : task.type === 'overlap.request' ? 'Человек в группе' : 'Гарантированный охват'
+              }
               value={amount}
               onValueChange={edit(setAmount)}
-              unit="чел."
-              inputMode="numeric"
-              error={amount && !countValid ? 'Укажите целое число.' : undefined}
+              unit={isMoney ? 'млн' : 'чел.'}
+              inputMode={isMoney ? 'decimal' : 'numeric'}
+              error={amount && !countValid ? (isMoney ? 'Укажите сумму.' : 'Укажите целое число.') : undefined}
               disabled={sending}
               required
             />
+          ) : null}
+          {task.type === 'supply.request' ? (
+            <div className="field">
+              <label htmlFor={`delivery-${task.request_id}`} className="field-label">Дата поставки</label>
+              <div className="input-wrap">
+                <input
+                  id={`delivery-${task.request_id}`}
+                  type="date"
+                  className="input"
+                  value={delivery}
+                  onChange={(event) => edit(setDelivery)(event.target.value)}
+                  disabled={sending}
+                />
+              </div>
+            </div>
           ) : null}
           <TextField
             label="Код документа"
@@ -165,7 +202,7 @@ export function TaskCard({
         {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
         <div className="card-footer-actions">
           <Button type="submit" disabled={disabled || sending || !ready}>
-            {sending ? 'Отправляем…' : 'Отправить ответ'}
+            {sending ? 'Отправляем…' : correction ? 'Отправить исправление' : 'Отправить ответ'}
           </Button>
           <span className="muted-text">Решение примет агент по правилам, вы сообщаете только сведения.</span>
         </div>

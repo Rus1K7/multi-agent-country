@@ -12,7 +12,7 @@ import { parseDecimal } from '../../lib/money';
 import { NumberField, SelectField, TextField } from '../fields';
 import { Button, Card, CardHead } from '../ui';
 
-function toText(value: FactValue): string {
+function toText(value: AgencyFact['values'][string]): string {
   if (value === null) return '';
   if (Array.isArray(value)) return value.join(', ');
   if (typeof value === 'boolean') return value ? 'yes' : 'no';

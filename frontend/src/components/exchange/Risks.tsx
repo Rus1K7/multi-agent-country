@@ -84,45 +84,49 @@ export function Risks({ disabled, onError }: { disabled: boolean; onError: (reas
           }}
         />
       ) : null}
-      <div className="table-scroll">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Риск</th>
-              <th scope="col">Оценка</th>
-              <th scope="col">Мера и срок</th>
-              <th scope="col">Что дальше</th>
-              <th scope="col"><span className="visually-hidden">Действия</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.items.map((risk) => (
-              <tr key={risk.code}>
-                <th scope="row">
-                  {risk.event}
-                  <div className="muted-text">
-                    {risk.code} · {risk.category}{risk.project_code ? ` · проект ${risk.project_code}` : ''}
-                  </div>
-                </th>
-                <td className="exchange-score">{score(risk.assessment)}</td>
-                <td>
-                  {risk.measure ?? '—'}
-                  {risk.owner_name ? <div className="muted-text">{risk.owner_name}, до {risk.review_date?.split('-').reverse().join('.')}</div> : null}
-                </td>
-                <td>
-                  {NEXT_STEPS[risk.assessment.next_step]}
-                  {risk.assessment.check_required ? <div>Угроза гарантии: проверка обязательна.</div> : null}
-                </td>
-                <td>
-                  <Button variant="ghost" size="sm" onClick={() => open(risk)} disabled={disabled}>
-                    Изменить
-                  </Button>
-                </td>
+      {list.items.length ? (
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Риск</th>
+                <th scope="col">Оценка</th>
+                <th scope="col">Мера и срок</th>
+                <th scope="col">Что дальше</th>
+                <th scope="col"><span className="visually-hidden">Действия</span></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {list.items.map((risk) => (
+                <tr key={risk.code}>
+                  <th scope="row">
+                    {risk.event}
+                    <div className="muted-text">
+                      {risk.code} · {risk.category}{risk.project_code ? ` · проект ${risk.project_code}` : ''}
+                    </div>
+                  </th>
+                  <td className="exchange-score">{score(risk.assessment)}</td>
+                  <td>
+                    {risk.measure ?? '—'}
+                    {risk.owner_name ? <div className="muted-text">{risk.owner_name}, до {risk.review_date?.split('-').reverse().join('.')}</div> : null}
+                  </td>
+                  <td>
+                    {NEXT_STEPS[risk.assessment.next_step]}
+                    {risk.assessment.check_required ? <div>Угроза гарантии: проверка обязательна.</div> : null}
+                  </td>
+                  <td>
+                    <Button variant="ghost" size="sm" onClick={() => open(risk)} disabled={disabled}>
+                      Изменить
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : editing ? null : (
+        <p className="muted-text">Рисков пока нет.</p>
+      )}
       {list.shared?.length ? (
         <section className="exchange-shared">
           <h3>Сводки других ведомств</h3>

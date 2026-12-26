@@ -118,11 +118,21 @@ const OPERATORS: Record<string, string> = {
   eq: 'равно',
   gte: 'не меньше, чем',
   lt: 'меньше, чем',
+  gt: 'больше, чем',
+  lte: 'не больше, чем',
+  share_over: 'больше, чем',
+  share_within: 'не больше, чем',
   in: 'есть в списке',
   not_in: 'нет в списке',
 };
 
 export function conditionText(condition: Condition): string {
+  if (condition.part) {
+    return (
+      `доля «${fieldLabel(condition.part)}» от «${fieldLabel(condition.whole ?? '')}» ` +
+      `${OPERATORS[condition.op]} «${fieldLabel(condition.right ?? '')}»`
+    );
+  }
   const subject = fieldLabel(condition.field ?? condition.left ?? '');
   if (condition.op === 'exists') return `${subject}: известно`;
   if (condition.op === 'missing') return `${subject}: нет сведений`;
@@ -143,14 +153,27 @@ const ACTIONS: Record<string, string> = {
   'overlap.unknown': 'сообщить, что группа не сверена',
   'joint.decision': 'сообщить решение о совместном выборе',
   'readiness.decision': 'сообщить решение о готовности',
+  'dispute.statistics': 'передать сводку споров',
+  'supply.request': 'спросить о сроке поставки',
+  'supply.response': 'сообщить срок поставки',
+  'supply.unknown': 'сообщить, что срока нет',
+  'supply.decision': 'сообщить решение о сроке поставки',
+  'acceptance.report': 'сообщить итог приёмки',
+  'cofinancing.request': 'спросить о доле региона',
+  'cofinancing.response': 'подтвердить долю региона',
+  'cofinancing.unknown': 'сообщить, что доля не подтверждена',
+  'subsidy.decision': 'сообщить решение по субсидии',
 };
 
 export function actionText(action: RuleView['actions'][number]): string {
   if (action.action === 'recalculate') return 'повторить отбор проектов';
   if (action.action === 'emit') {
-    return `${ACTIONS[action.type ?? ''] ?? action.type}: ${AGENCIES[action.recipient ?? ''] ?? action.recipient}`;
+    // Поставщика, регион и распорядителя правило не называет: их находит граф.
+    const recipient = action.recipient ? (AGENCIES[action.recipient] ?? action.recipient) : 'по графу';
+    return `${ACTIONS[action.type ?? ''] ?? action.type}: ${recipient}`;
   }
-  return `вывод «${fieldLabel(action.field ?? '')}»${action.value ? `: ${fieldValue(action.value)}` : ''}`;
+  const value = action.value === undefined ? '' : `: ${fieldValue(action.value)}`;
+  return `вывод «${fieldLabel(action.field ?? '')}»${value}`;
 }
 
 /** Строки «Название | https://…» из поля ввода. */

@@ -12,6 +12,7 @@ import {
 import { AgencyFacts } from '../components/exchange/AgencyFacts';
 import { Income } from '../components/exchange/Income';
 import { Risks } from '../components/exchange/Risks';
+import { Subsidies } from '../components/exchange/Subsidies';
 import { TaskCard } from '../components/exchange/TaskCard';
 import { SelectField } from '../components/fields';
 import { Badge, Button, Card, CardHead, EmptyState, InfoNote, PageHeader } from '../components/ui';
@@ -22,10 +23,14 @@ import {
   FINISHED,
   NEEDS,
   STATUSES,
+  agencyName,
   describeEntry,
+  describeSubsidy,
   describeViolation,
   fieldLabel,
   fieldValue,
+  messageName,
+  runLabel,
   signed,
 } from '../lib/exchange';
 import { pathText } from '../lib/knowledge';
@@ -183,7 +188,9 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
                   onClick={() => void start()}
                   disabled={starting || offline}
                 >
-                  {starting ? 'Запускаем…' : 'Начать согласование'}
+                  {starting
+                    ? 'Запускаем…'
+                    : view?.status === 'superseded' ? 'Начать с учебного примера' : 'Начать согласование'}
                 </Button>
               </>
             ) : null}
@@ -249,17 +256,33 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               onError={report}
             />
           ))}
+          {view.answered?.length ? (
+            <Answered
+              view={view}
+              disabled={offline}
+              onSent={() => setPulse((value) => value + 1)}
+              onError={report}
+            />
+          ) : null}
           {view.runs ? <Runs runs={view.runs} view={view} onError={report} /> : null}
           <Conclusions view={view} />
         </>
       ) : null}
       {canStart ? (
-        <Income
-          planId={view?.plan_id}
-          disabled={offline}
-          onPublished={() => setPulse((value) => value + 1)}
-          onError={report}
-        />
+        <>
+          <Income
+            planId={view?.plan_id}
+            disabled={offline}
+            onPublished={() => setPulse((value) => value + 1)}
+            onError={report}
+          />
+          <Subsidies
+            planId={view?.plan_id}
+            disabled={offline}
+            onSaved={() => setPulse((value) => value + 1)}
+            onError={report}
+          />
+        </>
       ) : (
         <AgencyFacts
           planId={view?.plan_id}
@@ -308,62 +331,158 @@ function Runs({
         subtitle="Каждый расчёт хранится отдельно. Новый ответ ведомства не меняет прежний результат."
       />
       <div className="exchange-runs">
-        {[...runs].reverse().map((run) => (
-          <article key={run.run_id} className={`exchange-run ${run.preliminary ? 'is-preliminary' : ''}`}>
-            <div className="exchange-run-head">
-              <span className="muted-text">Расчёт № {run.number}</span>
-              <Badge tone={run.preliminary ? 'warning' : run.result === 'ok' ? 'success' : 'danger'}>
-                {run.preliminary ? 'Предварительно, не для утверждения' : run.result === 'ok' ? 'Рекомендация' : 'Нет решения'}
-              </Badge>
-            </div>
-            <strong className="exchange-choice">{run.chosen.join(' + ') || 'Нет допустимого набора'}</strong>
-            {run.effect ? (
-              <p>
-                Худший эффект {signed(run.effect)} млн в сценарии {run.worst_scenario}. Резерв{' '}
-                {formatNumber(run.reserve)} млн, {formatNumber(run.hours)} ч.
-              </p>
-            ) : null}
-            {run.waiting_for.length ? (
-              <p>
-                Ждём: {run.waiting_for.map((need) => `${NEEDS[need.kind] ?? need.kind} ${need.subject}`).join(', ')}.
-              </p>
-            ) : null}
-            {run.evidence.length ? (
-              <details>
-                <summary>Решения ведомств: {run.evidence.length}</summary>
-                <ul className="exchange-decisions">
-                  {run.evidence.map((item) => (
-                    <li key={`${item.kind}-${item.subject}`}>
-                      {item.subject}, {NEEDS[item.kind] ?? item.kind}: {fieldValue(item.decision)}{' · '}
-                      <Link to={`/knowledge?rule=${item.decided_by}&at=${view.started_at.slice(0, 10)}`}>
-                        правило {item.decided_by}
-                      </Link>
-                      {item.paths.map((path) => (
-                        <div key={path.join()} className="muted-text">
-                          <Link to={`/knowledge?path=${encodeURIComponent(path.join(','))}&version=${view.knowledge_version}`}>
-                            почему спросили
-                          </Link>
-                          : {pathText(path)}
-                        </div>
-                      ))}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void toggle(run.run_id)}
-              aria-expanded={opened === run.run_id}
-            >
-              {opened === run.run_id ? 'Скрыть наборы' : 'Все наборы и причины'}
-            </Button>
-          </article>
-        ))}
+        {[...runs].reverse().map((run, index) => {
+          const current = index === 0 && view.status !== 'superseded';
+          const { label, tone } = runLabel(run, current);
+          return (
+            <article key={run.run_id} className={`exchange-run ${run.preliminary || !current ? 'is-muted' : ''}`}>
+              <div className="exchange-run-head">
+                <span className="muted-text">Расчёт № {run.number}</span>
+                <Badge tone={tone}>{label}</Badge>
+              </div>
+              <strong className="exchange-choice">{run.chosen.join(' + ') || 'Нет допустимого набора'}</strong>
+              {run.effect ? (
+                <p>
+                  Худший эффект {signed(run.effect)} млн в сценарии {run.worst_scenario}. Резерв{' '}
+                  {formatNumber(run.reserve)} млн, {formatNumber(run.hours)} ч.
+                </p>
+              ) : null}
+              {run.waiting_for.length ? (
+                <p>
+                  Ждём: {run.waiting_for.map((need) => `${NEEDS[need.kind] ?? need.kind} ${need.subject}`).join(', ')}.
+                </p>
+              ) : null}
+              {run.subsidies?.map((subsidy) => <p key={subsidy.code}>{describeSubsidy(subsidy)}</p>)}
+              {run.evidence.length ? (
+                <details>
+                  <summary>Решения ведомств: {run.evidence.length}</summary>
+                  <ul className="exchange-decisions">
+                    {run.evidence.map((item) => (
+                      <li key={`${item.kind}-${item.subject}`}>
+                        {item.subject}, {NEEDS[item.kind] ?? item.kind}: {fieldValue(item.decision)}{' · '}
+                        <Link to={`/knowledge?rule=${item.decided_by}&at=${view.started_at.slice(0, 10)}`}>
+                          правило {item.decided_by}
+                        </Link>
+                        {item.paths.map((path) => (
+                          <div key={path.join()} className="muted-text">
+                            <Link to={`/knowledge?path=${encodeURIComponent(path.join(','))}&version=${view.knowledge_version}`}>
+                              почему спросили
+                            </Link>
+                            : {pathText(path)}
+                          </div>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void toggle(run.run_id)}
+                aria-expanded={opened === run.run_id}
+              >
+                {opened === run.run_id ? 'Скрыть наборы' : 'Все наборы и причины'}
+              </Button>
+            </article>
+          );
+        })}
       </div>
       {opened !== null && details ? <Variants run={details} /> : null}
     </Card>
+  );
+}
+
+/** Вопросы, на которые ведомство уже ответило. */
+function Answered({
+  view,
+  disabled,
+  onSent,
+  onError,
+}: {
+  view: ProcessView;
+  disabled: boolean;
+  onSent: () => void;
+  onError: (reason: unknown) => void;
+}) {
+  const [opened, setOpened] = useState<string | null>(null);
+  const tasks = view.answered ?? [];
+  const task = tasks.find((item) => item.request_id === opened);
+  return (
+    <>
+      <Card>
+        <CardHead
+          title="Ваши ответы"
+          subtitle="Если в ответе ошибка, отправьте исправление. Прежний ответ останется в журнале, а расчёт повторится."
+        />
+        <ul className="kg-links">
+          {tasks.map((item) => (
+            <li key={item.request_id}>
+              {agencyName(item.sender)}: {messageName(item.type)}, {item.other_project ? `${item.project_code} и ${item.other_project}` : item.project_code}{' '}
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={disabled}
+                onClick={() => setOpened(opened === item.request_id ? null : item.request_id)}
+              >
+                {opened === item.request_id ? 'Закрыть' : 'Исправить ответ'}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {task ? (
+        <TaskCard
+          key={task.request_id}
+          task={task}
+          correction
+          view={view}
+          disabled={disabled}
+          onSent={() => {
+            setOpened(null);
+            onSent();
+          }}
+          onError={onError}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Что даст выбранный набор: ожидание отдельно от гарантии. */
+function Goals({ run }: { run: RunDetails }) {
+  const service = run.details.service;
+  if (!service) return null;
+  return (
+    <div className="table-scroll exchange-goals">
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Показатель набора {run.chosen.join(' + ')}</th>
+            <th scope="col">Сейчас</th>
+            <th scope="col">Минимум</th>
+            <th scope="col">Гарантия</th>
+            <th scope="col">Ожидание</th>
+            <th scope="col">Цель</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(service).map(([code, value]) => {
+            const goal = run.snapshot.goals[code];
+            return (
+              <tr key={code}>
+                <th scope="row">{goal.unit}</th>
+                <td>{formatNumber(goal.base)}</td>
+                <td>{formatNumber(goal.minimum)}</td>
+                <td>{formatNumber(value.guaranteed)}</td>
+                <td>{formatNumber(value.forecast)}</td>
+                <td>{formatNumber(goal.target)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -389,6 +508,7 @@ function Variants({ run }: { run: RunDetails }) {
       <p className="muted-text">
         Лимит {formatNumber(run.details.common_limit)} млн, свободно {formatNumber(run.details.available_hours)} ч.
       </p>
+      <Goals run={run} />
       <div className="table-scroll exchange-table">
         <table className="data-table">
           <thead>

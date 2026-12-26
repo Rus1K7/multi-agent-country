@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { JournalEntry } from '../api/exchangeClient';
 import { parseList } from './actions';
 import { formatDateTime } from './dates';
-import { describeEntry, describeViolation, fieldLabel, fieldValue, share, signed } from './exchange';
+import { FINISHED, describeEntry, describeSubsidy, describeViolation, fieldLabel, fieldValue, runLabel, share, signed } from './exchange';
 
 function entry(patch: Partial<JournalEntry>): JournalEntry {
   return { cursor: 'c', at: '2027-01-03T10:00:00Z', kind: 'delivered', ...patch };
@@ -86,5 +86,33 @@ describe('доли доходов', () => {
   it('считает долю и не делит на ноль', () => {
     expect(share('7000', '9850')).toBe('71,1 %');
     expect(share('5', '0')).toBe('не применяется');
+  });
+});
+
+describe('регионы и субсидии', () => {
+  const subsidy = { code: 'SUB-1', region: 'SOUTH', full_cost: '10', share_pct: 20 };
+
+  it('говорит, сколько вычтено из лимита', () => {
+    expect(describeSubsidy({ ...subsidy, decision: 'allowed', regional: '2', shortage: null, federal: '8' }))
+      .toBe('Субсидия SUB-1, Администрация Юга: разрешена, регион 2 млн, из лимита вычтено 8 млн.');
+    expect(describeSubsidy({ ...subsidy, decision: 'denied', regional: '1', shortage: '1', federal: '0' }))
+      .toBe('Субсидия SUB-1, Администрация Юга: не разрешена, регион 1 млн, не хватает 1 млн.');
+  });
+
+  it('после «Готово к проверке» экран продолжает обновляться: ответ могут исправить', () => {
+    expect(FINISHED).not.toContain('review');
+  });
+
+  it('рекомендацией называет только действующий расчёт', () => {
+    const run = { preliminary: false, result: 'ok' } as const;
+    expect(runLabel(run, true).label).toBe('Рекомендация');
+    expect(runLabel(run, false).label).toBe('Заменён');
+    expect(runLabel({ ...run, preliminary: true }, true).tone).toBe('warning');
+  });
+
+  it('показывает даты, суммы и ведомства привычно', () => {
+    expect(fieldValue('2027-04-01')).toBe('01.04.2027');
+    expect(fieldValue('2.5')).toBe('2,5');
+    expect(fieldValue('NORTH')).toBe('Администрация Севера');
   });
 });

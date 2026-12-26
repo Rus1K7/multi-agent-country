@@ -13,7 +13,12 @@ export function RuleText({ rule }: { rule: RuleView }) {
       <strong>
         {rule.code}, версия {rule.version} · {rule.owner === '*' ? 'любое ведомство' : agencyName(rule.owner)}
       </strong>
-      <p>Если: {rule.conditions.map(conditionText).join('; ')}.</p>
+      <p>
+        Если: {[
+          ...rule.conditions.map(conditionText),
+          ...(rule.any_of.length ? [rule.any_of.map(conditionText).join(' или ')] : []),
+        ].join('; ')}.
+      </p>
       <p>То: {rule.actions.map(actionText).join('; ')}.</p>
       {rule.math_ref ? <p className="muted-text">Формула модели: {rule.math_ref}</p> : null}
     </div>
