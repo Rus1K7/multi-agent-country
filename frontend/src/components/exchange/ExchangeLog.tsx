@@ -231,7 +231,15 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
   const channel = filter ?? (mixed && !needle && !chosen ? 'messages' : 'all');
   const matches = (key: Channel, direction: string) =>
     key === 'messages' ? direction !== 'system' : key === 'all' || direction === key;
-  const rows = hits.filter((r) => matches(channel, r.direction));
+  // Карта разделяет ответ и уведомление об отсутствии данных. Смена направления показывает
+  // обратную часть той же темы, например запрос гарантии вместо полученного ответа.
+  const matchesRow = (key: Channel, row: (typeof hits)[number]) =>
+    matches(key, row.direction) &&
+    (!topic ||
+      !location.state?.eventType ||
+      key !== location.state.channel ||
+      row.e.type === location.state.eventType);
+  const rows = hits.filter((r) => matchesRow(channel, r));
   const selected = rows.find((r) => r.e.cursor === chosen) ?? rows[0];
   const remembered = selected?.e.cursor === chosen;
   const listRef = useRef<HTMLDivElement>(null);
@@ -356,7 +364,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
           ] as const
         ).map(([key, title]) => {
           if (key === 'messages' && !mixed && channel !== key) return null;
-          const n = hits.filter((r) => matches(key, r.direction)).length;
+          const n = hits.filter((r) => matchesRow(key, r)).length;
           if (key === 'system' && !n && channel !== key) return null;
           return (
             <button
@@ -482,33 +490,35 @@ export function Conclusions({ view }: { view: ProcessView }) {
             </tr>
           </thead>
           <tbody>
-            {groups.filter(([code]) => !active || active === code).map(([code, fields]) =>
-              Object.entries(fields).map(([key, row], i) => (
-                <tr key={code + '-' + key} className={i === 0 ? 'new-subject' : ''}>
-                  {i === 0 && (
-                    <th scope="rowgroup" rowSpan={Object.keys(fields).length}>
-                      {isProject(code) ? 'Проект ' + code : subjectName(code)}
-                    </th>
-                  )}
-                  <td>{fieldLabel(key)}</td>
-                  <td className={row.value === 'denied' ? 'attention' : ''}>
-                    <b>{conclusionText(key, row.value)}</b>
-                  </td>
-                  <td>
-                    <Link
-                      to={
-                        '/knowledge?rule=' +
-                        encodeURIComponent(row.rule) +
-                        '&at=' +
-                        view.started_at.slice(0, 10)
-                      }
-                    >
-                      {row.rule} <Icon name="external" size={16} />
-                    </Link>
-                  </td>
-                </tr>
-              )),
-            )}
+            {groups
+              .filter(([code]) => !active || active === code)
+              .map(([code, fields]) =>
+                Object.entries(fields).map(([key, row], i) => (
+                  <tr key={code + '-' + key} className={i === 0 ? 'new-subject' : ''}>
+                    {i === 0 && (
+                      <th scope="rowgroup" rowSpan={Object.keys(fields).length}>
+                        {isProject(code) ? 'Проект ' + code : subjectName(code)}
+                      </th>
+                    )}
+                    <td>{fieldLabel(key)}</td>
+                    <td className={row.value === 'denied' ? 'attention' : ''}>
+                      <b>{conclusionText(key, row.value)}</b>
+                    </td>
+                    <td>
+                      <Link
+                        to={
+                          '/knowledge?rule=' +
+                          encodeURIComponent(row.rule) +
+                          '&at=' +
+                          view.started_at.slice(0, 10)
+                        }
+                      >
+                        {row.rule} <Icon name="external" size={16} />
+                      </Link>
+                    </td>
+                  </tr>
+                )),
+              )}
           </tbody>
         </table>
       </div>

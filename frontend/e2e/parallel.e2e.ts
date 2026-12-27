@@ -24,9 +24,12 @@ test('Минфин задаёт шаг D, Миннауки отвечает в �
   await dialog.getByRole('button', { name: 'Сохранить новую версию плана' }).click();
   await expect(d).toContainText('шаг 10 %');
   await page.getByRole('button', { name: 'Отправить версию 2' }).click();
+  await expect(page.locator('.net-seat')).toHaveCount(16);
+  await page.getByRole('button', { name: 'Проверки', exact: true }).click();
   await expect(page.locator('.atlas-branches > button')).toHaveCount(4);
   await expect(page.locator('.atlas-branches')).toContainText('Охват пациентов');
   await expect.poll(async () => (await page.locator('main').boundingBox())?.width).toBeGreaterThan(1700);
+  await page.getByRole('button', { name: 'Карта агентов' }).click();
   const number = numberOf(page);
   const action = page.locator('.handoff-links');
   const popup = page.waitForEvent('popup');

@@ -26,6 +26,7 @@ import { PlanLibrary, NewPlan } from '../components/exchange/PlanLibrary';
 import { OtherTasks, usePlanIndex } from '../components/exchange/OtherTasks';
 import { ExchangeLog, Conclusions, brief } from '../components/exchange/ExchangeLog';
 import { deliveries, replyFor } from '../lib/dispatches';
+import { AgentNetwork } from '../components/exchange/AgentNetwork';
 import { PlanMap } from '../components/exchange/PlanMap';
 import { ScenarioIntro } from '../components/exchange/Scenarios';
 import { Welcome, NextAction, Stages, AgencyIndex } from '../components/exchange/PlanGuide';
@@ -481,11 +482,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     />
   );
   const exchangeTab =
-    panel === 'log' || panel === 'conclusions' || panel === 'scheme'
+    panel === 'log' || panel === 'conclusions' || panel === 'scheme' || panel === 'network'
       ? panel
       : taskView && !revised
         ? 'request'
-        : 'scheme';
+        : 'network';
+  const onNetwork = stage === 'map' && exchangeTab === 'network';
   const canCompare = !!view && revision > 1;
   const canCheck = !gap && run?.certainty === 'optimal' && !run.preliminary && run.result === 'ok';
   const showSchedule = gap?.source === 'CONTRACTS' && gap.rule === 'alpha_cash';
@@ -689,7 +691,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       {panel === 'risks' && canEdit && <Risks disabled={offline} onError={report} />}
       {view && !draft && !reading && (
         <div key={view.process_id}>
-          <Stages view={view} selected={stage} open={openStage} archived={revised} />
+          <Stages
+            view={view}
+            selected={stage}
+            open={(next) => openStage(next, next === 'map' ? 'network' : undefined)}
+            archived={revised}
+          />
           {revised && (
             <RevisionAction
               view={view}
@@ -714,7 +721,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               <GapAction view={view} gap={gap} shortfall={shortfall || undefined} user={user} />
             )
           )}
-          {showGuide && !needsFinance && hint}
+          {showGuide && !needsFinance && !onNetwork && hint}
           {stage === 'edit' &&
             !revised &&
             !needsFinance &&
@@ -734,13 +741,15 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
                 [
                   taskView &&
                     !revised && ['request', view.tasks.length ? 'Ответить на запрос' : 'Отправлено'],
-                  ['scheme', 'Схема обмена'],
+                  ['network', 'Карта агентов'],
+                  ['scheme', 'Проверки'],
                   ['log', 'Журнал'],
                   ['conclusions', 'Выводы по заявкам'],
                 ],
                 exchangeTab,
               )}
               {exchangeTab === 'request' && asks}
+              {exchangeTab === 'network' && <AgentNetwork view={view} entries={journal} revised={revised} />}
               {exchangeTab === 'scheme' && <PlanMap view={view} entries={journal} />}
               {exchangeTab === 'log' && log}
               {exchangeTab === 'conclusions' && <Conclusions view={view} />}

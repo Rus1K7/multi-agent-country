@@ -7,13 +7,14 @@ test('карта, журнал и переход на то же сообщени
   await stage(finance, 'Расчёт');
   await expect(finance.locator('.exchange-choice').first()).toHaveText('B + D');
   await stage(finance, 'Обмен');
+  await finance.getByRole('button', { name: 'Проверки', exact: true }).click();
   await finance.getByRole('button', { name: /Источники средств/ }).click();
   const sources = finance.locator('.atlas-lanes a').filter({ hasText: 'Разрешение или отказ' });
   await expect(sources.locator('b')).toHaveText('4');
   await sources.click();
   await expect(finance.locator('.story-row')).toHaveCount(4);
   await expect(finance.locator('.story-list')).not.toContainText('к сроку');
-  await finance.getByRole('button', { name: 'Схема обмена' }).click();
+  await finance.getByRole('button', { name: 'Проверки', exact: true }).click();
   await finance
     .locator('.atlas-branches')
     .getByRole('button', { name: /Готовность/ })

@@ -95,9 +95,13 @@ export function SeatShell() {
       ? (deskOf(user.login)?.title ?? user.agency_name) + ' · Нордгард'
       : 'Вход · Нордгард';
   }, [user]);
+  // При выборе узла меняется правая панель, сама карта остаётся на месте.
+  const pageQuery = new URLSearchParams(loc.search);
+  pageQuery.delete('agent');
+  const pageKey = pageQuery.toString();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [loc.pathname, loc.search]);
+  }, [loc.pathname, pageKey]);
 
   function enter(account: Account) {
     sessions.current.set(account.user.login, account.token);

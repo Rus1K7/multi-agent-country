@@ -1,0 +1,644 @@
+/* Карта обмена. Положение линий задано относительно поля 1000 × 600. */
+.network {
+  --wire: var(--desk);
+  --network-row: clamp(50px, 5.6vh, 72px);
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--ink);
+}
+.net-head,
+.net-headline,
+.net-head .handoff-links,
+.net-key,
+.net-key span,
+.net-route-title,
+.net-identity small,
+.net-count span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.net-head {
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.net-headline {
+  gap: 12px;
+  color: var(--teal-dark);
+}
+.net-headline h2 {
+  color: var(--navy);
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.28;
+}
+.net-head .handoff-links {
+  flex-direction: row;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.net-head .handoff-links .btn {
+  background: var(--desk);
+  border-color: var(--desk);
+}
+.net-head .handoff-links .btn:hover {
+  background: color-mix(in srgb, var(--desk) 82%, black);
+}
+.net-head .seat-external {
+  color: var(--desk);
+  padding: 4px 0;
+}
+.net-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(332px, 27%, 476px);
+}
+.net-board {
+  min-width: 0;
+  padding: 8px 16px 12px;
+}
+#network-messages:focus {
+  outline: none;
+}
+.net-key {
+  min-height: 20px;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.net-key i {
+  width: 24px;
+  height: 0;
+  border-top: 2px solid var(--wire);
+}
+.net-key span + span i {
+  border-top: 2px dashed #93a6b8;
+}
+.net-field {
+  position: relative;
+  height: calc(6 * var(--network-row));
+  isolation: isolate;
+}
+.net-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  overflow: visible;
+  pointer-events: none;
+}
+.net-wires path {
+  stroke: var(--wire);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0.72;
+}
+.net-wires .possible {
+  stroke: #9daebd;
+  stroke-dasharray: 4 5;
+  opacity: 0.75;
+}
+.net-wires .traced {
+  opacity: 1;
+  stroke-width: 2.5;
+  stroke: var(--wire);
+}
+.net-wires .awaiting {
+  stroke: #b46808;
+  stroke-width: 2.5;
+  stroke-dasharray: 3 4;
+  opacity: 1;
+}
+.net-key .expects i {
+  border-color: #b46808;
+  border-top-style: dashed;
+}
+.net-branch {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 23.8%;
+}
+.net-mobile-count {
+  display: none;
+}
+.net-seat {
+  --seat-ink: color-mix(in srgb, var(--desk) 80%, var(--navy));
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  position: relative;
+}
+.net-branch .net-seat {
+  width: 100%;
+  min-height: calc(var(--network-row) - 4px);
+}
+.net-select,
+.net-seat > a,
+.net-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.25;
+  color: var(--ink);
+  border: 0;
+  background: none;
+  text-decoration: none;
+}
+.net-select {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 0 4px 8px;
+  border-radius: 8px;
+}
+.net-seat .desk-icon {
+  width: 28px;
+  height: 28px;
+  background: color-mix(in srgb, var(--desk) 8%, white);
+  color: var(--desk);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.net-seat .desk-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.net-identity {
+  min-width: 0;
+}
+.net-identity b,
+.net-identity small {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.net-identity small {
+  display: flex;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  gap: 4px;
+  margin-top: 2px;
+}
+.net-identity small svg {
+  flex-shrink: 0;
+}
+.net-seat > a {
+  width: 32px;
+  color: var(--muted);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.net-seat > a:hover {
+  color: var(--desk);
+  background: color-mix(in srgb, var(--desk) 8%, white);
+}
+.net-seat:has(.net-select:hover),
+.net-seat.inspected {
+  border-color: var(--desk);
+  background: color-mix(in srgb, var(--desk) 4%, white);
+}
+.net-seat.inspected {
+  outline: 1px solid var(--desk);
+}
+.net-seat[data-state='requester'] small {
+  color: #965300;
+  font-weight: 600;
+}
+.net-seat[data-state='needed'] {
+  background: #fffaef;
+  border-color: #da9d46;
+}
+.net-seat[data-state='needed'] small {
+  color: #814600;
+  font-weight: 600;
+}
+.net-seat[data-state='done'] small {
+  color: #136649;
+}
+.net-you {
+  font-weight: 500;
+  color: var(--desk);
+  white-space: nowrap;
+}
+.net-seat.net-hub {
+  min-height: calc(var(--network-row) * 2.5);
+  border-color: color-mix(in srgb, var(--desk) 56%, white);
+  background: color-mix(in srgb, var(--desk) 5%, white);
+  border-radius: 12px;
+}
+.net-hub .net-select {
+  flex-direction: column;
+  text-align: center;
+  padding: 8px 4px;
+  justify-content: center;
+  gap: 8px;
+}
+.net-hub .desk-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--desk);
+  color: white;
+  border-radius: 8px;
+}
+.net-hub .desk-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.net-hub .net-identity b {
+  font-size: 16px;
+}
+.net-hub .net-identity small {
+  justify-content: center;
+  margin-top: 4px;
+}
+.net-hub > a {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 32px;
+  color: var(--desk);
+}
+.net-hub .net-totals {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--seat-ink);
+  font-variant-numeric: tabular-nums;
+}
+.net-count {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  background: white;
+  color: var(--wire);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid color-mix(in srgb, var(--wire) 28%, white);
+  border-radius: 6px;
+  padding: 4px;
+  gap: 4px;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.net-count span {
+  gap: 4px;
+  justify-content: center;
+  line-height: 1;
+}
+.net-count span:only-child {
+  padding-block: 2px;
+}
+.net-count:not(.vertical):has(span + span) {
+  gap: 2px;
+  padding: 2px 4px;
+}
+.net-count:not(.vertical):has(span + span) span svg {
+  width: 14px;
+  height: 14px;
+}
+
+.net-count.vertical {
+  gap: 2px;
+}
+.net-count.vertical span svg {
+  height: 14px;
+}
+.net-seat:focus-within {
+  outline: 2px solid var(--desk);
+  outline-offset: 1px;
+}
+.net-select:hover .net-identity b {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.network:has(.net-seat.inspected) .net-wires path:not(.traced) {
+  opacity: 0.36;
+}
+.net-count:hover,
+.net-count[aria-pressed='true'] {
+  border-color: var(--wire);
+  background: var(--teal-soft);
+}
+.net-count.vertical {
+  min-width: 0;
+  padding: 4px 2px;
+}
+.net-count.vertical span {
+  gap: 0;
+}
+.net-count .reverse {
+  flex-direction: row-reverse;
+}
+.net-count .reverse svg {
+  transform: rotate(180deg);
+}
+.net-count.vertical svg {
+  transform: rotate(90deg);
+}
+.net-count.vertical .reverse svg {
+  transform: rotate(-90deg);
+}
+.net-seat.mine {
+  border-color: var(--desk);
+}
+.net-route-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin-block: 4px 8px;
+  line-height: 20px;
+  gap: 12px;
+}
+.net-route-title::after {
+  content: '';
+  height: 1px;
+  background: var(--border);
+  flex: 1;
+}
+.net-route {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.net-route .net-seat {
+  min-height: 48px;
+}
+.net-route .net-seat + .net-seat::before {
+  content: '';
+  position: absolute;
+  left: -15px;
+  top: calc(50% - 4px);
+  border-right: 1.5px solid var(--muted);
+  border-top: 1.5px solid var(--muted);
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+}
+#network-messages {
+  border-left: 1px solid var(--border);
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+@media (min-width: 1100px) {
+  #network-messages > .network-messages {
+    position: absolute;
+    inset: 0;
+  }
+}
+@media (min-width: 1580px) {
+  .net-board {
+    padding: 16px 24px 20px;
+  }
+  .net-identity b,
+  .net-count {
+    font-size: 14px;
+  }
+  .net-identity small,
+  .net-key,
+  .net-route-title,
+  .net-hub .net-totals {
+    font-size: 13px;
+  }
+  .net-select {
+    padding-left: 12px;
+    gap: 12px;
+  }
+  .net-seat > a {
+    width: 36px;
+  }
+  .net-seat .desk-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .net-seat .desk-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .net-hub .desk-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-width: 1259px) {
+  .net-board {
+    padding-inline: 12px;
+  }
+  .net-seat > a {
+    width: 28px;
+  }
+  .net-select {
+    gap: 4px;
+    padding-left: 4px;
+  }
+  .net-seat:not(.net-hub) .desk-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .net-route {
+    gap: 16px;
+  }
+  .net-route .net-seat + .net-seat::before {
+    left: -13px;
+  }
+  .net-hub .net-identity b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 1099px) {
+  .net-body {
+    display: block;
+  }
+  #network-messages {
+    max-height: 400px;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    scroll-margin-top: 12px;
+  }
+  .net-board {
+    scroll-margin-top: 12px;
+  }
+}
+@media (max-width: 810px) {
+  .net-head {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .net-headline h2 {
+    font-size: 16px;
+  }
+  .net-head .handoff-links {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .net-head .handoff-links .btn {
+    width: auto;
+  }
+
+  .net-count {
+    min-width: 36px;
+  }
+  .net-seat:not(.net-hub) .desk-icon {
+    display: none;
+  }
+}
+@media (min-width: 1100px) and (max-height: 800px) {
+  .network {
+    --network-row: 48px;
+  }
+  .net-head {
+    min-height: 52px;
+    padding-block: 8px;
+  }
+  .net-route .net-seat {
+    min-height: 44px;
+  }
+}
+@media (min-width: 681px) and (max-width: 950px), (min-width: 1100px) and (max-width: 1280px) {
+  .net-count:not(.vertical):has(span + span) {
+    font-size: 12px;
+    padding-inline: 2px;
+    gap: 2px;
+  }
+
+  .net-hub .net-select {
+    padding: 4px;
+    gap: 4px;
+  }
+  .net-hub .desk-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .net-hub .net-totals {
+    max-width: 100px;
+  }
+  .net-hub .net-identity small {
+    margin-top: 0;
+  }
+  .net-route .net-identity b {
+    font-size: 12px;
+  }
+  .net-seat:not(.net-hub) .desk-icon {
+    display: none;
+  }
+}
+@media (max-width: 1099px) {
+  #network-messages .network-messages {
+    height: auto;
+    max-height: 400px;
+  }
+  .net-board {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .net-wires,
+  .net-key span + span,
+  .net-key i,
+  .net-count,
+  .net-route .net-seat + .net-seat::before {
+    display: none;
+  }
+  .net-key {
+    margin-bottom: 8px;
+  }
+  .net-field,
+  .net-route {
+    height: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .net-branch {
+    position: static;
+    transform: none;
+    width: auto;
+    min-height: 0;
+  }
+  .net-seat.net-hub {
+    min-height: 0;
+  }
+  .net-hub .net-select {
+    flex-direction: row;
+    text-align: left;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+  .net-hub .net-identity b {
+    font-size: 13px;
+  }
+  .net-hub .net-identity small {
+    justify-content: flex-start;
+  }
+  .net-hub .desk-icon,
+  .net-hub .net-totals {
+    display: none;
+  }
+  .net-hub > a {
+    position: static;
+    height: auto;
+  }
+  .net-branch .net-seat,
+  .net-route .net-seat {
+    width: 100%;
+    height: 100%;
+    min-height: 56px;
+  }
+  .net-select,
+  .net-hub .net-select {
+    padding: 8px 0 8px 8px;
+  }
+  .net-mobile-count {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    margin-top: 4px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--wire);
+  }
+  .net-route-title {
+    margin: 12px 0 8px;
+  }
+  .net-headline svg {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 440px) {
+  .net-head .seat-external {
+    font-size: 12px;
+  }
+  .net-head .handoff-links {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .net-board,
+  .net-head {
+    padding-inline: 8px;
+  }
+  .net-field,
+  .net-route {
+    gap: 4px;
+  }
+  .net-seat > a {
+    width: 28px;
+  }
+}

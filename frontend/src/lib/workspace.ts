@@ -3,7 +3,7 @@ import type { ProcessView, ProcessSummary } from '../api/exchangeClient';
 
 export const stages = [
   ['edit', 'Подготовка', 'Заявки и условия'],
-  ['map', 'Обмен агентов', 'Запросы и ответы'],
+  ['map', 'Обмен агентов', 'Карта и сообщения'],
   ['result', 'Расчёт', 'Выбор проектов'],
   ['approve', 'Утверждение', 'Решения и подпись'],
   ['execute', 'Исполнение', 'Платежи и отчёты'],
