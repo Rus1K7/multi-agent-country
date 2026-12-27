@@ -95,11 +95,12 @@ export function BudgetPolicyCard({
 }) {
   const [terms, setTerms] = useState<Terms | null>(null);
   const [decision, setDecision] = useState<typeof NO_DECISION | null>(null);
-  const { plan, saving, save, error, touched } = usePlanEditor(planId, onSaved, onError);
+  const { plan, saving, save, error, touched, blocked } = usePlanEditor(planId, onSaved, onError);
 
   const policy = plan?.inputs?.budget?.policy;
-  if (!policy) return null;
-  const locked = disabled || saving;
+  if(!plan)return <p role="status">Загружаем условия…</p>;
+  if (!policy) return <p>В этом плане нет условий фонда и резерва</p>;
+  const locked = disabled || saving || blocked;
   const editing = terms !== null || decision !== null;
 
   function editTerms(field: keyof Terms): (value: string) => void {
@@ -147,7 +148,7 @@ export function BudgetPolicyCard({
     <Card>
       <CardHead
         title="Фонд и чрезвычайный резерв"
-        subtitle="Разрешения парламента и правительства. Капитал фонда сообщает управляющий, историю потерь — Служба ЧС."
+        subtitle="Капитал фонда сообщает управляющий, историю потерь передаёт Служба ЧС"
         actions={
           editing ? undefined : (
             <>
@@ -177,11 +178,7 @@ export function BudgetPolicyCard({
           </div>
         </form>
       ) : (
-        <p>
-          Фонд передаёт не больше {formatNumber(policy.fund.share_pct)} % ожидаемого дохода, потолок{' '}
-          {formatNumber(policy.fund.ceiling)} млн, разрешено {formatNumber(policy.fund.approved)} млн. Резерв должен
-          покрывать {formatNumber(policy.reserve.coverage_pct)} % прошлых лет.
-        </p>
+        <dl className="term-lines"><div><dt>Доля дохода фонда</dt><dd>до {formatNumber(policy.fund.share_pct)} %</dd></div><div><dt>Предельный перевод</dt><dd>{formatNumber(policy.fund.ceiling)} млн</dd></div><div><dt>Разрешено на год</dt><dd>{formatNumber(policy.fund.approved)} млн</dd></div><div><dt>Покрытие прошлых потерь резервом</dt><dd>{formatNumber(policy.reserve.coverage_pct)} %</dd></div></dl>
       )}
       {decision ? (
         <form className="exchange-riskform" onSubmit={(event) => void submitDecision(event)}>

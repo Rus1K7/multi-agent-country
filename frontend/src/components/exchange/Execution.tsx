@@ -15,7 +15,7 @@ import { moneyFromText } from '../../lib/facts';
 import { formatNumber, parseDecimal } from '../../lib/money';
 import { DATES } from '../../lib/obligations';
 import { DateField, NumberField, SelectField, TextField } from '../fields';
-import { Badge, Button, Card, CardHead, InfoNote } from '../ui';
+import { Badge, Button, Card, CardHead } from '../ui';
 
 const DEVIATIONS: Record<Deviation['status'], { label: string; tone: 'warning' | 'danger' | 'info' | 'success' | 'neutral' }> = {
   open: { label: 'Ждём причину', tone: 'warning' },
@@ -85,9 +85,9 @@ function Indicators({ data, disabled, onSaved, onError }: Shared & { data: Execu
   const mine = data.indicators.filter((row) => row.editable);
   return (
     <Card>
-      <CardHead title="План и факт" subtitle="Прогноз взят из подписанного расчёта и больше не меняется. С ним сравнивают только итог года." />
+      <CardHead title="План и факт" subtitle="Отклонение считаем по итогам года относительно подписанного прогноза" />
       <div className="table-scroll">
-        <table className="data-table">
+        <table className="data-table plan-figures">
           <thead>
             <tr>
               <th scope="col">Показатель</th>
@@ -187,7 +187,7 @@ function FactForm({ row, runId, periods, disabled, ...rest }: Shared & { row: In
 function Deviations({ rows, disabled, ...rest }: Shared & { rows: Deviation[] }) {
   return (
     <Card>
-      <CardHead title="Отклонения" subtitle="Причину, меру, ответственного и срок называет ведомство. Прогноз при этом не переписывают." />
+      <CardHead title="Отклонения" subtitle="Укажите причину, меру, ответственного и срок. Прогноз останется прежним." />
       {rows.map((row) => (
         <section key={row.id} className="exchange-fact">
           <div className="exchange-run-head">
@@ -253,9 +253,9 @@ function Payments({ data, disabled, ...rest }: Shared & { data: Execution }) {
 
   return (
     <Card>
-      <CardHead title="Платежи по росписи" subtitle="Казначейство платит в пределах строки и срока. Оплаченное новая версия плана не отменяет." />
+      <CardHead title="Платежи по росписи" subtitle="Казначейство проверяет сумму и срок. Новая версия сохраняет проведённые платежи." />
       <div className="table-scroll">
-        <table className="data-table">
+        <table className="data-table plan-figures">
           <thead>
             <tr>
               <th scope="col">Строка росписи, млн</th>
@@ -348,7 +348,7 @@ function NextYearCard({ planId, disabled, onError }: Shared & { planId: number }
     <Card>
       <CardHead
         title="Перенос в следующий год"
-        subtitle="Предварительный расчёт, он ничего не записывает. Из ожидаемого прироста добавляется только то, чего ещё нет в базе."
+        subtitle="Предпросмотр без сохранения. В расчёт входит только прирост сверх базы."
         actions={draft ? undefined : (
           <Button variant="secondary" size="sm" disabled={disabled || busy} onClick={() => void count([])}>Посчитать перенос</Button>
         )}
@@ -396,10 +396,9 @@ function NextYearCard({ planId, disabled, onError }: Shared & { planId: number }
 /** Подписанный план меняют только с причиной. Она относится ко всем формам ниже. */
 export function CorrectionCard({ reason, onReason }: { reason: string; onReason: (value: string) => void }) {
   return (
-    <Card>
-      <CardHead title="Корректировка плана" subtitle="Роспись подписана. Правка создаст новую версию, а действующая роспись останется в силе до новой подписи." />
-      <TextField label="Причина корректировки" value={reason} onValueChange={onReason} required hint="Без причины правки ниже не сохранятся." />
-      {reason.trim() ? null : <InfoNote tone="info">Укажите причину, затем измените нужные условия ниже.</InfoNote>}
+    <Card className="plan-correction">
+      <CardHead title="Корректировка плана" subtitle="Изменения вступят в силу после подписания новой версии" />
+      <TextField label="Причина корректировки" value={reason} onValueChange={onReason} required placeholder="Укажите причину перед сохранением" />
     </Card>
   );
 }

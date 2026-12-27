@@ -13,40 +13,31 @@
 }
 .desk.ng-work {
   display: block;
-  background: color-mix(in srgb, var(--desk) 2%, #f8f9fb);
-  --navy: #182c45;
-  --ink: #23374c;
-  --muted: #546679;
-  --border: #d9e1eb;
+  background: var(--bg);
 }
 .desk-content,
 .desk.ng-work .main {
-  width: min(1320px, 94%);
+  width: min(1440px, calc(100% - 64px));
   margin-inline: auto;
   padding: 0;
 }
 .desk.ng-work .main {
-  padding-block: 22px 60px;
+  padding-block: 24px 64px;
 }
 .desk-header {
   background: white;
   border-bottom: 1px solid var(--border);
 }
 .desk-strip {
-  background: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--desk) 65%, #06152f),
-    var(--desk) 72%,
-    var(--teal-dark)
-  );
+  background: color-mix(in srgb, var(--desk) 76%, #111f34);
   color: white;
 }
 .desk-strip .desk-content {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 26px;
-  min-height: 84px;
+  gap: 24px;
+  min-height: 64px;
   isolation: isolate;
 }
 .desk-city {
@@ -59,13 +50,13 @@
   z-index: -1;
 }
 .desk-logo {
-  padding: 6px 26px 6px 0;
+  padding: 4px 24px 4px 0;
   border-right: 1px solid #ffffff47;
   display: flex;
   text-decoration: none;
 }
 .desk-logo .ng-brand {
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 600;
 }
 .desk-logo .ng-brand svg {
@@ -74,7 +65,7 @@
 .ng-account,
 .desk-controls {
   display: flex;
-  gap: 13px;
+  gap: 12px;
   align-items: center;
 }
 .ng-account {
@@ -82,18 +73,18 @@
   line-height: 1.25;
 }
 .ng-account b {
-  font-weight: 650;
-  font-size: 23px;
+  font-weight: 600;
+  font-size: 20px;
   letter-spacing: -0.02em;
 }
 .ng-account small {
   display: block;
   color: #fffe;
   font-size: 13px;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 .desk-icon {
-  width: 38px;
+  width: 36px;
   aspect-ratio: 1;
   display: inline-grid;
   place-items: center;
@@ -107,7 +98,7 @@
   height: 65%;
 }
 .ng-account .desk-icon {
-  width: 46px;
+  width: 40px;
   color: white;
   background: #ffffff1a;
   border: 1px solid #ffffff40;
@@ -124,17 +115,17 @@
   color: inherit;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 4px 11px;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 12px;
   font-size: 14px;
-  font-weight: 550;
-  border-radius: 7px;
+  font-weight: 500;
+  border-radius: 8px;
 }
 .desk-header .desk-switch {
   background: white;
   color: var(--teal-dark);
-  padding-inline: 15px;
+  padding-inline: 16px;
 }
 .desk-controls button:hover {
   background: #fff2;
@@ -152,7 +143,7 @@
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  font-weight: 550;
+  font-weight: 500;
   color: #425569;
 }
 .desk-all a[aria-current],
@@ -198,11 +189,11 @@
 
 /* Вход и переход в другой кабинет */
 .ng-auth {
-  max-width: 435px;
+  max-width: 440px;
   min-width: 0;
 }
 .ng-auth form {
-  gap: 14px;
+  gap: 16px;
 }
 .ng-auth > p {
   max-width: none;
@@ -217,7 +208,7 @@
 .desk-presets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 .desk-fields label:only-child {
   grid-column: 1/-1;
@@ -230,12 +221,12 @@
   text-align: left;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   color: var(--ink);
   font-weight: 600;
   border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 9px;
+  border-radius: 8px;
+  padding: 8px;
   background: white;
   font-size: 14px;
   line-height: 1.25;
@@ -256,7 +247,7 @@
 }
 .desk-presets .desk-icon {
   width: 32px;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 .ng-auth .desk-directory {
   width: 100%;
@@ -271,7 +262,7 @@
 .desk-pass > div,
 .desk-pass > span {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
   color: var(--teal-dark);
 }
@@ -290,7 +281,7 @@
 .desk-pass .desk-icon {
   color: white;
   background: var(--desk);
-  width: 45px;
+  width: 44px;
 }
 .ng-legacy-link {
   color: #904322;
@@ -333,14 +324,13 @@
 
 @media (max-width: 1180px) {
   .desk-city {
-    right: 17%;
-    width: 42%;
+    display: none;
   }
   .desk-strip .desk-content {
-    gap: 18px;
+    gap: 16px;
   }
   .desk-logo {
-    padding-right: 18px;
+    padding-right: 16px;
   }
 }
 @media (max-width: 990px) {
@@ -355,7 +345,7 @@
     display: none;
   }
   .desk-strip .desk-content {
-    min-height: 70px;
+    min-height: 64px;
   }
   .ng-account b {
     font-size: 19px;
@@ -369,11 +359,11 @@
   .desk-header .desk-switch {
     font-size: 13px;
     padding: 0 10px;
-    min-height: 35px;
+    min-height: 40px;
   }
   .desk-strip .desk-content {
-    min-height: 62px;
-    padding-block: 7px;
+    min-height: 60px;
+    padding-block: 8px;
     gap: 8px;
   }
   .desk-header .desk-menu {
@@ -451,23 +441,22 @@
   }
 }
 /* Один и тот же план и одна шкала этапов во всех кабинетах. */
-.desk .desk-strip .desk-content {
-  min-height: 76px;
-}
+
 .desk .desk-city {
-  right: 21%;
-  height: 90%;
+  right: 26%;
+  height: 80%;
+  width: 26%;
 }
 .desk .desk-menu {
   background: #ffffff1a;
   border: 1px solid #ffffff30;
-  padding-inline: 14px;
+  padding-inline: 12px;
 }
 .desk-all {
   gap: 4px;
 }
 .desk-all a {
-  gap: 13px;
+  gap: 12px;
   padding: 12px 8px;
   line-height: 1.35;
 }
@@ -502,7 +491,7 @@
 }
 .plan-title {
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 .plan-identity {
   min-width: 0;
@@ -511,23 +500,25 @@
 .plan-title h1 {
   margin: 0;
   color: var(--navy);
-  font-size: clamp(20px, 1.8vw, 26px);
-  font-weight: 650;
+  font-size: clamp(20px, 1.8vw, 28px);
+  font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 .plan-title h1 span {
-  font-weight: 550;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.85em;
 }
 .plan-controls {
-  gap: 9px;
+  gap: 8px;
 }
 .plan-meta-line {
   font-size: 12px;
   color: var(--muted);
-  margin-top: 7px;
+  margin-top: 8px;
   line-height: 1.4;
-  gap: 5px 13px;
+  gap: 4px 12px;
 }
 .plan-meta-line time {
   font-variant-numeric: tabular-nums;
@@ -535,10 +526,10 @@
 .plan-steps {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-radius: 11px;
+  border-radius: 12px;
   background: white;
   border: 1px solid var(--border);
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 .plan-steps button {
   position: relative;
@@ -549,7 +540,7 @@
   color: var(--muted);
   border: 0;
   background: transparent;
-  padding: 13px clamp(10px, 1.35vw, 22px);
+  padding: 12px 16px;
   text-align: left;
   line-height: 1.4;
 }
@@ -563,7 +554,7 @@
   border-left: 1px solid var(--border);
 }
 .plan-steps b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   font-size: 15px;
 }
@@ -576,10 +567,10 @@
   place-items: center;
   grid-row: 1/3;
   border-radius: 50%;
-  width: 29px;
-  height: 29px;
+  width: 28px;
+  height: 28px;
   border: 1px solid var(--border-strong);
-  font-weight: 650;
+  font-weight: 600;
   font-size: 13px;
 }
 .plan-steps .passed span {
@@ -604,20 +595,21 @@
   box-shadow: inset 0 -3px var(--teal);
 }
 .plan-steps button[aria-current] b {
+  font-weight: 600;
   color: var(--teal-dark);
 }
 .plan-sub {
-  gap: 5px;
+  gap: 4px;
   margin: 0 0 14px;
 }
 .plan-sub button {
   background: transparent;
   color: var(--muted);
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 8px;
   font-size: 14px;
-  font-weight: 550;
-  padding: 8px 14px;
+  font-weight: 500;
+  padding: 8px 12px;
   min-height: 36px;
 }
 .plan-sub button:hover {
@@ -629,20 +621,20 @@
   color: var(--teal-dark);
   border-color: var(--teal-line);
   box-shadow: 0 1px 3px #162c4909;
-  font-weight: 650;
+  font-weight: 600;
 }
 .tool-return {
   margin-bottom: 15px;
 }
 .plan-picker .ng-create {
   border-bottom: 1px solid var(--border);
-  padding-bottom: 18px;
+  padding-bottom: 16px;
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
 .plan-picker .ng-create {
   justify-content: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 .mobile-return {
   display: none;
@@ -705,7 +697,7 @@
   text-align: left;
   color: var(--ink);
   width: 100%;
-  padding: 13px 10px;
+  padding: 12px;
   border: 0;
   border-bottom: 1px solid var(--border-soft);
   background: transparent;
@@ -737,8 +729,8 @@
   color: var(--teal);
 }
 .conclusion-pick {
-  margin-bottom: 14px;
-  font-weight: 550;
+  margin-bottom: 16px;
+  font-weight: 500;
 }
 .conclusion-pick select {
   width: auto;
@@ -758,7 +750,7 @@
     font-size: 14px;
   }
   .plan-steps small {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (max-width: 900px) {
@@ -766,14 +758,14 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 5px;
-    padding: 9px 0;
+    gap: 4px;
+    padding: 8px 0;
   }
   .plan-steps small {
     display: none;
   }
   .plan-title {
-    gap: 9px;
+    gap: 8px;
   }
   .plan-meta-line time {
     display: none;
@@ -781,12 +773,12 @@
 }
 @media (max-width: 690px) {
   .desk .desk-strip .desk-content {
-    min-height: 62px;
+    min-height: 60px;
   }
   .desk .desk-menu {
     padding: 0 8px;
     font-size: 13px;
-    min-height: 35px;
+    min-height: 40px;
   }
   .desk .desk-controls {
     gap: 6px;
@@ -816,26 +808,18 @@
   .plan-controls .btn {
     padding: 6px 9px;
     font-size: 13px;
-    gap: 5px;
+    gap: 4px;
   }
   .plan-steps {
-    margin-bottom: 13px;
-    display: flex;
-    justify-content: space-between;
-  }
-  .plan-steps button {
-    font-size: 12px;
-    flex: auto;
-    padding: 8px 3px;
-  }
-  .plan-steps span {
-    height: 19px;
-    width: 19px;
-    font-size: 11px;
+    margin-bottom: 12px;
   }
   .plan-steps b {
+    font-size: 13px;
+  }
+  .plan-steps span {
+    width: 20px;
+    height: 20px;
     font-size: 12px;
-    letter-spacing: -0.02em;
   }
   .plan-sub {
     gap: 2px 5px;
@@ -859,34 +843,69 @@
     margin-left: auto;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 550px) {
+  .plan-steps {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+  }
+  .plan-steps button:nth-child(n) {
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+    grid-column: span 2;
+    min-height: 40px;
+    padding: 4px 0;
+    border-radius: 8px;
+    border: 0;
+  }
+  .plan-steps button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .plan-steps button[aria-current] {
+    box-shadow: inset 0 0 0 1px var(--teal-line);
+  }
+  .plan-steps .passed span {
+    background: none;
+  }
+  .plan-steps button span {
+    width: 18px;
+    height: 18px;
+    border: 0;
+  }
+  .plan-title h1 span {
+    font-size: 16px;
+  }
+  .plan-controls .btn {
+    min-height: 36px;
+  }
+}
+@media (max-width: 360px) {
   .plan-steps b {
-    font-size: 11px;
+    font-size: 12px;
   }
-  .plan-steps button {
-    border-left: none !important;
+  .plan-steps button:nth-child(n) {
+    gap: 2px;
   }
+  .plan-title h1 span {
+    font-size: 15px;
+  }
+}
+@media (max-width: 480px) {
   .desk .desk-switch svg {
     display: none;
   }
   .desk .ng-account .desk-icon {
-    width: 29px;
+    width: 28px;
   }
   .desk .ng-account b {
     overflow-wrap: anywhere;
   }
   .desk .ng-account small {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (max-width: 390px) {
-  .plan-steps b {
-    font-size: 10px;
-    letter-spacing: -0.04em;
-  }
-  .plan-steps button {
-    padding-inline: 1px;
-  }
   .plan-sub button {
     font-size: 12px;
   }
@@ -924,21 +943,20 @@
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: 16px;
-  background: linear-gradient(100deg, var(--teal-soft), white 90%);
-  border-left: 4px solid var(--desk);
-  padding: 16px 19px;
+  background: white;
+  border: 1px solid var(--border);
+  padding: 16px 20px;
 }
 .desk-handoff .desk-icon {
-  background: white;
+  background: var(--teal-soft);
   color: var(--desk);
-  width: 48px;
-  box-shadow: 0 1px 5px #1324510a;
+  width: 40px;
 }
 .desk-instruction strong {
   display: block;
   color: var(--teal-dark);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   margin-bottom: 3px;
 }
 .ng-agencies button .desk-icon + span {
@@ -953,7 +971,7 @@
 }
 .desk-start a {
   color: var(--teal-dark);
-  font-weight: 550;
+  font-weight: 500;
 }
 .ng-example {
   background: var(--surface-2);
@@ -987,7 +1005,7 @@
 .scenario-detail dl {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 12px;
   margin: 14px 0 0;
 }
 .scenario-detail dl dt {
@@ -1029,7 +1047,7 @@
 }
 @media (max-width: 690px) {
   .desk .ng-action.desk-handoff {
-    padding: 13px;
+    padding: 16px;
     grid-template-columns: 1fr;
   }
   .desk .ng-action.desk-handoff > .btn {
@@ -1065,7 +1083,7 @@
   margin: 0;
   color: var(--navy);
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .run-ledger {
   gap: 6px;
@@ -1079,7 +1097,7 @@
   padding: 6px 11px;
   background: var(--surface);
   color: var(--muted);
-  border-radius: 7px;
+  border-radius: 8px;
   line-height: 1.35;
   gap: 6px;
   text-align: left;
@@ -1107,7 +1125,7 @@
 }
 .run-numbers b {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .run-context p {
   font-size: 13px;
@@ -1125,7 +1143,7 @@
 }
 @media (min-width: 1000px) and (max-height: 820px) {
   .desk.ng-work .main {
-    padding-block: 15px 20px;
+    padding-block: 16px 24px;
   }
   .plan-title,
   .plan-steps,
@@ -1133,10 +1151,10 @@
     margin-bottom: 12px;
   }
   .plan-steps button {
-    padding-block: 10px;
+    padding-block: 8px;
   }
   .desk .desk-strip .desk-content {
-    min-height: 68px;
+    min-height: 64px;
   }
   .plan-work .story-runs {
     padding-block: 12px;

@@ -1,0 +1,213 @@
+.plan-stop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: #fff8f2;
+  color: #963811;
+  border: 1px solid #efc7a8;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.plan-stop > svg {
+  flex: none;
+}
+.plan-stop > div {
+  flex: 1;
+}
+.plan-stop h2,
+.gap-calendar h2 {
+  margin: 0;
+  color: var(--navy);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.plan-stop p {
+  font-size: 14px;
+  margin: 4px 0 0;
+  color: var(--ink);
+}
+.plan-stop small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gap-lines {
+  margin-top: 16px;
+}
+.gap-lines section {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-soft);
+}
+.gap-lines h3 {
+  margin: 0;
+  font-weight: 500;
+  font-size: 16px;
+  color: var(--navy);
+}
+.gap-lines dl {
+  margin: 0;
+  font-size: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: right;
+}
+.gap-lines dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.gap-lines dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.gap-lines .deficit dd {
+  color: #a63a14;
+  font-weight: 600;
+}
+.gap-lines section:last-child {
+  padding-bottom: 0;
+}
+.term-lines {
+  margin: 16px 0 0;
+}
+.term-lines div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-soft);
+}
+.term-lines dt {
+  color: var(--muted);
+}
+.term-lines dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.income-sums tr > :not(:first-child),
+.data-table.preparation-list tr > :nth-child(2),
+.data-table.preparation-list tr > :nth-child(3):not(:nth-last-child(2)) {
+  text-align: right;
+}
+.preparation-list tr > :last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.preparation-list tbody tr > td,
+.preparation-list tbody tr > th {
+  vertical-align: middle;
+}
+.preparation-list .btn {
+  color: var(--teal-dark);
+}
+.preparation-list .btn + .btn {
+  color: var(--danger-dark);
+}
+.revision-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.plan-work .revision-action {
+  margin-bottom: 16px;
+}
+.plan-work .plan-steps .stopped span {
+  background: #fff1df;
+  color: #963811;
+  border-color: #efc7a8;
+}
+.plan-work .plan-steps .stopped small {
+  color: #963811;
+}
+.plan-work .plan-steps .archived span {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+@media (max-width: 850px) {
+  .gap-lines section {
+    display: block;
+    padding: 12px 0;
+  }
+  .gap-lines dl {
+    display: block;
+  }
+  .gap-lines dl > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .gap-lines dd {
+    font-size: 14px;
+  }
+  .data-table.preparation-list,
+  .preparation-list tbody,
+  .preparation-list tr {
+    display: block;
+  }
+  .preparation-list tbody tr {
+    padding: 16px;
+  }
+  .preparation-list tbody tr + tr {
+    border-top: 1px solid var(--border);
+  }
+  .preparation-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .preparation-list tbody tr > :is(th, td) {
+    display: block;
+    padding: 4px 0;
+    border: 0;
+  }
+  .preparation-list tbody tr > td[data-label] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    text-align: right;
+  }
+  .preparation-list td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    text-align: left;
+  }
+  .preparation-list tbody tr > :last-child {
+    display: flex;
+    gap: 8px;
+    white-space: normal;
+    padding: 8px 0 0;
+  }
+  .preparation-list .btn {
+    min-height: 40px;
+    background: var(--surface-2);
+    border-color: var(--border);
+  }
+  .plan-stop {
+    padding: 16px;
+    flex-wrap: wrap;
+  }
+  .plan-stop .btn {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .plan-stop > svg {
+    display: none;
+  }
+  .plan-stop h2 {
+    font-size: 17px;
+  }
+}

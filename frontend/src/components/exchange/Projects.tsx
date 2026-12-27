@@ -26,11 +26,12 @@ export function ProjectsCard({
   onError: (reason: unknown) => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
-  const { plan, saving, save, error, touched } = usePlanEditor(planId, onSaved, onError);
+  const { plan, saving, save, error, touched, blocked } = usePlanEditor(planId, onSaved, onError);
 
   const projects = plan?.inputs?.projects;
-  if (!projects) return null;
-  const locked = disabled || saving;
+  if(!plan)return <p role="status">Загружаем заявки…</p>;
+  if (!projects) return <p>В этом плане нет заявок</p>;
+  const locked = disabled || saving || blocked;
   const min = draft ? moneyFromText(draft.min) : undefined;
   const step = draft ? moneyFromText(draft.step) : undefined;
   const ready = draft?.mode === 'whole' || (min !== undefined && step !== undefined);
@@ -61,10 +62,10 @@ export function ProjectsCard({
     <Card>
       <CardHead
         title="Заявки на отбор"
-        subtitle="Проект запускают целиком или частями. У частичного запуска цена, часы и результат пропорциональны объёму."
+        subtitle="При частичном запуске цена, часы и результат меняются пропорционально объёму"
       />
-      <div className="table-scroll">
-        <table className="data-table">
+      {!draft && <div className="table-scroll">
+        <table className="data-table preparation-list">
           <thead>
             <tr>
               <th scope="col">Заявка</th>
@@ -81,9 +82,9 @@ export function ProjectsCard({
                   {code}. {row.name}
                   <div className="muted-text">{row.agency}</div>
                 </th>
-                <td>{costText(row)}</td>
-                <td>{formatNumber(row.hours)}</td>
-                <td>
+                <td data-label="Цена, млн">{costText(row)}</td>
+                <td data-label="Часы">{formatNumber(row.hours)}</td>
+                <td data-label="Объём">
                   {row.volume
                     ? `От ${formatNumber(row.volume.min_pct)} %, шаг ${formatNumber(row.volume.step_pct)} %`
                     : 'Только целиком'}
@@ -95,11 +96,11 @@ export function ProjectsCard({
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
       {draft ? (
-        <form className="exchange-riskform" onSubmit={(event) => void submit(event)}>
+        <form className="exchange-riskform" onSubmit={(event) => void submit(event)}><h3>{draft.code} · {projects[draft.code]?.name}</h3>
           <div className="form-grid form-grid--3">
-            <SelectField label={`Проект ${draft.code}`} value={draft.mode} onValueChange={(mode) => edit({ mode })} disabled={locked}
+            <SelectField label="Объём проекта" value={draft.mode} onValueChange={(mode) => edit({ mode })} disabled={locked}
               options={[{ value: 'whole', label: 'Только целиком' }, { value: 'parts', label: 'Можно частями' }]} />
             {draft.mode === 'parts' ? (
               <>

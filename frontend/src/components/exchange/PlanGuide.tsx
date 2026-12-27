@@ -1,6 +1,6 @@
 import { stages, activeStage, planPath, type Stage } from '../../lib/workspace';
 import type { ProcessView, SessionUser } from '../../api/exchangeClient';
-import { agencyName, choiceText, describeGap, needText, signed } from '../../lib/exchange';
+import { agencyName, choiceText, needText, signed } from '../../lib/exchange';
 import { DEMO_SEATS } from '../../lib/seats';
 import { useSeat } from '../../pages/SeatShell';
 import { DeskIcon, deskColor, deskOf } from '../DeskIdentity';
@@ -15,14 +15,18 @@ const approvers: Record<string, [string, string]> = {
   financing: ['kazna', 'Открыть Казначейство'],
 };
 export function Stages({
+  archived,
   view,
   selected,
   open,
 }: {
   view: ProcessView;
   selected: Stage;
+  archived: boolean;
   open: (key: Stage) => void;
 }) {
+  const last = view.runs?.at(-1);
+  const stopped = view.status === 'review' && !!last && last.result !== 'ok';
   const current = stages.findIndex(([key]) => key === activeStage(view));
   return (
     <nav className="plan-steps" aria-label="Этапы плана">
@@ -32,11 +36,37 @@ export function Stages({
           type="button"
           onClick={() => open(key)}
           aria-current={selected === key ? 'page' : undefined}
-          className={i === current ? 'now' : i < current ? 'passed' : ''}
+          className={
+            archived
+              ? 'archived'
+              : stopped && i === current
+                ? 'stopped'
+                : i === current
+                  ? 'now'
+                  : i < current
+                    ? 'passed'
+                    : ''
+          }
         >
-          <span>{i < current ? <Icon name="check" size={15} /> : i + 1}</span>
+          <span>
+            {stopped && i === current && !archived ? (
+              <Icon name="warning" size={14} />
+            ) : !archived && i < current ? (
+              <Icon name="check" size={15} />
+            ) : (
+              i + 1
+            )}
+          </span>
           <b>{title}</b>
-          <small>{i === current ? 'Текущий этап' : description}</small>
+          <small>
+            {archived
+              ? description
+              : i === current && stopped
+                ? 'Нужна правка'
+                : i === current
+                  ? 'Текущий этап'
+                  : description}
+          </small>
         </button>
       ))}
     </nav>
@@ -112,6 +142,7 @@ export function Welcome({
 
 /** Подсказка про Миннауки описывает учебный сценарий, а не содержимое закрытой переписки. */
 export function NextAction({
+  stage,
   view,
   user,
   open,
@@ -119,6 +150,7 @@ export function NextAction({
   view: ProcessView;
   user: SessionUser;
   open: (stage: Stage) => void;
+  stage: Stage;
 }) {
   const { switchRole } = useSeat();
   const last = view.runs?.at(-1);
@@ -127,7 +159,20 @@ export function NextAction({
   const answered = !!view.answered?.length;
   const isPending =
     view.status === 'waiting' &&
-    last?.waiting_for.some((task) => task.kind === 'admission' && task.subject === 'B');
+    last?.next_action === 'wait_for_response' &&
+    last.waiting_for.some((task) => task.kind === 'admission' && task.subject === 'B');
+  if (view.tasks.length && view.status === 'review' && !finance && !last)
+    return (
+      <section className="ng-action">
+        <div>
+          <h2>Минфин уже получил расчёт</h2>
+          <p>Проверьте результат перед ответом на запрос.</p>
+        </div>
+        <Button onClick={() => switchRole('minfin')}>
+          К расчёту Минфина <Icon name="arrow" />
+        </Button>
+      </section>
+    );
   if (view.tasks.length || view.approval?.actions.length) return null;
   let recipient = '';
   let title = '',
@@ -136,8 +181,15 @@ export function NextAction({
   if (view.status === 'returned' || view.status === 'superseded') {
     title = view.status === 'returned' ? 'План вернули на доработку' : 'Эта версия уже заменена';
     text = view.reason || 'Результаты этой версии сохранены в истории.';
-    if (finance) text += ' Измените условия ниже и сохраните новую версию.';
-    else if (view.status === 'returned') {
+    if (finance) {
+      if (stage !== 'edit')
+        action = (
+          <Button onClick={() => open('edit')}>
+            Исправить план
+            <Icon name="arrow" />
+          </Button>
+        );
+    } else {
       recipient = 'minfin';
       action = (
         <Button onClick={() => switchRole('minfin')}>
@@ -154,21 +206,41 @@ export function NextAction({
   } else if (isPending && finance) {
     recipient = 'minnauki';
     title = 'Минздрав ждёт гарантию по проекту B';
-    text = 'Миннауки должно подтвердить, сколько пациентов получат помощь при сбое.';
+    text = 'Укажите в Миннауки охват пациентов и код документа.';
     action = (
       <Button onClick={() => switchRole('minnauki')}>
         Открыть Миннауки <Icon name="arrow" />
       </Button>
     );
-  } else if (last?.gap) {
-    title = 'Условия плана требуют проверки';
-    text = describeGap(last.gap);
-    if (finance) action = <Button onClick={() => open('edit')}>Проверить условия</Button>;
+  } else if (view.status === 'review' && last && last.result !== 'ok') {
+    const incomplete = last.result === 'search_incomplete';
+    title = incomplete ? 'Поиск остановлен до завершения' : 'Ни один набор не прошёл проверку';
+    text = incomplete
+      ? 'Для делимых заявок можно увеличить шаг объёма.'
+      : 'Утверждение недоступно. Проверьте ограничения и измените условия плана.';
+    if (finance)
+      action = (
+        <Button onClick={() => open('edit')}>
+          Проверить заявки <Icon name="arrow" />
+        </Button>
+      );
+  } else if (view.status === 'waiting' && finance && last?.next_action === 'resolve_manually') {
+    title = 'Нужны дополнительные сведения';
+    text = last.waiting_for.map(needText).join(', ');
+    const reserve = last.waiting_for.some((t) => t.kind === 'reserve_approval');
+    action = (
+      <Link
+        className="btn btn--primary"
+        to={planPath(view.process_id, 'edit') + '&edit=' + (reserve ? 'policy' : 'projects')}
+      >
+        {reserve ? 'Фонд и резерв' : 'Проверить условия'} <Icon name="arrow" />
+      </Link>
+    );
   } else if (view.status === 'waiting') {
     title = answered ? 'Ваш ответ принят' : 'Ведомства собирают подтверждения';
     text = last?.waiting_for.length
       ? 'Осталось подтвердить — ' + last.waiting_for.map(needText).join(', ') + '.'
-      : 'Сейчас от вас не требуется действий. В «Журнале» можно посмотреть, кто отправил запрос и какое правило сработало.';
+      : 'Сейчас от вас не требуется действий.';
   } else if (view.status === 'execution') {
     title = 'Финансирование открыто';
     text = 'Отчёты и фактические показатели собраны в разделе исполнения.';
@@ -193,7 +265,7 @@ export function NextAction({
     text =
       last?.effect != null
         ? change + '. В худшем сценарии эффект составит ' + signed(last.effect) + ' млн.'
-        : 'Ведомства закончили проверку. Теперь нужно получить решение.';
+        : '';
     const pending = before?.waiting_for.find((t) => t.kind === 'admission');
     const result = last?.evidence.find((e) => e.kind === 'admission' && e.subject === pending?.subject);
     if (pending && result && ['allowed', 'denied'].includes(result.decision)) {
@@ -233,9 +305,14 @@ export function NextAction({
     >
       {recipient && <DeskIcon login={recipient} />}
       <div className="desk-instruction">
-        {recipient && <strong>Следующий кабинет · {deskOf(recipient)?.title}</strong>}
+        {recipient && <strong>Дальше · {deskOf(recipient)?.title}</strong>}
         <h2>{title}</h2>
         {text && <p>{text}</p>}
+        {finance && view.status === 'review' && last?.result === 'no_feasible_plan' && (
+          <Link className="choice-link" to={planPath(view.process_id, 'result', 'variants')}>
+            Причины отказа по наборам <Icon name="arrow" size={14} />
+          </Link>
+        )}
         {finance && next && last && (
           <Link className="choice-link" to={planPath(view.process_id, 'result', 'variants')}>
             {last.chosen.length
@@ -255,7 +332,7 @@ export function AgencyIndex({ user }: { user: SessionUser }) {
   return (
     <section className="card">
       <h2 className="card-title">Ведомства и полномочия</h2>
-      <p>Выберите кабинет для учебного показа. Доступ к данным проверяется при входе.</p>
+
       <div className="ng-agencies">
         {DEMO_SEATS.map(({ login, title, role }) => (
           <button

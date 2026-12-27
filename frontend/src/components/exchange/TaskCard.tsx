@@ -15,12 +15,12 @@ function describe(task: Task): { title: string; text: string } {
     case 'guarantee.request':
       return {
         title: 'Подтвердите резерв на случай сбоя',
-        text: 'Сколько пациентов останутся под наблюдением? Укажите число из документа о резерве.',
+        text: 'Сколько пациентов останется под наблюдением при сбое системы? Укажите число из документа о резерве.',
       };
     case 'source.request':
       return {
         title: `Источник ${task.source_code} для проекта ${task.project_code}`,
-        text: `Проект просит деньги на цель «${task.purpose}». Укажите, какие цели разрешены в перечне. Пустой перечень значит, что не разрешено ничего.`,
+        text: `Проект просит деньги на цель «${task.purpose}». Укажите, какие цели разрешены в перечне. Если оставить поле пустым, агент сообщит об отсутствии разрешённых целей.`,
       };
     case 'overlap.request':
       return {
@@ -102,13 +102,13 @@ export function TaskCard({
     if (isGuarantee && countValid && minimum != null) {
       return evidence.trim() && validUntil
         ? 'Охвата достаточно. Минздрав проверит подтверждение и сообщит решение Минфину.'
-        : 'Охвата достаточно. Укажите код и срок действия документа.';
+        : 'Охвата достаточно. Укажите код документа и проверьте срок действия.';
     }
     if (task.type === 'source.request' && !purposes.trim()) {
       return 'С пустым перечнем вы сообщите, что для этого источника нет разрешённых целей.';
     }
     return isGuarantee
-      ? 'Минздрав сравнит охват с минимумом и сообщит Минфину, можно ли допустить проект.'
+      ? 'Минздрав проверит охват и сообщит Минфину, можно ли допустить проект.'
       : `Ответ получит ${agencyName(task.sender)}. Сведения будут учтены при проверке плана.`;
   }
 
@@ -256,7 +256,7 @@ export function TaskCard({
           />
           <div className="field">
             <label htmlFor={`until-${task.request_id}`} className="field-label">
-              Действует до
+              Действует до <span aria-hidden="true" className="required">*</span>
             </label>
             <div className="input-wrap">
               <input

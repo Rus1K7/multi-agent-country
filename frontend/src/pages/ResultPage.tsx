@@ -119,7 +119,7 @@ function VariantsTable({
                       aria-expanded={isOpen}
                       onClick={() => setExpanded(isOpen ? null : variant.key)}
                     >
-                      {isOpen ? 'Скрыть' : 'Подробнее'} <Icon name={isOpen ? 'chevron' : 'arrow'} size={15} />
+                      {isOpen ? 'Скрыть' : 'Подробнее'} <Icon name={isOpen ? 'chevron' : 'arrow'} size={16} />
                     </button>
                   </td>
                 </tr>
@@ -246,7 +246,7 @@ export default function ResultPage() {
               <p>{historyError}</p>
               <Link to="/history" className="text-link">
                 Вернуться в историю
-                <Icon name="chevron" size={14} />
+                <Icon name="chevron" size={16} />
               </Link>
             </InfoNote>
           ) : null}
@@ -319,7 +319,7 @@ export default function ResultPage() {
     <>
       <PageHeader
         title="Результат"
-        description={`Расчёт № ${displayRun.id} от ${formatDateTime(displayRun.createdAt)}. Версия ${displayRun.snapshot.revision}. Сценарии: ${displayRun.scenarioCodes.join(', ')}.`}
+        description={`Расчёт № ${displayRun.id} · ${formatDateTime(displayRun.createdAt)} · версия ${displayRun.snapshot.revision} · ${displayRun.scenarioCodes.join(', ')}`}
         actions={
           <>
             {result.status === 'cash_gap' && displayRun.result.gap?.date ? (
@@ -351,9 +351,8 @@ export default function ResultPage() {
       />
 
       {isStale ? (
-        <InfoNote tone="warning" title="Данные изменились — нужен пересчёт">
-          Этот результат получен для сохранённой версии. В черновике есть более новые правки; старые цифры
-          помечены «Нужен пересчёт». Нажмите «Рассчитать», чтобы получить новый запуск.
+        <InfoNote tone="warning" title="Данные изменились">
+          Здесь показана сохранённая версия. Нажмите «Рассчитать», чтобы учесть правки в черновике.
         </InfoNote>
       ) : null}
       {isHistorical ? (
@@ -638,17 +637,17 @@ export default function ResultPage() {
                   <Card>
                     <CardHead
                       title="Лимиты по сценариям, млн"
-                      subtitle="Сколько останется на проекты после обязательных выплат и резерва."
+                      subtitle="На проекты после обязательных выплат и резерва"
                     />
                     <LimitBars
                       limits={result.limits}
                       scenarioCodes={displayRun.scenarioCodes}
                       highlightCode={minLimitCode}
                     />
-                    <InfoNote tone="info" title="Общий лимит">
-                      Для отбора берём самый низкий лимит — <strong>{formatMoney(result.commonLimit)}</strong>
-                      {minLimitCode ? ' в ' + minLimitCode : ''}.
-                    </InfoNote>
+                    <div className="calc-limit-total">
+                      <span>Лимит на проекты{minLimitCode ? ' · минимум в ' + minLimitCode : ''}</span>
+                      <strong>{formatMoney(result.commonLimit)}</strong>
+                    </div>
                   </Card>
                 </div>
               ) : null}
@@ -790,7 +789,7 @@ export default function ResultPage() {
             actions={
               <Link to={`/history?run=${displayRun.id}`} className="text-link">
                 Открыть в истории
-                <Icon name="chevron" size={14} />
+                <Icon name="chevron" size={16} />
               </Link>
             }
           />

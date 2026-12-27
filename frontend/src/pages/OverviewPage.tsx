@@ -38,11 +38,13 @@ function ScenarioChips({
 }) {
   return (
     <div className="scenario-chips" aria-label="Выбранные сценарии">
-      <span className="scenario-chips-label">Набор для расчёта</span>
+      <span className="scenario-chips-label">
+        {Object.keys(limits).length ? 'Лимиты по сценариям' : 'Выбранные сценарии'}
+      </span>
       {selectedScenarios.map((code) => (
         <span key={code} className="scenario-chip">
           <strong>{code}</strong>
-          <span>{limits[code] ? formatMoney(limits[code]) : '—'}</span>
+          {limits[code] && <span>{formatMoney(limits[code])}</span>}
         </span>
       ))}
     </div>
@@ -130,22 +132,19 @@ export default function OverviewPage() {
   if (!currentPlan) {
     return (
       <>
-        <PageHeader
-          title="Обзор"
-          description="Здесь можно проверить бюджет и сравнить проекты. Калькулятор не отправляет заявки ведомствам."
-        />
+        <PageHeader title="Обзор" description="Проверьте бюджет и сравните заявки без отправки ведомствам" />
         <EmptyState
           icon="layers"
           title="С чего начать"
-          description="Создайте черновик расчёта или откройте учебный пример с готовыми заявками и сценариями. Сохранённые черновики доступны в разделе «Мои расчёты»."
+          description="В учебном примере уже есть заявки и сценарии. Для своих данных создайте черновик или откройте «Мои расчёты»."
           actions={
             <>
               <Button onClick={() => void createDraft()} disabled={isBusy}>
-                <Icon name="plus" size={17} />
+                <Icon name="plus" size={16} />
                 Создать черновик расчёта
               </Button>
               <Button variant="secondary" onClick={() => setExamplesOpen(true)} disabled={isBusy}>
-                <Icon name="layers" size={17} />
+                <Icon name="layers" size={16} />
                 Загрузить пример
               </Button>
             </>
@@ -169,6 +168,12 @@ export default function OverviewPage() {
       ? parseDecimal(latestCommon) - parseDecimal(previousCommon)
       : null;
   const runScenarioCodes = latestRun?.scenarioCodes ?? currentPlan.selectedScenarios;
+  const limitingScenarios = runScenarioCodes.filter(
+    (code) =>
+      latestCommon !== null &&
+      latestRun?.result.limits[code] !== undefined &&
+      parseDecimal(latestRun.result.limits[code]) === parseDecimal(latestCommon),
+  );
   const comparisonScenario = displayScenario ?? currentPlan.selectedScenarios[0];
   const latestComparison = comparisonScenario ? latestRun?.result.alpha[comparisonScenario] : undefined;
   const previousComparison = comparisonScenario ? previousRun?.result.alpha[comparisonScenario] : undefined;
@@ -221,7 +226,7 @@ export default function OverviewPage() {
       <>
         <PageHeader
           title="Обзор"
-          description="Кассовый пример: отдельный фрагмент обязательств на 190 млн. Доходы, займы и заявки в нём не участвуют."
+          description="Проверьте, хватает ли денег к каждой дате платежа. Доходы, займы и заявки в этом примере не участвуют."
           actions={headerActions}
         />
         <div className="scenario-chips-row">
@@ -305,7 +310,7 @@ export default function OverviewPage() {
     <>
       <PageHeader
         title="Обзор"
-        description="Здесь можно проверить бюджет до согласования. Данные калькулятора не отправляются ведомствам."
+        description="Расчёт до согласования. Ведомства не получат эти данные."
         actions={headerActions}
       />
       {tabs}
@@ -392,12 +397,12 @@ export default function OverviewPage() {
           <div className="loan-actions">
             <Link to="/budget" className="text-link">
               Все параметры бюджета
-              <Icon name="chevron" size={14} />
+              <Icon name="chevron" size={16} />
             </Link>
           </div>
           {dirty || stale ? (
             <div className="stale-message" role="status">
-              <Icon name="warning" size={17} />
+              <Icon name="warning" size={16} />
               <span>
                 {dirty ? 'В черновике есть несохранённые изменения.' : 'Данные изменились.'}{' '}
                 {stale
@@ -522,12 +527,12 @@ export default function OverviewPage() {
               <div className="comparison-actions">
                 <Link to="/result" className="text-link">
                   Открыть результат расчёта
-                  <Icon name="chevron" size={14} />
+                  <Icon name="chevron" size={16} />
                 </Link>
                 {previousRun ? (
                   <Link to="/history" className="text-link">
                     Сравнить в истории
-                    <Icon name="chevron" size={14} />
+                    <Icon name="chevron" size={16} />
                   </Link>
                 ) : null}
               </div>
@@ -564,7 +569,7 @@ export default function OverviewPage() {
                 </>
               }
             />
-            <div className="stat-grid">
+            <div className="stat-grid calc-ledger">
               <StatCard
                 label="Доходы"
                 value={displayAlpha ? formatMoney(displayAlpha.income) : '—'}
@@ -641,11 +646,7 @@ export default function OverviewPage() {
               <StatCard
                 label="Лимит на проекты"
                 value={latestCommon !== null ? formatMoney(latestCommon) : '—'}
-                note={
-                  latestRun
-                    ? `минимум из ${latestRun.scenarioCodes.length} ${pluralRu(latestRun.scenarioCodes.length, 'сценария', 'сценариев', 'сценариев')}`
-                    : undefined
-                }
+                note={limitingScenarios.length ? `Минимум в ${limitingScenarios.join(', ')}` : undefined}
                 tone="highlight"
                 breakdown={
                   latestRun ? (
@@ -666,7 +667,7 @@ export default function OverviewPage() {
             ) : null}
           </Card>
           <div className="calc-next">
-            <Link className="btn btn--primary btn--sm" to="/budget">
+            <Link className="btn btn--secondary btn--sm" to="/budget">
               Выбрать сценарии <Icon name="arrow" size={16} />
             </Link>
             {latestRun && (

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { RunDetails, RunSummary, ProcessView } from '../../api/exchangeClient';
 import {
   agencyName,
@@ -8,6 +8,9 @@ import {
   NEEDS,
   choiceText,
   conclusionText,
+  dayText,
+  describeGap,
+  SOURCES,
   needText,
   signed,
 } from '../../lib/exchange';
@@ -30,9 +33,8 @@ export function ScenarioIntro() {
     <section className="scenarios">
       <h3>Как выбирают проекты</h3>
       <p>
-        Минфин проверяет каждый набор в четырёх вариантах экономики. Если денег или часов не хватает хотя бы в
-        одном, набор не проходит. У каждого допустимого набора берут самый низкий эффект. Выигрывает набор, у
-        которого этот минимум выше.
+        На проекты должно хватить денег и часов во всех четырёх сценариях. Из допустимых наборов Минфин
+        выбирает тот, у которого выше эффект в худшем случае.
       </p>
       <div className="scenario-definitions">
         {Object.entries(scenarios).map(([code, [name, description]]) => (
@@ -49,6 +51,47 @@ export function ScenarioIntro() {
 }
 export function Scenarios({ run }: { run: RunDetails }) {
   const [selected, setSelected] = useState<string>();
+  const [params] = useSearchParams();
+  if (run.gap) {
+    const gap = run.gap;
+    const cash =
+      gap.rule === 'alpha_cash' &&
+      run.snapshot.calendar?.find((day) => day.date === gap.date && day.source === gap.source);
+    const to = new URLSearchParams(params);
+    to.set('stage', 'result');
+    to.set('panel', 'variants');
+    return (
+      <section className="scenarios scenario-stop">
+        <h3>
+          Проекты не сравнивались <span>Расчёт № {run.number}</span>
+        </h3>
+        {cash && cash.need != null ? (
+          <>
+            <p>{[gap.codes?.join(', '), gap.source && SOURCES[gap.source]].filter(Boolean).join(' · ')}</p>
+            <dl>
+              <div>
+                <dt>К оплате до {dayText(cash.date)}</dt>
+                <dd>{formatNumber(cash.need)} млн</dd>
+              </div>
+              <div>
+                <dt>Доступно</dt>
+                <dd>{formatNumber(cash.total)} млн</dd>
+              </div>
+              <div>
+                <dt>Не хватает</dt>
+                <dd>{formatNumber(gap.amount)} млн</dd>
+              </div>
+            </dl>
+          </>
+        ) : (
+          <p>{describeGap(gap)}</p>
+        )}
+        <Link to={'?' + to.toString()} className="text-link">
+          Проверить бюджет и ограничения <Icon name="arrow" size={16} />
+        </Link>
+      </section>
+    );
+  }
   const budget = run.snapshot.budget;
   const effects = run.details.effects;
   const limits = budget ?? run.snapshot.scenarios;
@@ -60,7 +103,6 @@ export function Scenarios({ run }: { run: RunDetails }) {
   const min = Math.min(0, ...values);
   const range = Math.max(0, ...values) - min || 1;
   const zero = (-min / range) * 100;
-  const minimum = codes.filter((code) => Number(limits[code].limit) === Number(run.details.common_limit));
   const changes: Record<string, string> = {
     income: 'Доходы',
     fund: 'Перевод фонда',
@@ -71,11 +113,13 @@ export function Scenarios({ run }: { run: RunDetails }) {
   return (
     <section className="scenarios" aria-label="Сценарии расчёта">
       <h3>
-        Как проверяли {name || 'наборы проектов'} <span>Расчёт № {run.number} · млн</span>
+        {name ? 'Эффект набора ' + name : 'Лимиты по сценариям'} <span>Расчёт № {run.number} · млн</span>
       </h3>
       <p>
-        Проекты должны уложиться в лимит каждого сценария. Минфин выбирает набор с наибольшим эффектом в
-        худшем случае. Выберите строку, чтобы сравнить бюджет с базовым.
+        {run.details.common_limit != null && (
+          <>Общий лимит на проекты — {formatNumber(run.details.common_limit)} млн. </>
+        )}
+        Выберите сценарий для сравнения с базовым.
       </p>
       <div className="scenario-list">
         {codes.map((code) => {
@@ -85,10 +129,10 @@ export function Scenarios({ run }: { run: RunDetails }) {
               <span>
                 <b>{code}</b> {scenarios[code]?.[0]}
               </span>
-              <span>
+              <span className="scenario-sum">
                 Лимит <strong>{formatNumber(limits[code].limit)}</strong>
               </span>
-              <span className="scenario-meter" aria-hidden="true">
+              <span className={effect != null ? 'scenario-meter' : 'scenario-absent'} aria-hidden="true">
                 {effect != null && (
                   <i
                     style={{
@@ -99,7 +143,7 @@ export function Scenarios({ run }: { run: RunDetails }) {
                   />
                 )}
               </span>
-              <span>
+              <span className="scenario-sum">
                 Эффект <strong>{effect == null ? '—' : signed(effect)}</strong>
               </span>
               <span>{run.worst_scenario === code ? 'Худший эффект' : ''}</span>
@@ -130,16 +174,6 @@ export function Scenarios({ run }: { run: RunDetails }) {
           </dl>
         )}
       </div>
-      {minimum.length > 0 && (
-        <p>
-          Минимальный лимит — <b>{formatNumber(run.details.common_limit)} млн</b> ({minimum.join(', ')}).{' '}
-          {run.effect != null && run.worst_scenario && (
-            <>
-              Оценка набора по худшему сценарию {run.worst_scenario} — <b>{signed(run.effect)} млн</b>.
-            </>
-          )}
-        </p>
-      )}
     </section>
   );
 }

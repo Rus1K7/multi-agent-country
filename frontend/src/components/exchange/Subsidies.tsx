@@ -21,11 +21,11 @@ export function Subsidies({
   onError: (reason: unknown) => void;
 }) {
   const [draft, setDraft] = useState<typeof EMPTY | null>(null);
-  const { plan, saving, save, error, touched } = usePlanEditor(planId, onSaved, onError);
+  const { plan, saving, save, error, touched, blocked } = usePlanEditor(planId, onSaved, onError);
 
-  if (!plan) return null;
+  if (!plan) return <p role="status">Загружаем субсидии…</p>;
   const known = Object.entries(plan.inputs?.subsidies ?? {});
-  const locked = disabled || saving;
+  const locked = disabled || saving || blocked;
 
   async function send(code: string, terms: SubsidyTerms | null): Promise<void> {
     if (await save([{ object: `subsidy:${code}`, field: 'terms', value: terms }])) setDraft(null);
@@ -53,7 +53,7 @@ export function Subsidies({
     <Card>
       <CardHead
         title="Субсидии регионам"
-        subtitle="Казначейство спросит у региона его долю. Разрешённая федеральная часть вычитается из лимита проектов один раз."
+        subtitle="Регион подтверждает свою долю. Лимит проектов уменьшается только на федеральную часть."
         actions={
           draft ? undefined : (
             <Button variant="secondary" size="sm" onClick={() => setDraft(EMPTY)} disabled={locked}>
@@ -74,7 +74,7 @@ export function Subsidies({
           ))}
         </ul>
       ) : draft ? null : (
-        <p className="muted-text">Субсидий в плане нет.</p>
+        <p className="muted-text">В плане пока нет субсидий</p>
       )}
       {draft ? (
         <form className="exchange-riskform" onSubmit={submit}>

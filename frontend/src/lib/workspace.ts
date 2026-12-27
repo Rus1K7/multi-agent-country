@@ -1,4 +1,5 @@
-import type { ProcessView } from '../api/exchangeClient';
+import { STATUSES, type Tone } from './exchange';
+import type { ProcessView, ProcessSummary } from '../api/exchangeClient';
 
 export const stages = [
   ['edit', 'Подготовка', 'Заявки и условия'],
@@ -48,4 +49,39 @@ export function planPath(processId: string | null, stage?: Stage, panel?: string
   if (stage) q.set('stage', stage);
   if (panel) q.set('panel', panel);
   return '/exchange' + (q.size ? '?' + q.toString() : '');
+}
+/** Разделяем номер версии плана и согласования. Доступны только процессы вошедшего ведомства. */
+export function versionState(view: ProcessView | null, rows: ProcessSummary[], observed?: number) {
+  if (!view) return { revision: 0, latest: undefined, revised: false };
+  const known = rows.filter((row) => row.plan_id === view.plan_id);
+  const revision = Math.max(
+    view.revision,
+    view.plan_revision ?? 0,
+    observed ?? 0,
+    ...known.map((row) => row.revision),
+  );
+  const revised = revision > view.revision;
+  const latest = revised ? known.find((row) => row.revision === revision) : undefined;
+  return { revision, revised, latest };
+}
+
+export function planStatus(view: ProcessView, archived = false): { label: string; tone: Tone } {
+  const run = view.runs?.at(-1);
+  if (archived && !['execution', 'signed'].includes(view.status))
+    return { label: 'История', tone: 'neutral' };
+  if (view.tasks.length && view.status === 'review' && !run)
+    return { label: 'Открытый запрос', tone: 'info' };
+  if (view.tasks.length) return { label: 'Нужен ваш ответ', tone: 'warning' };
+  if (view.status === 'review') {
+    if (run?.gap) return { label: 'Отбор остановлен', tone: 'danger' };
+    if (run?.result === 'no_feasible_plan') return { label: 'Нет подходящих наборов', tone: 'danger' };
+    if (run?.result === 'search_incomplete') return { label: 'Поиск не завершён', tone: 'warning' };
+    if (view.approval?.next?.step === 'government')
+      return { label: 'На согласовании у Правительства', tone: 'info' };
+    if (!view.approval?.next)
+      return view.answered?.length
+        ? { label: 'Ответ отправлен', tone: 'success' }
+        : { label: 'На рассмотрении', tone: 'info' };
+  }
+  return STATUSES[view.status] ?? { label: 'Проверяем план', tone: 'info' };
 }

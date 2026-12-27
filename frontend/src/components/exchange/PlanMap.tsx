@@ -264,21 +264,23 @@ export function PlanMap({ view, entries }: { view: ProcessView | null; entries: 
   const personal = branches.findIndex((b) =>
     b.routes.some((l) => l.to === user.agency || l.from === user.agency),
   );
-  const focus = selected ?? (pending >= 0 ? pending : Math.max(0, personal));
+  const cashGap = run?.gap?.rule === 'alpha_cash';
+  const focus = selected ?? (cashGap ? 3 : pending >= 0 ? pending : Math.max(0, personal));
   const branch = branches[focus];
   const { facts, needs } = branchItems(branch, run);
   const task = view?.tasks[0];
   return (
     <Card className="atlas-board">
       <header className="atlas-head">
-        <h2>Как ведомства проверяют план</h2>
+        <h2>Проверки ведомств</h2>
       </header>
       <div className="atlas-branches" role="group" aria-label="Выберите проверку">
         {branches.map((b, i) => {
           const result = branchItems(b, run);
           const denied = result.facts.some((e) => e.decision === 'denied');
           const local = !!task && b.routes.some((l) => task.type.startsWith(l.topic + '.'));
-          const note = branchNote(result, local, i === personal);
+          const deficit = cashGap && b.checks.includes('cash');
+          const note = deficit ? 'Не хватает денег к сроку' : branchNote(result, local, i === personal);
           return (
             <button
               type="button"
@@ -288,7 +290,9 @@ export function PlanMap({ view, entries }: { view: ProcessView | null; entries: 
               aria-controls="atlas-explain"
             >
               <b>{b.title}</b>
-              <span className={denied || local || result.needs.length ? 'attention' : ''}>{note}</span>
+              <span className={deficit || denied || local || result.needs.length ? 'attention' : ''}>
+                {note}
+              </span>
             </button>
           );
         })}
@@ -299,7 +303,7 @@ export function PlanMap({ view, entries }: { view: ProcessView | null; entries: 
           <p>{branch.meaning}</p>
           {focus === 0 && <Coverage steps={steps} />}
           {needs.length > 0 && (
-            <p className="attention">Ждём подтверждения — {needs.map(needText).join(', ')}.</p>
+            <p className="attention">Ожидается ответ по заявке {needs.map(needText).join(', ')}</p>
           )}
           {facts.length > 0 && (
             <div className="atlas-facts">
@@ -312,7 +316,7 @@ export function PlanMap({ view, entries }: { view: ProcessView | null; entries: 
           )}
           {view && run && (
             <Link className="text-link atlas-scenarios" to={planPath(view.process_id, 'result')}>
-              Сравнить 4 сценария <Icon name="arrow" size={15} />
+              {run.gap ? 'К расчёту' : 'Сравнить 4 сценария'} <Icon name="arrow" size={15} />
             </Link>
           )}
         </div>
@@ -320,7 +324,7 @@ export function PlanMap({ view, entries }: { view: ProcessView | null; entries: 
           {branch.routes.map((l) => (
             <RouteRow lane={l} key={l.request} steps={steps} process={view?.process_id} />
           ))}
-          <small>Число на стрелке — сообщения в журнале. Пунктир — связь без доступных записей.</small>
+          <small>Число на стрелке открывает переписку. Пунктиром показаны связи без видимых сообщений.</small>
         </div>
       </div>
       {purposes.size > 0 && (

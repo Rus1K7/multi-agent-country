@@ -207,7 +207,7 @@ export default function ObligationsPage() {
         title="Обязательства"
         description={
           isCash
-            ? 'Кассовый пример: проверьте, хватает ли денег к каждой дате, и как система распределяет гибкую выплату.'
+            ? 'Сверьте поступления и выплаты по датам в платёжном календаре'
             : 'Проверьте обязательные выплаты и доступные часы работы. На проекты пойдёт только остаток.'
         }
       />{' '}
@@ -269,7 +269,6 @@ export default function ObligationsPage() {
             <CardHead
               title="Реестр обязательств"
               kicker={`${summary.count} ${pluralRu(summary.count, 'строка', 'строки', 'строк')} · ${isCash ? 'кассовый пример' : 'бюджетный пример'}`}
-              subtitle="Нажмите на карандаш в строке, чтобы изменить сумму или сроки выплаты."
             />
             <div className="table-scroll">
               <table className="data-table obligations-table">
@@ -317,12 +316,12 @@ export default function ObligationsPage() {
                       <td>
                         <button
                           type="button"
-                          className="icon-btn"
+                          className="view-button"
                           onClick={() => setEditingIndex(index)}
                           disabled={isBusy}
                           aria-label={`Редактировать обязательство ${obligation.recipient}`}
                         >
-                          <Icon name="edit" size={17} />
+                          Изменить
                         </button>
                       </td>
                     </tr>
@@ -501,8 +500,7 @@ export default function ObligationsPage() {
         <Card>
           <CardHead
             title="Доступная мощность"
-            kicker="Ресурс для «Беты»"
-            subtitle="Общая мощность, занятый объём и резерв помощи. Свободный остаток используется при выборе проектов."
+            subtitle="Для проектов остаются часы за вычетом занятого времени и резерва помощи"
           />
           <div className="resource-grid">
             <div className="form-grid form-grid--2">
@@ -570,7 +568,7 @@ export default function ObligationsPage() {
           <div className="card-footer-actions">
             <Link to="/applications" className="text-link">
               Посмотреть заявки и общую услугу
-              <Icon name="chevron" size={14} />
+              <Icon name="chevron" size={16} />
             </Link>
             {fieldErrorMap['resource.total'] ? (
               <span className="field-error">{fieldErrorMap['resource.total'].message}</span>

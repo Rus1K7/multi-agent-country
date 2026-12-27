@@ -189,7 +189,7 @@ export default function KnowledgePage() {
           <Card className="kb-filters">
             <CardHead
               title="Кого спросит система"
-              subtitle="Выберите проект или ведомство. Нажмите на соседний объект, чтобы проследить связь дальше. Под схемой есть список всех прямых связей."
+              subtitle="Выберите проект или ведомство. Нажмите на соседний объект, чтобы проследить связь. Все прямые связи перечислены под схемой."
             />
             <div className="kg-bar">
               <SelectField
@@ -242,10 +242,11 @@ export default function KnowledgePage() {
                     }
                   />
                 ) : null}
+                <p className="kb-pan">Прокрутите схему вбок или откройте нужную связь в списке ниже</p>
                 <GraphView graph={path ? onlyPath(graph, path) : graph} chain={Boolean(path)} onOpen={open} />
                 {graph.complete || path ? null : (
                   <p className="muted-text">
-                    Показана часть графа. Откройте соседний объект или увеличьте число шагов.
+                    Чтобы увидеть больше связей, откройте соседний объект или увеличьте число шагов.
                   </p>
                 )}
               </Card>
@@ -342,7 +343,7 @@ function RuleBrowser({
         <div>
           <h2>Как работает правило</h2>
           <p>
-            Выберите тему и правило. Агент получает сообщение, проверяет условия и решает, что делать дальше.
+            Выберите тему и правило, чтобы увидеть входящее сообщение, условия проверки и действия агента.
           </p>
         </div>
         <SelectField
@@ -350,7 +351,7 @@ function RuleBrowser({
           value={known ? current! : ''}
           onValueChange={onChange}
           options={[
-            ...(known ? [] : [{ value: '', label: 'Выберите тему' }]),
+            ...(known ? [] : [{ value: '', label: norms.length ? 'Выберите тему' : 'Загружаем темы…' }]),
             ...norms.map((node) => ({ value: codeOf(node.id), label: node.title })),
           ]}
         />
@@ -437,7 +438,7 @@ function NodeCard({
               <button type="button" className="kg-link" onClick={() => onOpen(other)}>
                 {codeOf(other)}. {titles.get(other)}
               </button>
-              {edge.note ? <span className="muted-text"> {edge.note}.</span> : null}
+              {edge.note ? <span className="muted-text"> {edge.note}</span> : null}
               {canEdit ? (
                 <Button
                   variant="ghost"

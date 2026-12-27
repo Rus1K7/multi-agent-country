@@ -33,7 +33,7 @@ export function MessageRoute({ sender, recipient }: { sender: string; recipient:
   return (
     <span className="message-route">
       <Participant agency={sender} />
-      <Icon name="arrow" size={15} />
+      <Icon name="arrow" size={16} />
       <Participant agency={recipient} />
     </span>
   );
@@ -138,7 +138,7 @@ function Letter({ step, view }: { step: Step; view: ProcessView }) {
               '/knowledge?rule=' + encodeURIComponent(rule.rule ?? '') + '&at=' + view.started_at.slice(0, 10)
             }
           >
-            Правило {rule.rule} <Icon name="external" size={12} />
+            Правило {rule.rule} <Icon name="external" size={16} />
           </Link>
           <p>{rule.explanation?.replace(/\b(allowed|denied|unknown)\b/g, (code) => fieldValue(code))}</p>
         </div>
@@ -150,12 +150,12 @@ function Letter({ step, view }: { step: Step; view: ProcessView }) {
             to={'/exchange?stage=map&panel=request&process=' + encodeURIComponent(view.process_id)}
             state={{ requestId: e.event_id }}
           >
-            Ответить на запрос <Icon name="arrow" size={14} />
+            Ответить на запрос <Icon name="arrow" size={16} />
           </Link>
         )}
         {peer && peer.agency !== view.agency && (
           <Button size="sm" variant="secondary" onClick={() => switchRole(peer.login, e.cursor)}>
-            <Icon name="refresh" size={14} />
+            <Icon name="refresh" size={16} />
             {e.sender === view.agency ? 'Открыть у получателя' : 'Открыть у отправителя'}
           </Button>
         )}
@@ -175,11 +175,11 @@ function Letter({ step, view }: { step: Step; view: ProcessView }) {
   );
 }
 
-type Channel = 'all' | 'in' | 'out' | 'system';
+type Channel = 'all' | 'messages' | 'in' | 'out' | 'system';
 export function ExchangeLog({ view, entries }: { view: ProcessView; entries: JournalEntry[] }) {
   const location = useLocation();
   const [chosen, setChosen] = useState<string | null>(location.state?.delivery ?? null);
-  const [channel, setChannel] = useState<Channel>(location.state?.channel ?? 'all');
+  const [filter, setChannel] = useState<Channel | null>(location.state?.channel ?? null);
   const [project, setProject] = useState('');
   const [peer, setPeer] = useState<string>(location.state?.peer ?? '');
   const [needle, setNeedle] = useState('');
@@ -227,11 +227,16 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
       (!project || (r.step && concerns(r.step, project))) &&
       r.haystack.includes(needle.trim().toLocaleLowerCase('ru')),
   );
-  const rows = hits.filter((r) => channel === 'all' || r.direction === channel);
+  const mixed = hits.some((r) => r.step) && hits.some((r) => !r.step);
+  const channel = filter ?? (mixed && !needle && !chosen ? 'messages' : 'all');
+  const matches = (key: Channel, direction: string) =>
+    key === 'messages' ? direction !== 'system' : key === 'all' || direction === key;
+  const rows = hits.filter((r) => matches(channel, r.direction));
   const selected = rows.find((r) => r.e.cursor === chosen) ?? rows[0];
   const remembered = selected?.e.cursor === chosen;
   const listRef = useRef<HTMLDivElement>(null);
   function choose(cursor: string) {
+    setChannel(channel);
     setChosen(cursor);
     if (window.matchMedia('(max-width: 720px)').matches) {
       requestAnimationFrame(() => {
@@ -288,6 +293,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
           value={needle}
           onChange={(e) => {
             setNeedle(e.target.value);
+            if (channel === 'messages') setChannel(null);
             setChosen(null);
           }}
         />
@@ -300,7 +306,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
               setProject(code);
               if (!steps.some((s) => s.peer === peer && concerns(s, code))) setPeer('');
               setChosen(null);
-              if (channel === 'system') setChannel('all');
+              if (channel === 'system' || channel === 'messages') setChannel('all');
             }}
           >
             <option value="">Все проекты</option>
@@ -333,7 +339,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
             {location.state?.label} ×
           </Button>
         )}
-        {(topic || project || peer || needle || channel !== 'all') && (
+        {(topic || project || peer || needle || (filter && channel !== 'all' && channel !== 'messages')) && (
           <Button variant="ghost" size="sm" onClick={reset}>
             Сбросить
           </Button>
@@ -343,12 +349,14 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
         {(
           [
             ['all', 'Все'],
+            ['messages', 'Переписка'],
             ['in', 'Получено'],
             ['out', 'Отправлено'],
             ['system', 'Другие события'],
           ] as const
         ).map(([key, title]) => {
-          const n = key === 'all' ? hits.length : hits.filter((r) => r.direction === key).length;
+          if (key === 'messages' && !mixed && channel !== key) return null;
+          const n = hits.filter((r) => matches(key, r.direction)).length;
           if (key === 'system' && !n && channel !== key) return null;
           return (
             <button
@@ -380,7 +388,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
                   onClick={() => choose(e.cursor)}
                 >
                   <span className="story-dir">
-                    <Icon name={step ? 'arrow' : 'document'} size={15} />
+                    <Icon name={step ? 'arrow' : 'document'} size={16} />
                   </span>
                   <span>
                     <span className="story-top">
@@ -445,7 +453,7 @@ export function Conclusions({ view }: { view: ProcessView }) {
   const groups = Object.entries(view.conclusions);
   const [chosen, pick] = useState('');
   if (!groups.length) return <Card>У вашего ведомства пока нет выводов по этому плану.</Card>;
-  const active = groups.find(([code]) => code === chosen) ?? groups[0];
+  const active = groups.some(([code]) => code === chosen) ? chosen : '';
   return (
     <Card className="outcomes">
       <CardHead
@@ -454,7 +462,8 @@ export function Conclusions({ view }: { view: ProcessView }) {
       />
       <label className="conclusion-pick">
         Показать выводы
-        <select className="input" value={active[0]} onChange={(e) => pick(e.target.value)}>
+        <select className="input" value={active} onChange={(e) => pick(e.target.value)}>
+          <option value="">Все заявки и условия</option>
           {groups.map(([code]) => (
             <option key={code} value={code}>
               {isProject(code) ? 'Проект ' + code : subjectName(code)}
@@ -473,7 +482,7 @@ export function Conclusions({ view }: { view: ProcessView }) {
             </tr>
           </thead>
           <tbody>
-            {[active].map(([code, fields]) =>
+            {groups.filter(([code]) => !active || active === code).map(([code, fields]) =>
               Object.entries(fields).map(([key, row], i) => (
                 <tr key={code + '-' + key} className={i === 0 ? 'new-subject' : ''}>
                   {i === 0 && (
@@ -494,7 +503,7 @@ export function Conclusions({ view }: { view: ProcessView }) {
                         view.started_at.slice(0, 10)
                       }
                     >
-                      {row.rule} ↗
+                      {row.rule} <Icon name="external" size={16} />
                     </Link>
                   </td>
                 </tr>

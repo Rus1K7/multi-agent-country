@@ -320,7 +320,7 @@ export default function ApplicationsPage() {
     <>
       <PageHeader
         title="Заявки"
-        description="Проверьте общую потребность территории и укажите, какой результат даст каждый проект."
+        description="Сравните стоимость проектов, потребность в часах и прирост услуги для территории"
       />
       {tabs}
 
@@ -334,7 +334,7 @@ export default function ApplicationsPage() {
             <CardHead
               title="Общая услуга территории"
               kicker={service.territory}
-              subtitle="База и минимум общие для территории. Каждая заявка добавляет свой прирост; база учитывается один раз."
+              subtitle="К базовому уровню прибавляются результаты выбранных проектов. Минимум общий для всей территории."
               actions={
                 <Badge tone="info">
                   +
@@ -456,7 +456,7 @@ export default function ApplicationsPage() {
             </p>
             <Link to="/obligations?part=resource" className="text-link">
               Настроить мощность
-              <Icon name="chevron" size={14} />
+              <Icon name="chevron" size={16} />
             </Link>
           </Card>
         </div>
@@ -480,7 +480,7 @@ export default function ApplicationsPage() {
               description="Добавьте первую заявку: код, ведомство, стоимость по сценариям, график оплаты, ресурс и прирост услуги."
               actions={
                 <Button onClick={addProject} disabled={isBusy}>
-                  <Icon name="plus" size={17} />
+                  <Icon name="plus" size={16} />
                   Добавить заявку
                 </Button>
               }
@@ -494,7 +494,7 @@ export default function ApplicationsPage() {
                     <th scope="col">Код</th>
                     <th scope="col">Проект</th>
                     <th scope="col">Ведомство</th>
-                    <th scope="col">Цена, макс. по сценариям</th>
+                    <th scope="col">Макс. стоимость</th>
                     <th scope="col">Территория</th>
                     <th scope="col">Часы</th>
                     <th scope="col">Прирост</th>
@@ -559,7 +559,7 @@ export default function ApplicationsPage() {
                   onClick={() => void copySelectedProject()}
                   disabled={isBusy}
                 >
-                  <Icon name="copy" size={15} />
+                  <Icon name="copy" size={16} />
                   Копировать
                 </Button>
                 <Button
@@ -568,7 +568,7 @@ export default function ApplicationsPage() {
                   onClick={() => void deleteSelectedProject()}
                   disabled={isBusy}
                 >
-                  <Icon name="trash" size={15} />
+                  <Icon name="trash" size={16} />
                   Удалить
                 </Button>
               </>
@@ -724,19 +724,16 @@ export default function ApplicationsPage() {
                         aria-label="Удалить строку графика оплаты"
                         disabled={isBusy}
                       >
-                        <Icon name="trash" size={17} />
+                        <Icon name="trash" size={16} />
                       </button>
                     </div>
                   ))}
                 </div>
                 <Button variant="secondary" size="sm" onClick={addScheduleCell} disabled={isBusy}>
-                  <Icon name="plus" size={14} />
+                  <Icon name="plus" size={16} />
                   Добавить дату оплаты
                 </Button>
-                <p className="field-hint">
-                  Сумма долей по графику должна составлять 100 %. Даты используются для распределения расходов
-                  по датам.
-                </p>
+                <p className="field-hint">Распределите 100 % стоимости по датам платежей</p>
               </section>
               <div className="form-grid form-grid--2">
                 <NumberField

@@ -54,7 +54,7 @@ export function Income({
     };
   }, [planId, reload, onError]);
 
-  if (planId === undefined || !plan || plan.id !== planId) return null;
+  if (planId === undefined || !plan || plan.id !== planId) return <p role="status">Загружаем доходы…</p>;
   const income = plan.inputs?.income;
 
   async function upload(file: File | undefined): Promise<void> {
@@ -96,11 +96,7 @@ export function Income({
     <Card>
       <CardHead
         title="Доходы плана"
-        subtitle={
-          income
-            ? `План ${plan.id}, версия ${plan.revision}. Лимиты проектов рассчитаны из этих доходов.`
-            : `План ${plan.id}, версия ${plan.revision}. Доходы не загружены, лимиты взяты из учебного примера.`
-        }
+        subtitle={income?'Лимиты проектов рассчитаны по загруженной книге':'Для лимитов пока используются доходы из учебного примера'}
         actions={
           <>
             <input
@@ -168,7 +164,7 @@ function Report({
         <>
           <p>Книгу нельзя опубликовать, данные плана не изменились. Исправьте ошибки и загрузите её снова.</p>
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="income-errors data-table">
               <thead>
                 <tr>
                   <th scope="col">Где</th>
@@ -239,7 +235,7 @@ function Report({
 function Scenarios({ scenarios }: { scenarios: Record<string, IncomeScenario> }) {
   return (
     <div className="table-scroll">
-      <table className="data-table">
+      <table className="income-sums data-table">
         <caption className="visually-hidden">От доходов к лимиту проектов, млн</caption>
         <thead>
           <tr>
@@ -288,7 +284,7 @@ function CurrentIncome({ income }: { income: IncomeData }) {
       </nav>
       <section className="report-group" hidden={registry}>
         <div className="table-scroll">
-          <table className="data-table">
+          <table className="income-sums data-table">
             <thead>
               <tr>
                 <th scope="col">Статья</th>
@@ -310,7 +306,7 @@ function CurrentIncome({ income }: { income: IncomeData }) {
       </section>
       <section className="report-group" hidden={!registry}>
         <div className="table-scroll exchange-table">
-          <table className="data-table">
+          <table className="income-sums data-table">
             <thead>
               <tr>
                 <th scope="col">Строка</th>

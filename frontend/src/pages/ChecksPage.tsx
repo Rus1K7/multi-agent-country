@@ -5,7 +5,7 @@ import { CASES } from '../data/cases';
 import { formatDate } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, CardHead, Icon, InfoNote, PageHeader } from '../components/ui';
+import { Badge, Button, Card, CardHead, Icon, PageHeader } from '../components/ui';
 
 interface CheckRow {
   id: string;
@@ -170,7 +170,7 @@ async function runChecks(): Promise<CheckRow[]> {
 }
 
 export default function ChecksPage() {
-  const { mode, loadCase } = useApp();
+  const { mode, loadCase, openModeDialog } = useApp();
   const [rows, setRows] = useState<CheckRow[] | null>(null);
   const [running, setRunning] = useState(false);
 
@@ -194,7 +194,7 @@ export default function ChecksPage() {
     <>
       <PageHeader
         title="Проверка калькулятора"
-        description="Сравниваем локальные расчёты с контрольными значениями из задания. Ваши планы остаются без изменений."
+        description="Сравниваем учебные примеры с эталоном в браузере. Проверка не затрагивает сервер и ваши планы."
         actions={
           <Button variant="secondary" size="sm" onClick={() => void run()} disabled={running}>
             <Icon name="refresh" size={16} />
@@ -202,15 +202,12 @@ export default function ChecksPage() {
           </Button>
         }
       />
-      <InfoNote tone={passed === total ? 'success' : 'warning'} title={`Пройдено ${passed} из ${total}`}>
-        Проверка охватывает только встроенные учебные примеры. Работа сервера проверяется отдельно.
-      </InfoNote>
       <Card>
         <CardHead
           title="Контрольные примеры"
           actions={
             <Badge tone={passed === total ? 'success' : 'warning'}>
-              {passed}/{total}
+              {running ? 'Проверяем…' : `Пройдено ${passed} из ${total}`}
             </Badge>
           }
         />
@@ -240,11 +237,11 @@ export default function ChecksPage() {
                     <td>
                       {row.passed ? (
                         <Badge tone="success">
-                          <Icon name="check" size={14} /> пройдено
+                          <Icon name="check" size={16} /> пройдено
                         </Badge>
                       ) : (
                         <Badge tone="danger">
-                          <Icon name="warning" size={14} /> ошибка
+                          <Icon name="warning" size={16} /> ошибка
                         </Badge>
                       )}
                     </td>
@@ -256,8 +253,15 @@ export default function ChecksPage() {
         ) : null}
       </Card>
       <Card>
-        <CardHead title="Запустить пример вручную" kicker="Интерактивная проверка" />
-        <p className="muted-text">Чтобы изучить расчёт по шагам, откройте пример в локальном режиме.</p>
+        <CardHead title="Запустить пример вручную" />
+        {mode !== 'examples' && (
+          <p>
+            Примеры доступны в локальном режиме.{' '}
+            <button className="text-link" type="button" onClick={openModeDialog}>
+              Сменить режим
+            </button>
+          </p>
+        )}
         <div className="checks-links">
           {CASES.map((entry) => (
             <Button
@@ -274,7 +278,7 @@ export default function ChecksPage() {
         <div className="card-footer-actions">
           <Link to="/overview" className="text-link">
             Вернуться к обзору
-            <Icon name="chevron" size={14} />
+            <Icon name="chevron" size={16} />
           </Link>
         </div>
       </Card>

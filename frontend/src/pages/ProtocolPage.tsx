@@ -7,6 +7,7 @@ import { cellText } from '../lib/protocol';
 import { ApiError } from '../types';
 import { useSeat } from './SeatShell';
 import '../insights.css';
+import '../knowledge.css';
 
 /** Протокол решения: чтение, файл CSV и печать, через которую браузер сохраняет PDF. */
 export default function ProtocolPage() {
@@ -102,6 +103,7 @@ export default function ProtocolPage() {
           {error}
         </InfoNote>
       ) : null}
+      {known && !data && !error && <p role="status">Загружаем разделы протокола…</p>}
       {known ? null : (
         <EmptyState
           title="Расчёт не выбран"
@@ -119,7 +121,7 @@ export default function ProtocolPage() {
                 onClick={() => setChapter(s.code)}
               >
                 {s.title}
-                <Icon name="chevron" size={14} />
+                {s === active && <Icon name="chevron" size={16} />}
               </button>
             ))}
           </nav>
@@ -140,7 +142,7 @@ export default function ProtocolPage() {
               <Card key={section.code} className={section === active ? 'is-open' : 'print-section'}>
                 <CardHead title={section.title} subtitle={section.note ?? undefined} />
                 <div className={'table-scroll' + (section.code === 'summary' ? ' protocol-summary' : '')}>
-                  <table className="data-table">
+                  <table className="data-table" aria-label={section.title}>
                     <thead>
                       <tr>
                         {section.columns.map((name) => (

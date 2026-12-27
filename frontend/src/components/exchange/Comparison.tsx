@@ -82,7 +82,7 @@ export function ComparisonCard({ planId, refresh, onError }: Shared & { planId: 
     <Card>
       <CardHead
         title="Сравнение версий"
-        subtitle="Сравниваются последние расчёты двух версий плана. Прежние расчёты не меняются."
+        subtitle="Для каждой версии взят последний расчёт"
       />
       <div className="form-grid form-grid--2">
         <SelectField
@@ -110,7 +110,7 @@ export function ComparisonCard({ planId, refresh, onError }: Shared & { planId: 
       </nav>
       {part === 0 && (
         <div className="table-scroll exchange-goals">
-          <table className="data-table">
+          <table className="data-table plan-figures">
             <thead>
               <tr>
                 <th scope="col">Показатель</th>
@@ -160,7 +160,7 @@ export function ComparisonCard({ planId, refresh, onError }: Shared & { planId: 
           </ul>
           {data.conditions?.length ? (
             <div className="table-scroll exchange-goals">
-              <table className="data-table">
+              <table className="data-table plan-figures">
                 <thead>
                   <tr>
                     <th scope="col">Условие расчёта</th>
@@ -190,7 +190,7 @@ export function ComparisonCard({ planId, refresh, onError }: Shared & { planId: 
         <section className="report-group">
           <h4>Как изменились сценарии и баланс</h4>
           <div className="table-scroll exchange-goals">
-            <table className="data-table">
+            <table className="data-table plan-figures">
               <thead>
                 <tr>
                   <th scope="col">Сценарий, млн</th>
@@ -270,7 +270,7 @@ export function SensitivityCard({ run, disabled, onError }: Shared & { run: RunS
     <Card>
       <CardHead
         title="Насколько устойчив выбор"
-        subtitle="Меняем одно условие, остальные прежние. Для каждого значения модель заново сравнивает все наборы."
+        subtitle="Модель меняет одно условие и заново сравнивает наборы проектов"
         actions={
           data ? undefined : (
             <Button variant="secondary" size="sm" disabled={disabled || busy} onClick={() => void count()}>
@@ -289,7 +289,7 @@ export function SensitivityCard({ run, disabled, onError }: Shared & { run: RunS
               : ''}
           </p>
           <div className="table-scroll exchange-goals">
-            <table className="data-table">
+            <table className="data-table plan-figures">
               <thead>
                 <tr>
                   <th scope="col">Условие</th>

@@ -230,7 +230,7 @@ export function ApprovalCard({
               <>
                 {canApprove && (
                   <p className="review-destination">
-                    <Icon name="arrow" size={17} />
+                    <Icon name="arrow" size={16} />
                     {decision.destination}
                   </p>
                 )}
@@ -338,7 +338,7 @@ export function ApprovalRoute({ approval }: { approval?: Approval }) {
         </div>
       )}
       <ol className="review-route" aria-label="Порядок утверждения">
-        {STEPS.map((step, i) => {
+        {STEPS.map((step) => {
           const row = current.find((d) => d.step === step.code);
           const now = approval?.next?.step === step.code;
           const entry = REVIEW[step.code];
@@ -353,7 +353,7 @@ export function ApprovalRoute({ approval }: { approval?: Approval }) {
               className={row ? row.verdict : now ? 'current' : ''}
             >
               <span aria-hidden="true" className="review-dot">
-                {row ? <Icon name={row.verdict === 'approved' ? 'check' : 'close'} size={15} /> : i + 1}
+                {row ? <Icon name={row.verdict === 'approved' ? 'check' : 'close'} size={16} /> : null}
               </span>
               <div>
                 <strong>
@@ -362,7 +362,8 @@ export function ApprovalRoute({ approval }: { approval?: Approval }) {
                 <span>{state}</span>
                 {row && (
                   <small>
-                    {row.author} · <time dateTime={row.at}>{formatDateTime(row.at)}</time>
+                    <time dateTime={row.at}>{formatDateTime(row.at)}</time>
+                    <span>{row.author}</span>
                   </small>
                 )}
               </div>
@@ -423,7 +424,7 @@ export function AllocationCard({
     <Card>
       <CardHead
         title={isSigned ? 'Действующая роспись' : 'Проект росписи'}
-        subtitle="Каждый разрез делит одну и ту же сумму, поэтому итоги разрезов между собой не складывают."
+        subtitle="Каждая группировка показывает весь бюджет. Итоги разных группировок складывать нельзя."
       />
       <SelectField
         className="exchange-goals"
@@ -433,7 +434,7 @@ export function AllocationCard({
         options={CUTS}
       />
       <div className="table-scroll exchange-table">
-        <table className="data-table">
+        <table className="data-table plan-figures">
           <thead>
             <tr>
               <th scope="col">Млн и доля предела выплат</th>

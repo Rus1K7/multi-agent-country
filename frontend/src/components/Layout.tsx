@@ -77,9 +77,9 @@ function CasePicker({ close }: { close: () => void }) {
     <Modal title="Учебные примеры" onClose={close}>
       <p className="dialog-text">
         {mode === 'examples'
-          ? 'Выберите готовую задачу для эксперимента в этом браузере.'
-          : 'На сервере будет создан черновик расчёта с готовыми данными.'}{' '}
-        Свои черновики вы найдёте в разделе «Мои расчёты».
+          ? 'Пример откроется в этом браузере.'
+          : 'На сервере появится новый черновик с данными примера.'}{' '}
+        Сохранённые черновики находятся в разделе «Мои расчёты».
       </p>
       {mode === 'examples' ? (
         <>
@@ -235,7 +235,7 @@ export function Layout() {
             </Link>
             <strong>Калькулятор бюджета</strong>
             <button className="calc-mode" onClick={openModeDialog} title="Изменить режим работы">
-              {mode === 'examples' ? 'Локально' : 'Сервер'} <Icon name="chevron" size={14} />
+              {mode === 'examples' ? 'Локально' : 'Сервер'} <Icon name="chevron" size={16} />
             </button>
           </div>
         </div>
@@ -295,7 +295,7 @@ export function Layout() {
               {isSaving ? 'Сохраняем…' : 'Сохранить'}
             </Button>
             <Button size="sm" onClick={() => void calculate()} disabled={!!busyLabel}>
-              {isRunning ? 'Расчёт…' : 'Рассчитать'} <Icon name="arrow" size={15} />
+              {isRunning ? 'Расчёт…' : 'Рассчитать'} <Icon name="arrow" size={16} />
             </Button>
           </div>
         </div>
@@ -316,8 +316,7 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="calc-width calc-foot">
-        <span>Инструменты</span>
-        <Link to="/checks">Проверить расчёт на учебных данных</Link>
+        <NavLink to="/checks">Проверить расчёт на учебных данных</NavLink>
         <button type="button" className="text-link" onClick={openModeDialog}>
           Источник данных
         </button>

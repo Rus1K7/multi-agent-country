@@ -43,7 +43,7 @@ test('стратегия: удорожание Г снижает занятос�
   await loan.getByRole('button', { name: 'Изменить условия займа' }).click();
   await loan.getByLabel('Процент по кредиту сейчас').fill('16');
   await loan.getByRole('button', { name: 'Сохранить новую версию плана' }).click();
-  await finance.getByRole('button', { name: 'Согласовать новую версию плана' }).click();
+  await finance.getByRole('button', { name: 'Отправить версию 2' }).click();
   await expect(finance.getByText('Версия плана 2', { exact: true })).toBeVisible();
   await confirmGuarantee(science, `p${numberOf(finance)}`);
 

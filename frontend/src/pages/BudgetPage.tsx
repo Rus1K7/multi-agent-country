@@ -59,7 +59,7 @@ export default function BudgetPage() {
       <>
         <PageHeader
           title="Бюджет"
-          description="Доходы, долг, фонды и сценарии. Условия одного сценария редактируются отдельно, а для расчёта можно выбрать несколько."
+          description="Сравните, сколько останется на проекты при разных доходах и ставках"
         />
         <EmptyState
           icon="wallet"
@@ -68,11 +68,11 @@ export default function BudgetPage() {
           actions={
             <>
               <Button onClick={() => void createDraft()} disabled={isBusy}>
-                <Icon name="plus" size={17} />
+                <Icon name="plus" size={16} />
                 Создать черновик расчёта
               </Button>
               <Button variant="secondary" onClick={() => setExamplesOpen(true)} disabled={isBusy}>
-                <Icon name="layers" size={17} />
+                <Icon name="layers" size={16} />
                 Загрузить пример
               </Button>
             </>
@@ -210,7 +210,7 @@ export default function BudgetPage() {
     <>
       <PageHeader
         title="Бюджет"
-        description="Каждый сценарий описывает один и тот же год при разных условиях. Для отбора проектов берётся наименьший лимит из отмеченных сценариев."
+        description="Сравните условия одного года. Самый низкий лимит среди отмеченных сценариев определяет бюджет проектов."
       />
       {tabs}
       {dirty || stale ? (
@@ -223,7 +223,7 @@ export default function BudgetPage() {
         <Card>
           <CardHead
             title="Сценарии"
-            subtitle="Отметьте сценарии для сравнения. Кнопка «Изменить» откроет параметры выбранного сценария."
+            subtitle="Отметьте хотя бы один сценарий. Если снять отметку, параметры сохранятся."
             actions={<Badge tone="info">{selectedCount} в расчёте</Badge>}
           />
           <div className="table-scroll">
@@ -258,7 +258,6 @@ export default function BudgetPage() {
                           }}
                           aria-label={`Изменить сценарий ${scenario.code}`}
                         >
-                          <Icon name="arrow" size={15} />
                           Изменить
                         </button>
                       </td>
@@ -293,7 +292,7 @@ export default function BudgetPage() {
               <tfoot>
                 <tr>
                   <th scope="row" colSpan={4}>
-                    Общий лимит последнего расчёта — минимум по сценариям
+                    Общий лимит последнего расчёта
                   </th>
                   <td className="numeric-cell">
                     <strong>
@@ -304,20 +303,12 @@ export default function BudgetPage() {
               </tfoot>
             </table>
           </div>
-          <div className="scenario-table-notes">
-            <span>
-              <Icon name="info" size={15} /> Любой сценарий можно отключить без потери его значений.
-            </span>
-            <span>
-              <Icon name="lock" size={15} /> Для запуска минимум один сценарий.
-            </span>
-          </div>
         </Card>
       ) : (
         <Card className="editor-card">
           <CardHead
             title={active ? 'Сценарий ' + active.code + ' · ' + active.label : 'Параметры сценария'}
-            subtitle={active ? 'Исходные условия. ' + active.description : undefined}
+            subtitle={active?.description}
             actions={
               <>
                 <div className="scenario-tabs" role="tablist" aria-label="Редактор сценария">

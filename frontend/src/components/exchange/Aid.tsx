@@ -62,19 +62,24 @@ export function AidCard({ processId, status, disabled, onSaved, onError }: Omit<
     <Card>
       <CardHead
         title="Помощь при чрезвычайных ситуациях"
-        subtitle="Платёж ограничен тремя условиями: свободный остаток источника, разрешение Правительства и деньги на счёте."
+        subtitle="Для выплаты нужны свободный остаток, разрешение Правительства и деньги на счёте"
       />
-      <ul className="kg-links exchange-goals">
+      <ul className="aid-balance">
         {data.sources.map((row) => (
           <li key={row.code}>
-            {row.title}: предел {formatNumber(row.limit)} млн, выплачено {formatNumber(row.paid)}, обещано ещё{' '}
-            {formatNumber(Number(row.accepted) - Number(row.paid))}, свободно {formatNumber(row.free)}.
+            <strong>{row.title}, млн</strong>
+            <dl>
+              <div><dt>Предел</dt><dd>{formatNumber(row.limit)}</dd></div>
+              <div><dt>Выплачено</dt><dd>{formatNumber(row.paid)}</dd></div>
+              <div><dt>К выплате</dt><dd>{formatNumber(Number(row.accepted) - Number(row.paid))}</dd></div>
+              <div><dt>Свободно</dt><dd>{formatNumber(row.free)}</dd></div>
+            </dl>
           </li>
         ))}
       </ul>
       {data.claims.length ? (
         <div className="table-scroll exchange-goals">
-          <table className="data-table">
+          <table className="data-table plan-figures">
             <thead>
               <tr>
                 <th scope="col">Требование, млн</th>

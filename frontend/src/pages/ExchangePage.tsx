@@ -29,12 +29,14 @@ import { deliveries, replyFor } from '../lib/dispatches';
 import { PlanMap } from '../components/exchange/PlanMap';
 import { ScenarioIntro } from '../components/exchange/Scenarios';
 import { Welcome, NextAction, Stages, AgencyIndex } from '../components/exchange/PlanGuide';
-import { planPath, planLocation, activeStage, type Stage } from '../lib/workspace';
+import { planPath, planLocation, activeStage, planStatus, versionState, type Stage } from '../lib/workspace';
 import { Badge, Button, Card, CardHead, Icon, InfoNote, Modal } from '../components/ui';
 import { formatDateTime } from '../lib/dates';
 import { knowledgeApi } from '../api/knowledgeClient';
 import { messageOf, useActionKey } from '../lib/actions';
-import { FINISHED, STATUSES, agencyName, describeGap, messageName } from '../lib/exchange';
+import { FINISHED, agencyName, messageName } from '../lib/exchange';
+import { useActiveAllocation, useRevision, useRunData } from '../components/exchange/usePlanFlow';
+import { GapAction, RevisionAction, ShortfallSchedule } from '../components/exchange/PlanRecovery';
 import { ApiError } from '../types';
 import { useSeat } from './SeatShell';
 
@@ -49,6 +51,7 @@ export default function ExchangePage() {
 }
 
 function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: () => void }) {
+  const { switchRole } = useSeat();
   const [picker, setPicker] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -74,12 +77,14 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       ? Number(params.get('draft'))
       : 0;
   const library = section === 'plans' && !draft && !params.has('stage');
-  const index = usePlanIndex(canStart ? null : processes, selected, library || picker);
+  const index = usePlanIndex(
+    canStart ? null : processes,
+    selected,
+    library || picker || (!!view && FINISHED.includes(view.status)),
+  );
   const [draftInfo, setDraftInfo] = useState<{ id: number; name?: string; revision: number } | null>(null);
   const [reason, setReason] = useState('');
   const isAgency = user.actions.includes('edit_facts');
-  // Возвращённый план исправляют, подписанный — корректируют: обоим нужна новая версия.
-  const revised = view?.status === 'superseded' || (view?.plan_revision ?? 0) > (view?.revision ?? 0);
 
   const open = useCallback(
     (processId: string) => {
@@ -103,8 +108,23 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     [onSessionLost],
   );
 
+  const watched = useRevision(view?.plan_id, !!view && FINISHED.includes(view.status), pulse, report);
+  const knownProcesses =
+    processes?.map((item) => ({
+      ...item,
+      plan_id:
+        item.plan_id ?? (item.process_id === selected ? view?.plan_id : index.get(item.process_id)?.plan),
+    })) ?? [];
+  const { revision, latest, revised } = versionState(view, knownProcesses, watched);
+  const activeDraft = draftInfo?.id === draft ? draftInfo : undefined;
+  const draftProcess =
+    activeDraft &&
+    knownProcesses.find((row) => row.plan_id === draft && row.revision === activeDraft.revision);
   useEffect(() => {
-    if (!draft) return;
+    if (!draft) {
+      setDraftInfo(null);
+      return;
+    }
     let active = true;
     exchangeApi
       .getPlan(draft)
@@ -202,7 +222,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   }, [selected, pulse, report, library]);
 
   /** Без planId создаётся новый учебный план, иначе берётся его текущая версия. */
-  async function start(planId?: number): Promise<void> {
+  async function start(planId?: number, expected?: number): Promise<void> {
+    if (starting) return;
     setStarting(true);
     setError(null);
     try {
@@ -210,6 +231,11 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
         planId === undefined
           ? await exchangeApi.createPlan(planKey.current())
           : await exchangeApi.getPlan(planId);
+      if (expected != null && plan.revision !== expected) {
+        setError('Версия плана изменилась. Проверьте обновлённые условия перед отправкой.');
+        refresh();
+        return;
+      }
       const { latest } = await knowledgeApi.versions();
       const process = await exchangeApi.startProcess(plan.id, plan.revision, latest, startKey.current());
       planKey.reset();
@@ -218,27 +244,53 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     } catch (reason) {
       startKey.settle(reason);
       if (planId === undefined) planKey.settle(reason);
+      if (planId && reason instanceof ApiError && reason.code === 'process_exists') {
+        try {
+          const { items } = await exchangeApi.listProcesses();
+          const existing = items.find((row) => row.plan_id === planId && row.revision === expected);
+          if (existing) {
+            setParams({ process: existing.process_id });
+            return;
+          }
+        } catch (e) {
+          report(e);
+          return;
+        }
+      }
       report(reason);
     } finally {
       setStarting(false);
     }
   }
 
-  const gap = view?.status === 'review' ? view.runs?.at(-1)?.gap : null;
-  const status = gap
-    ? { label: 'Отбор остановлен', tone: 'danger' as const, hint: describeGap(gap) }
-    : view?.status === 'review' && view.approval?.next?.step === 'government'
-      ? { label: 'На согласовании у Правительства', tone: 'info' as const }
-      : view
-        ? STATUSES[view.status]
-        : null;
-
+  const { stage, panel } = planLocation(params, view);
+  const run = view?.runs?.at(-1);
+  const gap = view?.status === 'review' && !revised ? run?.gap : null;
+  const status = view && planStatus(view, revised);
+  const runData = useRunData(view, stage, params.get('run'), report);
+  const dates = runData.details?.run_id === run?.run_id ? runData.details?.snapshot.calendar : undefined;
+  const shortfall = gap && dates?.find((r) => r.date === gap.date && r.source === gap.source);
   const refresh = () => setPulse((value) => value + 1);
   const props = { disabled: offline, onError: report, onSaved: refresh };
-  const editors = { ...props, planId: draft || view?.plan_id };
-  const { stage, panel } = planLocation(params, view);
   const edit = params.get('edit') || 'projects';
   const canEdit = canStart || isAgency;
+  const showDraft = (id: number) => {
+    setPicker(false);
+    setParams({ section: 'plans', draft: String(id), edit });
+  };
+  function afterSave() {
+    refresh();
+    if (canStart && view) showDraft(view.plan_id);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  const editingPlan = draft || view?.plan_id;
+  const editors = { ...props, planId: editingPlan, onSaved: afterSave };
+  const activeAllocation = useActiveAllocation(
+    canStart && (draft || stage === 'edit') ? editingPlan : undefined,
+    activeDraft?.revision ?? revision,
+    report,
+  );
+  const needsReason = activeAllocation || (!!view && ['signed', 'execution'].includes(view.status));
   const openStage = (next: Stage, tab?: string) => {
     const q = new URLSearchParams({ stage: next });
     if (selected) q.set('process', selected);
@@ -291,7 +343,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       key={'runs-' + view.process_id}
       runs={view.runs}
       view={view}
-      onError={report}
+      data={runData}
+      archived={revised || FINISHED.includes(view.status)}
       detailed={['FINANCE', 'CONTROL'].includes(user.agency)}
     />
   ) : null;
@@ -301,16 +354,33 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     [
       'income',
       'Доходы',
-      <Income planId={editors.planId} disabled={offline} onPublished={refresh} onError={report} />,
+      <Income planId={editors.planId} disabled={offline} onPublished={afterSave} onError={report} />,
     ],
-    ['obligations', 'Обязательства', <ObligationsCard {...editors} />],
+    [
+      'obligations',
+      'Обязательства',
+      <ObligationsCard
+        {...editors}
+        focusCode={params.get('obligation') ?? undefined}
+        shortfall={shortfall || undefined}
+        onFocusChange={(code) => {
+          // При открытии из реестра показываем тот же расчёт, что и при переходе из предупреждения.
+          if (code ? !gap?.codes?.includes(code) : !params.has('obligation')) return;
+          const q = new URLSearchParams(params);
+          if (code) q.set('obligation', code);
+          else q.delete('obligation');
+          setParams(q, { replace: true });
+        }}
+      />,
+    ],
     ['loan', 'Заём и кредит', <LoanCard {...editors} />],
     ['policy', 'Фонд и резерв', <BudgetPolicyCard {...editors} />],
     ['subsidies', 'Субсидии', <Subsidies {...editors} />],
   ] as const;
   const empty = (text: string) => <div className="card ng-muted">{text}</div>;
   const editor = (
-    <>
+    <CorrectionReason.Provider value={reason}>
+      {needsReason && <CorrectionCard reason={reason} onReason={setReason} />}
       <nav className="ng-subnav" aria-label="Условия плана">
         {financeEditors.map(([key, title]) => (
           <button
@@ -319,6 +389,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             aria-current={edit === key ? 'page' : undefined}
             onClick={() => {
               const q = new URLSearchParams(params);
+              q.delete('obligation');
               q.set('edit', key);
               q.set('stage', 'edit');
               setParams(q);
@@ -328,8 +399,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           </button>
         ))}
       </nav>
-      {financeEditors.find(([key]) => key === edit)?.[2]}
-    </>
+      {financeEditors.find(([key]) => key === edit)?.[2] ?? financeEditors[0][2]}
+    </CorrectionReason.Provider>
   );
   const currentPlan = processes?.find((p) => p.process_id === selected);
   const planNumber = view?.plan_id ?? currentPlan?.plan_id;
@@ -346,7 +417,11 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   const choose = (processId: string) => {
     closeLibrary();
     if (processId === selected) return;
-    if (!view || reading) {
+    if (
+      !view ||
+      reading ||
+      knownProcesses.some((p) => p.process_id === processId && p.plan_id === view.plan_id)
+    ) {
       setParams({ process: processId });
       return;
     }
@@ -381,20 +456,22 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   const exchangeTab =
     panel === 'log' || panel === 'conclusions' || panel === 'scheme'
       ? panel
-      : taskView
+      : taskView && !revised
         ? 'request'
         : 'scheme';
-  const run = view?.runs?.at(-1);
-  const canCompare = !!view && (view.revision > 1 || (view.plan_revision ?? 0) > 1);
-  const canCheck = run?.certainty === 'optimal' && !run.preliminary && run.result === 'ok';
+  const canCompare = !!view && revision > 1;
+  const canCheck = !gap && run?.certainty === 'optimal' && !run.preliminary && run.result === 'ok';
+  const showSchedule = gap?.source === 'CONTRACTS' && gap.rule === 'alpha_cash';
   const resultTab =
-    details &&
-    (panel === 'variants' ||
-      panel === 'evidence' ||
-      (canCompare && panel === 'compare') ||
-      (canCheck && panel === 'sensitivity'))
-      ? panel
-      : 'scenarios';
+    showSchedule && (!panel || panel === 'deadline')
+      ? 'deadline'
+      : details &&
+          (panel === 'variants' ||
+            panel === 'evidence' ||
+            (canCompare && panel === 'compare') ||
+            (canCheck && panel === 'sensitivity'))
+        ? panel
+        : 'scenarios';
   const approveTab = allocation && panel === 'allocation' ? 'allocation' : 'decision';
   const executeTab =
     allocation && panel === 'allocation'
@@ -402,7 +479,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       : panel === 'aid' && AID_SEATS.includes(user.agency)
         ? 'aid'
         : 'reports';
-  const hint = view && <NextAction user={user} view={view} open={openStage} />;
+  const hint = view && <NextAction user={user} view={view} stage={stage} open={openStage} />;
   const current = view && activeStage(view);
   const goToCurrent = {
     edit: 'К подготовке',
@@ -411,14 +488,28 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     approve: 'К утверждению',
     execute: 'К исполнению',
   };
+  const returned = view?.status === 'returned';
+  const waiting = view?.status === 'waiting';
+  const blocked =
+    gap ||
+    (view?.status === 'review' && run && run.result !== 'ok') ||
+    waiting ||
+    returned ||
+    view?.status === 'failed';
   const showGuide =
     view &&
-    stage === current &&
-    stage !== 'execute' &&
+    !revised &&
+    !gap &&
     !reading &&
     !view.busy &&
-    !(stage === 'map' && (exchangeTab === 'log' || exchangeTab === 'conclusions')) &&
-    (stage !== 'approve' || approveTab === 'decision');
+    ((stage === current &&
+      stage !== 'execute' &&
+      !(stage === 'map' && (exchangeTab === 'log' || exchangeTab === 'conclusions')) &&
+      (stage !== 'approve' || approveTab === 'decision')) ||
+      (blocked && (stage === 'result' || stage === 'approve' || stage === 'execute')) ||
+      returned);
+  const contractLink = stage === 'edit' && edit === 'obligations' && !!params.get('obligation');
+  const needsFinance = contractLink && !canStart && !revised;
   return (
     <div className="ng-workspace plan-work">
       <header className="plan-title">
@@ -438,41 +529,43 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           )}
         </div>
         <div className="plan-controls">
+          {reading && (
+            <Button variant="secondary" size="sm" onClick={backToPlan}>
+              ← К плану
+            </Button>
+          )}
           <Button size="sm" variant="secondary" onClick={() => setPicker(true)}>
             <Icon name="wallet" size={16} />
             Все планы
           </Button>
           {!canStart && selected && processes && processes.length > 1 && !reading && (
             <OtherTasks
-              items={processes}
+              items={processes.filter((item) => item.process_id !== latest?.process_id)}
               current={selected}
               tasks={index}
               onOpen={(id) => setParams({ process: id })}
             />
           )}
-          {current && current !== stage && !reading && !revised && (
-            <Button size="sm" onClick={() => openStage(current)}>
-              {goToCurrent[current]} <Icon name="arrow" size={15} />
-            </Button>
-          )}
-          {canStart && view && revised && (
-            <Button onClick={() => void start(view.plan_id)} disabled={starting || offline}>
-              Согласовать новую версию плана
-            </Button>
-          )}
+          {current &&
+            current !== stage &&
+            !reading &&
+            !needsFinance &&
+            !revised &&
+            !gap &&
+            (!showGuide || !!view?.tasks.length) && (
+              <Button size="sm" onClick={() => openStage(current)}>
+                {goToCurrent[current]} <Icon name="arrow" size={15} />
+              </Button>
+            )}
         </div>
       </header>
       {(library || picker) && (
         <Modal title="Все планы" size="md" onClose={closeLibrary}>
           {processes ? (
             <PlanLibrary
-              processes={processes.map((item) => ({
-                ...item,
-                plan_id:
-                  item.plan_id ??
-                  (item.process_id === selected ? view?.plan_id : index.get(item.process_id)?.plan),
-              }))}
+              processes={knownProcesses}
               current={selected}
+              currentStatus={status ?? undefined}
               onPick={choose}
               finance={canStart}
               disabled={offline || starting}
@@ -504,21 +597,44 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
         </InfoNote>
       )}
       {processes === null && !error && !offline && <p role="status">Загружаем доступные планы…</p>}
-      {draft > 0 && draftInfo?.id === draft && (
+      {!error &&
+        !offline &&
+        ((draft > 0 && !activeDraft) || (selected && !view && !library && !reading && processes)) && (
+          <p role="status">Загружаем план…</p>
+        )}
+      {draft > 0 && activeDraft && (
         <div key={'draft-' + draft}>
-          <section className="ng-action">
+          <section className="ng-action" role="status">
             <div>
-              <h2>Подготовьте план перед отправкой</h2>
-              <p>
-                Версия {draftInfo.revision}. Сохраните изменения в каждом разделе. После отправки ведомства
-                начнут обмениваться запросами.
-              </p>
+              <h2>
+                {draftProcess
+                  ? 'Версия ' + activeDraft.revision + ' уже отправлена'
+                  : activeDraft.revision > 1
+                    ? 'Версия ' + activeDraft.revision + ' сохранена'
+                    : 'Подготовьте план перед отправкой'}
+              </h2>
+              {!draftProcess && (
+                <p>
+                  {activeDraft.revision > 1
+                    ? 'Чтобы пересчитать план, отправьте эту версию ведомствам.'
+                    : 'Сохраните условия и отправьте заявки ведомствам.'}
+                </p>
+              )}
             </div>
-            <Button disabled={starting || offline} onClick={() => void start(draft)}>
-              Начать согласование <Icon name="arrow" />
-            </Button>
+            {draftProcess ? (
+              <Button onClick={() => setParams({ process: draftProcess.process_id })}>
+                Открыть версию {activeDraft.revision}
+              </Button>
+            ) : (
+              <Button disabled={starting || offline} onClick={() => void start(draft, activeDraft.revision)}>
+                {activeDraft.revision > 1
+                  ? 'Отправить версию ' + activeDraft.revision
+                  : 'Начать согласование'}{' '}
+                <Icon name="arrow" />
+              </Button>
+            )}
           </section>
-          {editor}
+          {!draftProcess && editor}
         </div>
       )}
       {!draft &&
@@ -535,30 +651,44 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       {!draft && !selected && !reading && processes?.length === 0 && !focus && (
         <Welcome user={user} disabled={offline || starting} start={() => void start()} />
       )}
-      {reading && (
-        <div className="tool-return">
-          <Button variant="secondary" onClick={backToPlan}>
-            ← К плану
-          </Button>
-        </div>
-      )}
       {panel === 'directory' && <AgencyIndex user={user} />}
       {panel === 'risks' && canEdit && <Risks disabled={offline} onError={report} />}
       {view && !draft && !reading && (
         <div key={view.process_id}>
-          <Stages view={view} selected={stage} open={openStage} />
-          {showGuide && hint}
+          <Stages view={view} selected={stage} open={openStage} archived={revised} />
+          {revised && (
+            <RevisionAction
+              view={view}
+              latest={latest?.process_id}
+              revision={revision}
+              finance={canStart}
+              disabled={starting || offline}
+              onStart={() => void start(view.plan_id, revision)}
+              onDraft={() => showDraft(view.plan_id)}
+            />
+          )}
+          {needsFinance ? (
+            <section className="ng-action">
+              <h2>Договоры редактирует Минфин</h2>
+              <Button onClick={() => switchRole('minfin', undefined, location.pathname + location.search)}>
+                Открыть Минфин <Icon name="arrow" />
+              </Button>
+            </section>
+          ) : (
+            gap &&
+            !contractLink && (
+              <GapAction view={view} gap={gap} shortfall={shortfall || undefined} user={user} />
+            )
+          )}
+          {showGuide && !needsFinance && hint}
           {stage === 'edit' &&
+            !revised &&
+            !needsFinance &&
             (canStart ? (
-              <CorrectionReason.Provider value={reason}>
-                {['signed', 'execution'].includes(view.status) && (
-                  <CorrectionCard reason={reason} onReason={setReason} />
-                )}
-                {editor}
-              </CorrectionReason.Provider>
-            ) : isAgency ? (
+              editor
+            ) : isAgency && !returned ? (
               <AgencyFacts {...editors} />
-            ) : (
+            ) : returned ? null : (
               empty(
                 'Заявки и бюджет готовит Минфин. На следующем этапе можно увидеть запросы и ответы ведомств.',
               )
@@ -568,7 +698,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               {nav(
                 'Обмен ведомств',
                 [
-                  taskView && ['request', view.tasks.length ? 'Ответить на запрос' : 'Отправлено'],
+                  taskView &&
+                    !revised && ['request', view.tasks.length ? 'Ответить на запрос' : 'Отправлено'],
                   ['scheme', 'Схема обмена'],
                   ['log', 'Журнал'],
                   ['conclusions', 'Выводы по заявкам'],
@@ -581,21 +712,33 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               {exchangeTab === 'conclusions' && <Conclusions view={view} />}
             </>
           )}
+          {gap && (stage === 'approve' || stage === 'execute') && showSchedule && (
+            <ShortfallSchedule rows={dates} source={gap.source} />
+          )}
           {stage === 'result' && (
             <>
               {details &&
                 nav(
                   'Анализ расчёта',
                   [
+                    !!showSchedule && ['deadline', 'График выплат'],
                     ['scenarios', 'Сценарии'],
                     ['evidence', 'Решения ведомств'],
-                    ['variants', 'Наборы и бюджет'],
+                    ['variants', gap ? 'Бюджет' : 'Наборы и бюджет'],
                     canCompare && ['compare', 'Сравнение версий'],
                     canCheck && ['sensitivity', 'Устойчивость'],
                   ],
                   resultTab,
                 )}
-              {!['compare', 'sensitivity'].includes(resultTab) &&
+              {resultTab === 'deadline' &&
+                (runData.failed ? (
+                  <Button onClick={runData.retry}>Повторить загрузку</Button>
+                ) : runData.details ? (
+                  <ShortfallSchedule rows={dates} source={gap?.source} />
+                ) : (
+                  <p role="status">Загружаем платежи…</p>
+                ))}
+              {!['compare', 'sensitivity', 'deadline'].includes(resultTab) &&
                 (runs ?? (
                   <Card>
                     <ScenarioIntro />
@@ -619,7 +762,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               )}
             </>
           )}
-          {stage === 'approve' && (
+          {stage === 'approve' && !gap && (
             <>
               {nav(
                 'Документы утверждения',
@@ -629,12 +772,15 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               {approveTab === 'allocation'
                 ? allocation
                 : (approval ??
-                  empty(
-                    'После расчёта Финконтроль проверит цифры. Затем план согласует Правительство, Парламент утвердит лимиты, а руководитель Минфина подпишет роспись.',
-                  ))}
+                  (blocked || revised
+                    ? null
+                    : empty(
+                        'После расчёта Финконтроль проверит цифры. Затем план согласует Правительство, Парламент утвердит лимиты, а руководитель Минфина подпишет роспись.',
+                      )))}
             </>
           )}
           {stage === 'execute' &&
+            !gap &&
             (performing ? (
               <>
                 {nav(

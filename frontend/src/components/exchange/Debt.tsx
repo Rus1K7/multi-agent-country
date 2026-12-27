@@ -98,12 +98,13 @@ export function LoanCard({
   onError: (reason: unknown) => void;
 }) {
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
-  const { plan, saving, save, error, touched } = usePlanEditor(planId, onSaved, onError);
+  const { plan, saving, save, error, touched, blocked } = usePlanEditor(planId, onSaved, onError);
 
   const budget = plan?.inputs?.budget;
   const before = budget ? formOf(budget) : null;
-  if (!budget?.debt || !before) return null;
-  const locked = disabled || saving;
+  if(!plan)return <p role="status">Загружаем условия…</p>;
+  if (!budget?.debt || !before) return <p>В этом плане нет данных о займе или кредите</p>;
+  const locked = disabled || saving || blocked;
 
   const changes: PlanChange[] = [];
   if (draft && draft.fixings !== before.fixings && FIXINGS[draft.fixings]) {
@@ -137,7 +138,7 @@ export function LoanCard({
     <Card>
       <CardHead
         title="Заём и кредит подрядчика"
-        subtitle="Решения о ставке публикует ЦБ. Купон займа меняется только в дату пересмотра по договору."
+        subtitle="Купон меняется по ставке ЦБ в даты пересмотра по договору"
         actions={
           draft ? undefined : (
             <Button variant="secondary" size="sm" disabled={locked} onClick={() => setDraft(before)}>
@@ -164,11 +165,7 @@ export function LoanCard({
           </div>
         </form>
       ) : (
-        <p>
-          Купон пересматривают: {budget.debt.fixings.map(dayText).join(', ')}. По проекту D подрядчик занял{' '}
-          {formatNumber(credit.base)} млн под {formatNumber(credit.agreed_pct)} %, сейчас {formatNumber(credit.index_pct)} %.
-          Государство оплачивает {formatNumber(credit.pass_pct)} % удорожания.
-        </p>
+        <dl className="term-lines"><div><dt>Даты пересмотра купона</dt><dd>{budget.debt.fixings.map(dayText).join(', ')}</dd></div><div><dt>Кредит по проекту D</dt><dd>{formatNumber(credit.base)} млн</dd></div><div><dt>Ставка по договору</dt><dd>{formatNumber(credit.agreed_pct)} %</dd></div><div><dt>Текущая ставка</dt><dd>{formatNumber(credit.index_pct)} %</dd></div><div><dt>Доля удорожания за счёт бюджета</dt><dd>{formatNumber(credit.pass_pct)} %</dd></div></dl>
       )}
       {error ? <p className="field-error" role="alert">{error}</p> : null}
     </Card>

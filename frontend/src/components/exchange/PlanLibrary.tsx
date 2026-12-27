@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { exchangeApi, type ProcessSummary } from '../../api/exchangeClient';
 import { messageOf, useActionKey } from '../../lib/actions';
 import { formatDateTime } from '../../lib/dates';
-import { STATUSES } from '../../lib/exchange';
+import { STATUSES, type Tone } from '../../lib/exchange';
 import { Badge, Button, Icon } from '../ui';
 import { TextField } from '../fields';
 
@@ -18,6 +18,7 @@ function statusLabel(item: ProcessSummary) {
 export function PlanLibrary({
   processes,
   current,
+  currentStatus,
   onPick,
   finance,
   disabled,
@@ -27,6 +28,7 @@ export function PlanLibrary({
 }: {
   processes: ProcessSummary[];
   current: string | null;
+  currentStatus?: { label: string; tone: Tone };
   onPick: (id: string) => void;
   finance: boolean;
   disabled: boolean;
@@ -36,7 +38,7 @@ export function PlanLibrary({
 }) {
   const [plans, setPlans] = useState<Plans | null>(null);
   const [search, setSearch] = useState('');
-  const [showDrafts, setShowDrafts] = useState(false);
+  const [tab, setTab] = useState<'active' | 'drafts' | 'history'>('active');
   const [name, setName] = useState('');
   const [sending, setSending] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -80,8 +82,23 @@ export function PlanLibrary({
     (plan) => !processes.some((p) => p.plan_id === plan.id && p.revision === plan.revision),
   );
   const term = search.trim().toLocaleLowerCase('ru');
-  const matches = processes.filter((item) =>
-    [planLabel(item), item.process_id, statusLabel(item), STATUSES[item.status]?.label]
+  const newest = new Map<number, number>();
+  for (const plan of plans ?? []) newest.set(plan.id, plan.revision);
+  for (const item of processes) {
+    if (item.plan_id) newest.set(item.plan_id, Math.max(item.revision, newest.get(item.plan_id) ?? 0));
+  }
+  const history = processes.filter((item) => item.plan_id && item.revision < (newest.get(item.plan_id) ?? 0));
+  const historyIds = new Set(history.map((row) => row.process_id));
+  const active = processes.filter((item) => !historyIds.has(item.process_id));
+  const statusOf = (item: ProcessSummary) =>
+    item.process_id === current && currentStatus && tab !== 'history'
+      ? currentStatus
+      : {
+          label: statusLabel(item),
+          tone: item.status === 'review' ? ('info' as const) : STATUSES[item.status]?.tone,
+        };
+  const matches = (tab === 'history' ? history : active).filter((item) =>
+    [planLabel(item), item.process_id, statusOf(item).label, STATUSES[item.status]?.label]
       .join(' ')
       .toLocaleLowerCase('ru')
       .includes(term),
@@ -140,24 +157,27 @@ export function PlanLibrary({
         <input
           type="search"
           className="input"
-          placeholder="Найти по названию, номеру или статусу"
+          placeholder="Название, номер или статус"
           aria-label="Найти план"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        {finance && (
-          <div className="plan-sub">
-            <button type="button" aria-pressed={!showDrafts} onClick={() => setShowDrafts(false)}>
-              На согласовании и в истории · {processes.length}
-            </button>
-            <button type="button" aria-pressed={showDrafts} onClick={() => setShowDrafts(true)}>
+        <div className="plan-sub" role="group" aria-label="Версии планов">
+          <button type="button" aria-pressed={tab === 'active'} onClick={() => setTab('active')}>
+            Текущие · {active.length}
+          </button>
+          {finance && (
+            <button type="button" aria-pressed={tab === 'drafts'} onClick={() => setTab('drafts')}>
               Черновики · {drafts?.length ?? '…'}
             </button>
-          </div>
-        )}
+          )}
+          <button type="button" aria-pressed={tab === 'history'} onClick={() => setTab('history')}>
+            История · {history.length}
+          </button>
+        </div>
       </div>
       <div className="ng-collection">
-        {showDrafts ? (
+        {tab === 'drafts' ? (
           <>
             {pending && !pending.length && <p>{term ? 'Нет совпадений' : 'Нет черновиков'}</p>}
             {pending?.map((plan) => (
@@ -177,7 +197,17 @@ export function PlanLibrary({
           </>
         ) : (
           <>
-            {!matches.length && <p>{term ? 'Нет совпадений' : 'Нет доступных планов'}</p>}
+            {!matches.length && (
+              <p>
+                {term
+                  ? 'Нет совпадений'
+                  : tab === 'history'
+                    ? 'Прошлых версий пока нет'
+                    : drafts?.length
+                      ? 'Планы пока в черновиках'
+                      : 'Нет доступных планов'}
+              </p>
+            )}
             {matches.map((item) => (
               <button
                 type="button"
@@ -192,7 +222,7 @@ export function PlanLibrary({
                     Версия {item.revision} · {formatDateTime(item.updated_at)} · {item.process_id}
                   </small>
                 </span>
-                <Badge tone={STATUSES[item.status]?.tone}>{statusLabel(item)}</Badge>
+                <Badge tone={statusOf(item).tone}>{statusOf(item).label}</Badge>
                 <Icon name={current === item.process_id ? 'check' : 'chevron'} />
               </button>
             ))}

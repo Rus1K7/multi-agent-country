@@ -14,11 +14,12 @@ const CATALOG_SEATS = ['HEALTH', 'SCIENCE', 'EDU', 'LABOUR', 'FINANCE'];
 interface SwitchTarget {
   login: string;
   delivery?: string;
+  path?: string;
 }
 interface Seat {
   user: SessionUser;
   leave: () => void;
-  switchRole: (login?: string, delivery?: string) => void;
+  switchRole: (login?: string, delivery?: string, path?: string) => void;
 }
 export function useSeat(): Seat {
   return useOutletContext<Seat>();
@@ -97,6 +98,8 @@ export function SeatShell() {
         replace: true,
         state: { delivery: switching.delivery },
       });
+    } else if (user && switching?.path && switching.login === account.user.login) {
+      navigate(switching.path, { replace: true });
     } else if (user)
       navigate('/exchange' + (last.current ? '?focus=' + encodeURIComponent(last.current) : ''), {
         replace: true,
@@ -112,8 +115,8 @@ export function SeatShell() {
           <div className="ng-welcome">
             <h1>Бюджет Нордгарда</h1>
             <p>
-              Подготовьте план, запросите сведения у ведомств и проследите, как их решения меняют выбор
-              проектов.
+              Какие проекты получат деньги? Соберите ответы ведомств, сравните четыре сценария и утвердите
+              бюджет.
             </p>
           </div>
           <Panorama />
@@ -245,7 +248,7 @@ export function SeatShell() {
             {
               user,
               leave,
-              switchRole: (login = '', delivery) => setSwitching({ login, delivery }),
+              switchRole: (login = '', delivery, path) => setSwitching({ login, delivery, path }),
             } satisfies Seat
           }
         />
@@ -343,9 +346,8 @@ function LoginForm({
     <div className="ng-auth" style={deskColor(name || 'minfin')}>
       {!sessions && (
         <>
-          <span className="ng-kicker">Учебный режим</span>
           <h2>Вход для ведомств</h2>
-          <p>Начните в Минфине, чтобы создать план. Для ответа на запрос войдите в своё ведомство.</p>
+          <p>Для первого учебного плана выберите Минфин</p>
         </>
       )}
       <form onSubmit={submit}>
@@ -429,9 +431,7 @@ function LoginForm({
         </div>
         {sessions && (
           <p className="desk-session">
-            {known
-              ? 'Вы уже вошли в этот кабинет. Повторно вводить пароль не нужно.'
-              : 'Введите пароль один раз, чтобы переключаться между кабинетами в этой вкладке.'}{' '}
+            {known ? 'Кабинет уже открыт в этой вкладке.' : 'Пароль нужен один раз для каждого кабинета.'}{' '}
             Выход завершит все сеансы.
           </p>
         )}

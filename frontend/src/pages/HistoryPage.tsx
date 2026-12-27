@@ -267,7 +267,11 @@ export default function HistoryPage() {
     <>
       <PageHeader
         title="История"
-        description={`Сохранено расчётов по этому плану — ${runs.length}. Отметьте два для сравнения или откройте один, чтобы внести фактические данные.`}
+        description={
+          runs.length < 2
+            ? 'После следующего расчёта вы сможете сравнить результаты'
+            : 'Отметьте два расчёта, чтобы сравнить условия и результаты'
+        }
       />
 
       {detailLoading ? <p className="muted-text">Загружаем расчёт № {runParam}…</p> : null}
@@ -312,8 +316,7 @@ export default function HistoryPage() {
       {!compareRequested && (
         <Card>
           <CardHead
-            title="Запуски"
-            kicker="Снимки и сравнение"
+            title={`Расчёты по плану · ${runs.length}`}
             actions={
               <>
                 <Badge tone={selectedIds.length === 2 ? 'info' : 'neutral'}>
@@ -390,7 +393,7 @@ export default function HistoryPage() {
                       </Link>
                     ) : null}
                     <Button variant="ghost" size="sm" onClick={() => void copyRun(run.id)} disabled={isBusy}>
-                      <Icon name="copy" size={15} />
+                      <Icon name="copy" size={16} />
                       Копия
                     </Button>
                   </div>
@@ -437,7 +440,7 @@ export default function HistoryPage() {
                           <span className="diff-label">{item.label}</span>
                           <span className="diff-values">
                             <span>{item.before}</span>
-                            <Icon name="arrow" size={14} />
+                            <Icon name="arrow" size={16} />
                             <strong>{item.after}</strong>
                           </span>
                         </li>

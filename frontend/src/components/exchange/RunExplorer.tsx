@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import {
-  exchangeApi,
   type PortfolioVariant as Variant,
   type RunDetails,
   type ProcessView,
@@ -30,12 +29,14 @@ export function Runs({
   runs,
   view,
   detailed,
-  onError,
+  data,
+  archived,
 }: {
   runs: RunSummary[];
   view: ProcessView;
   detailed: boolean;
-  onError: (reason: unknown) => void;
+  data: { details: RunDetails | null; failed: boolean; retry: () => void };
+  archived: boolean;
 }) {
   const [params, setParams] = useSearchParams();
   const selected = runs.find((r) => r.run_id === Number(params.get('run'))) ?? runs.at(-1)!;
@@ -48,89 +49,69 @@ export function Runs({
     q.set('stage', 'result');
     setParams(q);
   }
-  const { label, tone } = runLabel(selected, selected === runs.at(-1) && view.status !== 'superseded');
-  const [data, setData] = useState<RunDetails | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const { label, tone } = runLabel(selected, selected === runs.at(-1) && !archived);
+  const { details, failed, retry } = data;
   const id = selected.run_id;
-  const details = data?.run_id === id ? data : null;
-  useEffect(() => {
-    if (!detailed) return;
-    let current = true;
-    setFailed(false);
-    exchangeApi
-      .getRun(id)
-      .then((r) => {
-        if (current) setData(r);
-      })
-      .catch((e) => {
-        if (current) {
-          setFailed(true);
-          onError(e);
-        }
-      });
-    return () => {
-      current = false;
-    };
-  }, [id, detailed, onError, retry]);
   return (
     <Card className="story-runs">
-      <div className="run-top">
-        <h2>{runs.length > 1 ? 'Как менялся выбор' : 'Выбор проектов'}</h2>
-        <div className="run-ledger">
-          {[...runs].reverse().map((run) => {
-            const choice =
-              choiceText(run.chosen, run.volumes) ||
-              (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора');
-            const line = (
+      {(!selected.gap || runs.length > 1) && (
+        <div className="run-top">
+          <h2>{runs.length > 1 ? 'Как менялся выбор' : 'Выбор проектов'}</h2>
+          <div className="run-ledger">
+            {[...runs].reverse().map((run) => {
+              const choice =
+                choiceText(run.chosen, run.volumes) ||
+                (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора');
+              const line = (
+                <>
+                  № {run.number}
+                  <strong className="exchange-choice">{choice}</strong>
+                </>
+              );
+              return runs.length > 1 ? (
+                <button
+                  className="run-line"
+                  type="button"
+                  key={run.run_id}
+                  aria-pressed={run === selected}
+                  onClick={() => selectRun(run)}
+                >
+                  {line}
+                </button>
+              ) : (
+                <div className="run-line" key={run.run_id}>
+                  {line}
+                </div>
+              );
+            })}
+          </div>
+          <div className="run-numbers">
+            <Badge tone={tone}>{label}</Badge>
+            {!selected.gap && selected.effect != null && (
               <>
-                № {run.number}
-                <strong className="exchange-choice">{choice}</strong>
+                <span>
+                  Худший эффект <b>{signed(selected.effect)} млн</b> · {selected.worst_scenario}
+                </span>
+                <span>
+                  Бюджет <b>{formatNumber(selected.reserve)} млн</b>
+                </span>
+                <span>
+                  Работа <b>{formatNumber(selected.hours)} ч</b>
+                </span>
               </>
-            );
-            return runs.length > 1 ? (
-              <button
-                className="run-line"
-                type="button"
-                key={run.run_id}
-                aria-pressed={run === selected}
-                onClick={() => selectRun(run)}
-              >
-                {line}
-              </button>
-            ) : (
-              <div className="run-line" key={run.run_id}>
-                {line}
-              </div>
-            );
-          })}
+            )}
+          </div>
         </div>
-        <div className="run-numbers">
-          <Badge tone={tone}>{label}</Badge>
-          {selected.effect != null && (
-            <>
-              <span>
-                Худший эффект <b>{signed(selected.effect)} млн</b> · {selected.worst_scenario}
-              </span>
-              <span>
-                Бюджет <b>{formatNumber(selected.reserve)} млн</b>
-              </span>
-              <span>
-                Работа <b>{formatNumber(selected.hours)} ч</b>
-              </span>
-            </>
-          )}
-        </div>
-      </div>
+      )}
       <div className="run-context">
-        {selected.gap && <p>{describeGap(selected.gap)}</p>}
+        {selected.gap && tab !== 'scenarios' && (selected !== runs.at(-1) || archived) && (
+          <p>{describeGap(selected.gap)}</p>
+        )}
         {boundText(selected) && <p>{boundText(selected)}</p>}
-        {!!selected.waiting_for.length && (
+        {!selected.gap && !!selected.waiting_for.length && (
           <p>
-            {selected === runs.at(-1) && view.status !== 'superseded'
-              ? 'Ждём подтверждения'
-              : 'Тогда ждали подтверждения'}{' '}
-            — {selected.waiting_for.map(needText).join(', ')}.
+            {selected === runs.at(-1) && !archived ? 'Ждём подтверждения' : 'Тогда ждали подтверждения'} —{' '}
+            {selected.waiting_for.map(needText).join(', ')}.
           </p>
         )}
         {selected.subsidies?.map((s) => (
@@ -147,7 +128,7 @@ export function Runs({
           <Scenarios key={id} run={details} />
         )
       ) : failed ? (
-        <Button variant="secondary" onClick={() => setRetry((r) => r + 1)}>
+        <Button variant="secondary" onClick={retry}>
           Загрузить расчёт снова
         </Button>
       ) : (
@@ -378,7 +359,7 @@ function CompareSets({ run, all }: { run: RunDetails; all: Variant[] }) {
                         <span className={picked ? 'insights-pick' : row.feasible ? '' : 'insights-denied'}>
                           {picked ? 'Выбран' : row.feasible ? 'Допустим' : 'Отклонён'}
                         </span>
-                        <Icon name="chevron" size={14} />
+                        <Icon name="chevron" size={16} />
                       </td>
                     </tr>
                   );
@@ -474,7 +455,7 @@ function Variants({ run }: { run: RunDetails }) {
         <div>
           <h3>
             Расчёт № {run.number} ·{' '}
-            {all.length ? 'допустимых наборов ' + count + ' из ' + all.length : 'наборы не сравнивались'}
+            {all.length ? 'допустимых наборов ' + count + ' из ' + all.length : 'проверка бюджета'}
           </h3>
           {active?.summary && <p>{active.summary}</p>}
         </div>
@@ -502,7 +483,7 @@ function Variants({ run }: { run: RunDetails }) {
                 onClick={() => setSelected(item.name)}
               >
                 {item.name}
-                <Icon name="chevron" size={14} />
+                <Icon name="chevron" size={16} />
               </button>
             ))}
           </nav>

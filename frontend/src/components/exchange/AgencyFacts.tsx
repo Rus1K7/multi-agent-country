@@ -1,16 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import {
-  exchangeApi,
-  type AgencyFact,
-  type FactKind,
-  type PlanChange,
-  type PlanView,
-} from '../../api/exchangeClient';
-import { useActionKey, useFormError } from '../../lib/actions';
+import type { AgencyFact, FactKind, PlanChange } from '../../api/exchangeClient';
 import { fieldLabel, fieldValue, isProject } from '../../lib/exchange';
 import { FACT_HINTS, factFromText, factToText } from '../../lib/facts';
 import { NumberField, SelectField, TextField } from '../fields';
 import { Button, Card, CardHead } from '../ui';
+import { usePlanChanges } from './usePlanEditor';
 
 /** Поля о будущем решении ЦБ: пустота здесь значит, что решения нет. */
 const OPTIONAL = new Set(['next_rate_pct', 'announced', 'effective']);
@@ -27,31 +21,21 @@ export function AgencyFacts({
   onSaved: () => void;
   onError: (reason: unknown) => void;
 }) {
-  const [plan, setPlan] = useState<PlanView | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<number | null>(null);
-  const [reload, setReload] = useState(0);
-  const key = useActionKey();
-  const failure = useFormError(onError);
+  const { plan, saving, save, error, blocked, touched } = usePlanChanges(
+    planId,
+    (revision) => {
+      setSaved(revision);
+      onSaved();
+    },
+    onError,
+  );
 
   useEffect(() => {
-    if (planId === undefined) return;
-    let active = true;
-    exchangeApi
-      .getPlan(planId)
-      .then((next) => {
-        if (!active) return;
-        setPlan(next);
-        setDraft({});
-      })
-      .catch((reason: unknown) => {
-        if (active) onError(reason);
-      });
-    return () => {
-      active = false;
-    };
-  }, [planId, reload, onError]);
+    setDraft({});
+    setSaved(null);
+  }, [planId]);
 
   if (planId === undefined || !plan || plan.id !== planId || plan.facts.length === 0) return null;
 
@@ -66,22 +50,10 @@ export function AgencyFacts({
     else changes.push({ object: fact.object, field, value });
   }
 
-  async function save(event: FormEvent): Promise<void> {
+  async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
-    if (!plan) return;
-    setSaving(true);
-    failure.clear();
-    try {
-      const reply = await exchangeApi.changePlan(plan.id, plan.revision, changes, key.current());
-      key.reset();
-      setSaved(reply.revision);
-      onSaved();
-    } catch (reason) {
-      failure.report(reason);
-    } finally {
-      setSaving(false);
-      setReload((value) => value + 1);
-    }
+    if (disabled || invalid) return;
+    if (await save(changes)) setDraft({});
   }
 
   function input(fact: AgencyFact, field: string, kind: FactKind) {
@@ -90,7 +62,7 @@ export function AgencyFacts({
       label: fieldLabel(field),
       value: draft[id] ?? factToText(fact.editable[field], fact.values[field]),
       onValueChange: (value: string) => {
-        key.reset();
+        touched();
         setSaved(null);
         setDraft((previous) => ({ ...previous, [id]: value }));
       },
@@ -140,20 +112,22 @@ export function AgencyFacts({
   }
 
   return (
-    <Card>
+    <Card className="agency-facts">
       <CardHead
         title="Сведения вашего ведомства"
-        subtitle={`План ${plan.id}, версия ${plan.revision}. Другие ведомства этих записей не видят. Правка создаёт новую версию плана, начатое согласование по прежней версии остановится.`}
+        subtitle={`План № ${plan.id} · Версия ${plan.revision} · Доступно только вашему ведомству`}
       />
-      <form onSubmit={(event) => void save(event)}>
+      <form onSubmit={(event) => void submit(event)}>
         <div className="exchange-factlist">
           {plan.facts.map((fact) => (
             <section key={fact.object} className="exchange-fact">
-              <h3>{fact.title}</h3>
-              <p className="muted-text">
-                {fact.projects.some(isProject) ? `${fact.projects.length > 1 ? 'Проекты' : 'Проект'} ${fact.projects.join(', ')} · ` : ''}
-                {fact.source}
-              </p>
+              <div className="fact-source">
+                <h3>{fact.title}</h3>
+                <p className="muted-text">
+                  {fact.projects.some(isProject) ? `${fact.projects.length > 1 ? 'Проекты' : 'Проект'} ${fact.projects.join(', ')} · ` : ''}
+                  {fact.source}
+                </p>
+              </div>
               <dl className="exchange-facts">
                 {Object.entries(fact.values)
                   .filter(([name]) => !(name in fact.editable) && name !== 'territory')
@@ -164,16 +138,23 @@ export function AgencyFacts({
                     </div>
                   ))}
               </dl>
-              {Object.entries(fact.editable).map(([field, kind]) => input(fact, field, kind))}
+              <div className="fact-values">
+                {Object.entries(fact.editable).map(([field, kind]) => input(fact, field, kind))}
+              </div>
             </section>
           ))}
         </div>
-        {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
+        {error ? <p className="field-error" role="alert">{error}</p> : null}
         {fields.length ? (
           <div className="card-footer-actions">
-            <Button type="submit" disabled={disabled || saving || invalid || changes.length === 0}>
+            <Button type="submit" disabled={disabled || saving || blocked || invalid || changes.length === 0}>
               {saving ? 'Сохраняем…' : 'Сохранить новую версию'}
             </Button>
+            {!saved && (
+              <span className="muted-text">
+                После сохранения Минфину нужно заново отправить план на согласование. Если текущее ещё идёт, оно остановится.
+              </span>
+            )}
             {saved ? (
               <span role="status">Создана версия {saved}. Минфин может начать согласование заново.</span>
             ) : null}
