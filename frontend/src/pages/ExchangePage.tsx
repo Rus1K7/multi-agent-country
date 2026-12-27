@@ -3,12 +3,12 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import {
   exchangeApi,
   type JournalEntry,
+  type PlanView,
   type ProcessSummary,
   type ProcessView,
   type SessionUser,
 } from '../api/exchangeClient';
 import { AgencyFacts } from '../components/exchange/AgencyFacts';
-import { AidCard } from '../components/exchange/Aid';
 import { Income } from '../components/exchange/Income';
 import { CorrectionCard, ExecutionCards } from '../components/exchange/Execution';
 import { CorrectionReason } from '../components/exchange/usePlanEditor';
@@ -22,7 +22,7 @@ import { ObligationsCard } from '../components/exchange/Obligations';
 import { Risks } from '../components/exchange/Risks';
 import { Subsidies } from '../components/exchange/Subsidies';
 import { TaskCard } from '../components/exchange/TaskCard';
-import { PlanLibrary } from '../components/exchange/PlanLibrary';
+import { PlanLibrary, NewPlan } from '../components/exchange/PlanLibrary';
 import { OtherTasks, usePlanIndex } from '../components/exchange/OtherTasks';
 import { ExchangeLog, Conclusions, brief } from '../components/exchange/ExchangeLog';
 import { deliveries, replyFor } from '../lib/dispatches';
@@ -41,8 +41,6 @@ import { ApiError } from '../types';
 import { useSeat } from './SeatShell';
 
 const FAST = 700;
-/** Кто ведёт помощь при ЧС или читает её как участник утверждения. */
-const AID_SEATS = ['EMERGENCY', 'GOVERNMENT', 'TREASURY', 'FINANCE', 'CONTROL', 'PARLIAMENT'];
 const SLOW = 3000;
 
 export default function ExchangePage() {
@@ -76,13 +74,14 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     section === 'plans' && canStart && !selected && /^\d+$/.test(params.get('draft') ?? '')
       ? Number(params.get('draft'))
       : 0;
-  const library = section === 'plans' && !draft && !params.has('stage');
+  const creating = canStart && params.get('new') === '1';
+  const library = !creating && section === 'plans' && !draft && !params.has('stage');
   const index = usePlanIndex(
     canStart ? null : processes,
     selected,
     library || picker || (!!view && FINISHED.includes(view.status)),
   );
-  const [draftInfo, setDraftInfo] = useState<{ id: number; name?: string; revision: number } | null>(null);
+  const [draftInfo, setDraftInfo] = useState<PlanView | null>(null);
   const [reason, setReason] = useState('');
   const isAgency = user.actions.includes('edit_facts');
 
@@ -149,7 +148,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
         if (!active) return;
         setProcesses(items);
         setOffline(false);
-        if (!selected && !library && !draft && items[0]) {
+        if (!selected && !library && !creating && !draft && items[0]) {
           const candidate = focus ? items.find((row) => row.process_id === focus) : items[0];
           if (candidate) open(candidate.process_id);
         }
@@ -163,7 +162,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       active = false;
       window.clearTimeout(timer);
     };
-  }, [selected, pulse, open, report, draft, library, focus]);
+  }, [selected, pulse, open, report, draft, library, focus, creating]);
 
   // Другой процесс — другие данные. После действия в том же процессе экран не сбрасывается.
   useEffect(() => {
@@ -298,6 +297,29 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     if (stage === 'result' && next === stage && params.has('run')) q.set('run', params.get('run')!);
     setParams(q);
   };
+  function createPlan() {
+    if (!canStart) {
+      switchRole(
+        'minfin',
+        undefined,
+        '/exchange?new=1' + (selected ? '&focus=' + encodeURIComponent(selected) : ''),
+      );
+      return;
+    }
+    const q = new URLSearchParams(params);
+    q.set('new', '1');
+    setParams(q);
+  }
+  function cancelCreation() {
+    const q = new URLSearchParams(params);
+    q.delete('new');
+    if (!selected && !draft) q.delete('section');
+    setParams(q, { replace: true });
+  }
+  function openDraft(id: number) {
+    setPicker(false);
+    setParams({ section: 'plans', draft: String(id) }, { replace: creating });
+  }
   function closeLibrary() {
     setPicker(false);
     if (library) setParams(selected ? { process: selected } : {}, { replace: true });
@@ -334,7 +356,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       allocation={view.allocation}
       isControl={user.agency === 'CONTROL'}
       disabled={offline || view.busy}
-      onDecided={refresh}
+      onDecided={() => {
+        refresh();
+        if (view.approval?.next?.step === 'financing' && user.agency === 'TREASURY') {
+          setParams({ process: view.process_id }, { replace: true });
+        }
+      }}
       onError={report}
     />
   );
@@ -473,12 +500,6 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
         ? panel
         : 'scenarios';
   const approveTab = allocation && panel === 'allocation' ? 'allocation' : 'decision';
-  const executeTab =
-    allocation && panel === 'allocation'
-      ? 'allocation'
-      : panel === 'aid' && AID_SEATS.includes(user.agency)
-        ? 'aid'
-        : 'reports';
   const hint = view && <NextAction user={user} view={view} stage={stage} open={openStage} />;
   const current = view && activeStage(view);
   const goToCurrent = {
@@ -534,6 +555,10 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               ← К плану
             </Button>
           )}
+          <Button size="sm" variant="secondary" onClick={createPlan}>
+            <Icon name="plus" size={16} />
+            {canStart ? 'Новый план' : 'Новый план в Минфине'}
+          </Button>
           <Button size="sm" variant="secondary" onClick={() => setPicker(true)}>
             <Icon name="wallet" size={16} />
             Все планы
@@ -552,13 +577,23 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             !needsFinance &&
             !revised &&
             !gap &&
-            (!showGuide || !!view?.tasks.length) && (
+            (!showGuide || (!!view?.tasks.length && !(waiting && stage === 'approve'))) && (
               <Button size="sm" onClick={() => openStage(current)}>
                 {goToCurrent[current]} <Icon name="arrow" size={15} />
               </Button>
             )}
         </div>
       </header>
+      {creating && (
+        <Modal title="Новый план" size="md" onClose={cancelCreation}>
+          <NewPlan
+            disabled={offline || starting}
+            onError={report}
+            openDraft={openDraft}
+            cancel={cancelCreation}
+          />
+        </Modal>
+      )}
       {(library || picker) && (
         <Modal title="Все планы" size="md" onClose={closeLibrary}>
           {processes ? (
@@ -573,10 +608,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
                 closeLibrary();
                 void start();
               }}
-              openDraft={(id) => {
-                setPicker(false);
-                setParams({ section: 'plans', draft: String(id) });
-              }}
+              openDraft={openDraft}
               onError={report}
             />
           ) : (
@@ -611,13 +643,15 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
                   ? 'Версия ' + activeDraft.revision + ' уже отправлена'
                   : activeDraft.revision > 1
                     ? 'Версия ' + activeDraft.revision + ' сохранена'
-                    : 'Подготовьте план перед отправкой'}
+                    : 'Согласование всего плана'}
               </h2>
               {!draftProcess && (
                 <p>
-                  {activeDraft.revision > 1
-                    ? 'Чтобы пересчитать план, отправьте эту версию ведомствам.'
-                    : 'Сохраните условия и отправьте заявки ведомствам.'}
+                  На проверку уйдёт весь план на {activeDraft.year} год
+                  {activeDraft.inputs?.projects
+                    ? ' с заявками ' + Object.keys(activeDraft.inputs.projects).join(', ')
+                    : ''}
+                  . Агент Минфина подберёт проекты в пределах бюджета и рабочих часов.
                 </p>
               )}
             </div>
@@ -651,7 +685,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       {!draft && !selected && !reading && processes?.length === 0 && !focus && (
         <Welcome user={user} disabled={offline || starting} start={() => void start()} />
       )}
-      {panel === 'directory' && <AgencyIndex user={user} />}
+      {panel === 'directory' && <AgencyIndex user={user} process={selected} />}
       {panel === 'risks' && canEdit && <Risks disabled={offline} onError={report} />}
       {view && !draft && !reading && (
         <div key={view.process_id}>
@@ -762,7 +796,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               )}
             </>
           )}
-          {stage === 'approve' && !gap && (
+          {stage === 'approve' && !gap && !(waiting && !view.approval?.next && !allocation) && (
             <>
               {nav(
                 'Документы утверждения',
@@ -782,22 +816,14 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           {stage === 'execute' &&
             !gap &&
             (performing ? (
-              <>
-                {nav(
-                  'Исполнение бюджета',
-                  [
-                    ['reports', 'План и факт'],
-                    !!allocation && ['allocation', 'Роспись бюджета'],
-                    AID_SEATS.includes(user.agency) && ['aid', 'Помощь при ЧС'],
-                  ],
-                  executeTab,
-                )}
-                {executeTab === 'reports' && <ExecutionCards view={view} user={user} {...props} />}
-                {executeTab === 'allocation' && allocation}
-                {executeTab === 'aid' && (
-                  <AidCard processId={view.process_id} status={view.status} {...props} />
-                )}
-              </>
+              <ExecutionCards
+                view={view}
+                user={user}
+                panel={panel}
+                allocation={allocation}
+                open={(tab) => openStage('execute', tab)}
+                {...props}
+              />
             ) : (
               empty(
                 'Исполнение откроется после подписания росписи. Здесь ведомства указывают фактические показатели и платежи.',

@@ -2,8 +2,7 @@
 .desk,
 .ng-auth,
 .desk-pass,
-.desk-presets button,
-.ng-agencies button,
+.seat-choice,
 .desk-handoff,
 .ng-calculator {
   --teal: var(--desk);
@@ -17,7 +16,8 @@
 }
 .desk-content,
 .desk.ng-work .main {
-  width: min(1440px, calc(100% - 64px));
+  width: calc(100% - 2 * clamp(24px, 2.4vw, 72px));
+  max-width: none;
   margin-inline: auto;
   padding: 0;
 }
@@ -204,8 +204,7 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.desk-fields,
-.desk-presets {
+.desk-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -216,38 +215,6 @@
 .desk-fields .input {
   width: 100%;
   min-width: 0;
-}
-.desk-presets button {
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--ink);
-  font-weight: 600;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px;
-  background: white;
-  font-size: 14px;
-  line-height: 1.25;
-}
-.desk-presets button > svg {
-  margin-left: auto;
-  flex: none;
-  color: var(--desk);
-}
-.desk-presets button:is(:hover, [aria-pressed='true']) {
-  border-color: var(--desk);
-  color: var(--teal-dark);
-  background: var(--teal-soft);
-}
-.desk-presets button[aria-pressed='true'] .desk-icon {
-  background: var(--desk);
-  color: white;
-}
-.desk-presets .desk-icon {
-  width: 32px;
-  border-radius: 8px;
 }
 .ng-auth .desk-directory {
   width: 100%;
@@ -398,17 +365,6 @@
   .ng-signin {
     padding: 24px 16px;
   }
-  .desk-presets {
-    gap: 6px;
-  }
-  .desk-presets button {
-    font-size: 13px;
-    padding: 6px;
-    gap: 6px;
-  }
-  .desk-presets .desk-icon {
-    width: 26px;
-  }
   .desk-fields {
     grid-template-columns: 1fr;
   }
@@ -422,12 +378,6 @@
 @media (max-width: 375px) {
   .desk-header .desk-switch svg,
   .desk-header .desk-menu svg {
-    display: none;
-  }
-  .desk-presets button {
-    flex-wrap: wrap;
-  }
-  .desk-presets button > svg {
     display: none;
   }
 }
@@ -959,10 +909,6 @@
   font-weight: 600;
   margin-bottom: 3px;
 }
-.ng-agencies button .desk-icon + span {
-  flex: 1;
-  margin-inline: 4px;
-}
 .desk-start {
   display: flex;
   align-items: center;
@@ -1033,7 +979,7 @@
     grid-template-columns: auto 1fr;
     gap: 8px 12px;
   }
-  .desk .ng-action.desk-handoff > .btn {
+  .desk .ng-action.desk-handoff > .handoff-links {
     grid-column: 2;
     justify-self: start;
   }
@@ -1050,7 +996,7 @@
     padding: 16px;
     grid-template-columns: 1fr;
   }
-  .desk .ng-action.desk-handoff > .btn {
+  .desk .ng-action.desk-handoff > .handoff-links {
     grid-column: 1;
     justify-self: stretch;
   }
@@ -1087,7 +1033,7 @@
 }
 .run-ledger {
   gap: 6px;
-  max-height: 95px;
+  max-height: 128px;
   overflow: auto;
   padding: 2px;
 }
@@ -1189,5 +1135,169 @@
   }
   .run-line .exchange-choice {
     font-size: 14px;
+  }
+}
+.handoff-links,
+.seat-external {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.handoff-links {
+  flex-direction: column;
+}
+.seat-external {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal-dark);
+  text-decoration: none;
+  padding: 3px;
+}
+.seat-external:hover {
+  text-decoration: underline;
+}
+.ng-auth > .seat-external {
+  margin-top: 12px;
+}
+.seat-chooser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 28%);
+  gap: 24px;
+  align-items: start;
+}
+.seat-chooser .ng-auth {
+  width: 100%;
+  position: sticky;
+  top: 0;
+  background: white;
+  max-width: none;
+}
+.seat-chooser .desk-fields {
+  grid-template-columns: 1fr;
+}
+.seat-chooser h3,
+.seat-directory h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--navy);
+  font-weight: 600;
+}
+.seat-directory {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.card .seat-directory {
+  margin-top: 20px;
+}
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(292px, 100%), 1fr));
+  column-gap: 20px;
+}
+.seat-choice {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+}
+.seat-choice button,
+.seat-choice a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 9px 6px;
+  border-radius: 6px;
+  line-height: 1.35;
+}
+.seat-choice button {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.seat-choice a {
+  color: var(--muted);
+  padding: 10px;
+}
+.seat-choice :is(button, a):hover,
+.seat-choice button[aria-pressed='true'] {
+  color: var(--desk);
+  background: var(--teal-soft);
+}
+.seat-choice button:disabled {
+  color: var(--desk);
+  cursor: default;
+}
+.seat-choice .desk-icon {
+  width: 32px;
+  background: var(--teal-soft);
+  color: var(--desk);
+}
+.seat-choice b,
+.seat-choice small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.32;
+}
+.seat-choice small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.ng-create.plan-new {
+  width: 100%;
+  gap: 12px;
+}
+.plan-new p {
+  margin: 0;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.plan-new .field {
+  flex-basis: 100%;
+}
+@media (max-width: 980px) {
+  .seat-chooser {
+    grid-template-columns: 1fr;
+  }
+  .seat-chooser .ng-auth {
+    grid-row: 1;
+    position: static;
+  }
+  .seat-chooser .desk-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seat-chooser .ng-auth form {
+    gap: 10px;
+  }
+}
+@media (max-width: 690px) {
+  .handoff-links .btn {
+    width: 100%;
+  }
+  .seat-chooser .desk-directory {
+    display: block;
+  }
+}
+@media screen and (min-width: 1780px) {
+  .desk.ng-work {
+    zoom: 1.1;
+  }
+}
+@media screen and (min-width: 2200px) {
+  .desk.ng-work {
+    zoom: 1.25;
+  }
+}
+@media screen and (min-width: 3000px) {
+  .desk.ng-work {
+    zoom: 1.5;
   }
 }

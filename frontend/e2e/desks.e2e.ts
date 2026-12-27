@@ -21,7 +21,7 @@ test('кабинет руководителя отделён от Минфина
   await page.getByRole('button', { name: 'Все планы' }).click();
   await expect(dialog.getByRole('button', { name: 'Запустить учебный план' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'В Минфин' }).click();
+  await page.getByRole('button', { name: 'В Минфин', exact: true }).click();
   await dialog.getByRole('button', { name: 'Открыть кабинет' }).click();
   await expect(account.locator('b')).toHaveText('Минфин');
   expect(await color()).toBe(finance);

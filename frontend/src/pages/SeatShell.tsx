@@ -7,7 +7,8 @@ import { City, DeskIcon, deskColor, deskOf } from '../components/DeskIdentity';
 import { Panorama, Wordmark } from '../components/Identity';
 import { messageOf } from '../lib/actions';
 import { DEMO_SEATS } from '../lib/seats';
-import { planPath } from '../lib/workspace';
+import { SeatDirectory } from '../components/SeatDirectory';
+import { planPath, seatPath } from '../lib/workspace';
 import { ApiError } from '../types';
 
 const CATALOG_SEATS = ['HEALTH', 'SCIENCE', 'EDU', 'LABOUR', 'FINANCE'];
@@ -39,6 +40,7 @@ export function SeatShell() {
   const loc = useLocation();
   const params = new URLSearchParams(loc.search);
   const process = params.get('process') ?? params.get('focus');
+  const requested = deskOf(params.get('seat') ?? '')?.login;
   const lastPath = useRef('/exchange');
   if (loc.pathname === '/exchange') lastPath.current = loc.pathname + loc.search;
   // Только кабинеты, в которые вошли в этой вкладке. Пароли не сохраняются.
@@ -81,6 +83,14 @@ export function SeatShell() {
 
   useEffect(restore, [restore]);
   useEffect(() => {
+    if (!user || !requested) return;
+    const q = new URLSearchParams(loc.search);
+    q.delete('seat');
+    const path = loc.pathname + (q.size ? '?' + q : '');
+    if (user.login !== requested) setSwitching({ login: requested, path });
+    navigate(path, { replace: true });
+  }, [loc.pathname, loc.search, requested, user, navigate]);
+  useEffect(() => {
     document.title = user
       ? (deskOf(user.login)?.title ?? user.agency_name) + ' · Нордгард'
       : 'Вход · Нордгард';
@@ -92,7 +102,9 @@ export function SeatShell() {
   function enter(account: Account) {
     sessions.current.set(account.user.login, account.token);
     writeToken(account.token);
-    if (user && process && switching?.delivery && switching.login === account.user.login) {
+    if (!user && requested && requested !== account.user.login) {
+      navigate('/exchange', { replace: true });
+    } else if (user && process && switching?.delivery && switching.login === account.user.login) {
       // Храним только указатель. Запись должна прийти из журнала нового кабинета.
       navigate(planPath(process, 'map', 'log'), {
         replace: true,
@@ -130,7 +142,7 @@ export function SeatShell() {
               <Button onClick={restore}>Повторить</Button>
             </div>
           ) : (
-            <LoginForm onLogin={enter} />
+            <LoginForm key={requested} initial={requested} onLogin={enter} />
           )}
         </div>
       </main>
@@ -278,8 +290,10 @@ export function SeatShell() {
         </Modal>
       )}
       {switching !== null && (
-        <Modal title="Сменить роль" size="sm" onClose={() => setSwitching(null)}>
+        <Modal title="Сменить роль" size={switching.login ? 'sm' : 'xl'} onClose={() => setSwitching(null)}>
           <LoginForm
+            path={switching.path}
+            process={last.current}
             initial={switching.login}
             onLogin={enter}
             sessions={sessions.current}
@@ -293,19 +307,23 @@ export function SeatShell() {
 }
 
 function LoginForm({
+  process,
+  path,
   onLogin,
   initial = '',
   sessions,
   active,
   delivery,
 }: {
+  process?: string | null;
+  path?: string;
   delivery?: boolean;
   initial?: string;
   onLogin: (account: Account) => void;
   sessions?: Map<string, string>;
   active?: string;
 }) {
-  const [login, setLogin] = useState(initial);
+  const [login, setLogin] = useState(initial || (sessions ? '' : 'minfin'));
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -334,122 +352,137 @@ function LoginForm({
   }
   const chosen = deskOf(name);
   const direct = !!initial && name === initial;
-  const frequent = DEMO_SEATS.filter(
-    ({ login }) =>
-      login !== active &&
-      (!sessions || !sessions.has(login)) &&
-      ['minfin', 'minnauki', 'minzdrav', 'kontrol'].includes(login),
-  );
-  const recent = DEMO_SEATS.filter(({ login }) => login !== active && sessions?.has(login));
-  const presets = [...recent, ...frequent].slice(0, 4);
+  const directory = sessions && !initial;
+  const form = useRef<HTMLFormElement>(null);
+  function chooseFromList(id: string) {
+    choose(id);
+    if (window.matchMedia('(max-width:980px)').matches) {
+      requestAnimationFrame(() => {
+        const control = form.current?.querySelector<HTMLElement>('input[type=password],button[type=submit]');
+        control?.focus();
+        form.current?.scrollIntoView({ block: 'center' });
+      });
+    }
+  }
   return (
-    <div className="ng-auth" style={deskColor(name || 'minfin')}>
-      {!sessions && (
-        <>
-          <h2>Вход для ведомств</h2>
-          <p>Для первого учебного плана выберите Минфин</p>
-        </>
+    <div className={directory ? 'seat-chooser' : undefined}>
+      {directory && (
+        <SeatDirectory
+          active={active}
+          selected={name}
+          process={process}
+          disabled={busy}
+          onSelect={chooseFromList}
+          sessions={sessions}
+        />
       )}
-      <form onSubmit={submit}>
-        {!direct && (
-          <div className="desk-presets">
-            {presets.map(({ login: id, title }) => (
-              <button
-                type="button"
-                key={id}
-                disabled={busy}
-                style={deskColor(id)}
-                onClick={() => choose(id)}
-                aria-pressed={name === id}
-              >
-                <DeskIcon login={id} />
-                <span>{title}</span>
-                {sessions?.has(id) && <Icon name="check" size={15} />}
-              </button>
-            ))}
-          </div>
+      <div className="ng-auth" style={deskColor(name || 'minfin')}>
+        {!sessions && (
+          <>
+            <h2>Вход для ведомств</h2>
+            {!direct && <p>Начните в Минфине или выберите другое ведомство</p>}
+          </>
         )}
-        {direct && chosen ? (
-          <section className="desk-pass">
-            <span>
-              {delivery ? 'Открыть то же сообщение из кабинета' : 'Текущий кабинет'} ·{' '}
-              {deskOf(active ?? '')?.title || active}
-            </span>
-            <div>
-              <DeskIcon login={name} />
+        {directory && <h3>{chosen?.title || 'Выберите кабинет'}</h3>}
+        <form ref={form} onSubmit={submit}>
+          {direct && chosen ? (
+            <section className="desk-pass">
+              {active && (
+                <span>
+                  {delivery ? 'Открыть то же сообщение из кабинета' : 'Текущий кабинет'} ·{' '}
+                  {deskOf(active)?.title || active}
+                </span>
+              )}
               <div>
-                <b>{chosen.title}</b>
-                <small>{chosen.role}</small>
+                <DeskIcon login={name} />
+                <div>
+                  <b>{chosen.title}</b>
+                  <small>{chosen.role}</small>
+                </div>
               </div>
-            </div>
-          </section>
-        ) : (
-          <select
-            className="input desk-directory"
-            aria-label="Все ведомства"
-            value={chosen ? name : ''}
-            onChange={(event) => choose(event.target.value)}
-            disabled={busy}
-          >
-            <option value="">Все кабинеты</option>
-            {DEMO_SEATS.map(({ login: id, title }) => (
-              <option key={id} disabled={active === id} value={id}>
-                {title} · {id}
-                {sessions?.has(id) ? ' ✓' : ''}
-              </option>
-            ))}
-          </select>
-        )}
-        <div className="desk-fields">
-          <label className="ng-label">
-            Логин
-            <input
-              className="input"
-              placeholder="Например, minfin"
-              value={login}
-              autoComplete="username"
-              required
+            </section>
+          ) : (
+            <select
+              className="input desk-directory"
+              aria-label="Все ведомства"
+              value={chosen ? name : ''}
+              onChange={(event) => choose(event.target.value)}
               disabled={busy}
-              onChange={(e) => choose(e.target.value)}
-            />
-          </label>
-          {!known && (
+            >
+              <option value="">Все кабинеты</option>
+              {DEMO_SEATS.map(({ login: id, title }) => (
+                <option key={id} disabled={active === id} value={id}>
+                  {title} · {id}
+                  {sessions?.has(id) ? ' ✓' : ''}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="desk-fields">
             <label className="ng-label">
-              Пароль
+              Логин
               <input
                 className="input"
-                placeholder="Пароль стенда"
-                type="password"
-                value={password}
-                autoComplete="current-password"
+                placeholder="Например, minfin"
+                value={login}
+                autoComplete="username"
                 required
                 disabled={busy}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => choose(e.target.value)}
               />
             </label>
+            {!known && (
+              <label className="ng-label">
+                Пароль
+                <input
+                  className="input"
+                  placeholder="Пароль стенда"
+                  type="password"
+                  value={password}
+                  autoComplete="current-password"
+                  required
+                  disabled={busy}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
+          {sessions && (
+            <p className="desk-session">
+              {known ? 'Кабинет уже открыт в этой вкладке.' : 'Пароль нужен один раз для каждого кабинета.'}{' '}
+              Выход завершит сеансы в этой вкладке.
+            </p>
           )}
-        </div>
-        {sessions && (
-          <p className="desk-session">
-            {known ? 'Кабинет уже открыт в этой вкладке.' : 'Пароль нужен один раз для каждого кабинета.'}{' '}
-            Выход завершит все сеансы.
-          </p>
+          {error && (
+            <p role="alert" className="field-error">
+              {error}
+            </p>
+          )}
+          <Button type="submit" disabled={busy || !name || (!known && !password) || active === name}>
+            {busy ? 'Входим…' : known ? 'Открыть кабинет' : 'Войти'} <Icon name="arrow" />
+          </Button>
+        </form>
+        {sessions && initial && chosen && (
+          <Link
+            className="seat-external"
+            to={
+              path && initial === name
+                ? path + (path.includes('?') ? '&' : '?') + 'seat=' + encodeURIComponent(name)
+                : seatPath(name, process)
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Открыть в новой вкладке <Icon name="external" size={15} />
+          </Link>
         )}
-        {error && (
-          <p role="alert" className="field-error">
-            {error}
-          </p>
+        {!sessions && (
+          <Link to="/overview" className="ng-legacy-link">
+            <Icon name="external" size={16} />
+            Калькулятор бюджета без согласования
+          </Link>
         )}
-        <Button type="submit" disabled={busy || !name || (!known && !password) || active === name}>
-          {busy ? 'Входим…' : known ? 'Открыть кабинет' : 'Войти'} <Icon name="arrow" />
-        </Button>
-      </form>
-      {!sessions && (
-        <Link to="/overview" className="ng-legacy-link">
-          <Icon name="external" size={16} />
-          Калькулятор бюджета без согласования
-        </Link>
-      )}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
-import { stages, activeStage, planPath, type Stage } from '../../lib/workspace';
+import { stages, activeStage, planPath, seatPath, type Stage } from '../../lib/workspace';
 import type { ProcessView, SessionUser } from '../../api/exchangeClient';
 import { agencyName, choiceText, needText, signed } from '../../lib/exchange';
-import { DEMO_SEATS } from '../../lib/seats';
+import { SeatDirectory } from '../SeatDirectory';
 import { useSeat } from '../../pages/SeatShell';
 import { DeskIcon, deskColor, deskOf } from '../DeskIdentity';
 import { Link } from 'react-router-dom';
@@ -109,7 +109,7 @@ export function Welcome({
             <Button onClick={start} disabled={disabled}>
               Начать согласование <Icon name="arrow" />
             </Button>
-            <Link to="/exchange?section=plans">Создать свой план</Link>
+            <Link to="/exchange?section=plans&new=1">Создать свой план</Link>
           </div>
         ) : (
           <Button onClick={() => switchRole('minfin')}>
@@ -161,6 +161,18 @@ export function NextAction({
     view.status === 'waiting' &&
     last?.next_action === 'wait_for_response' &&
     last.waiting_for.some((task) => task.kind === 'admission' && task.subject === 'B');
+  if (view.status === 'waiting' && view.tasks.length && stage === 'approve')
+    return (
+      <section className="ng-action">
+        <div>
+          <h2>До утверждения нужен ваш ответ</h2>
+          <p>Откройте запрос от ведомства «{agencyName(view.tasks[0].sender)}» на этапе обмена.</p>
+        </div>
+        <Button onClick={() => open('map')}>
+          Ответить на запрос <Icon name="arrow" />
+        </Button>
+      </section>
+    );
   if (view.tasks.length && view.status === 'review' && !finance && !last)
     return (
       <section className="ng-action">
@@ -205,7 +217,10 @@ export function NextAction({
     text = 'Ведомства обмениваются сообщениями.';
   } else if (isPending && finance) {
     recipient = 'minnauki';
-    title = 'Минздрав ждёт гарантию по проекту B';
+    title =
+      stage === 'approve'
+        ? 'До утверждения нужен ответ Миннауки по проекту B'
+        : 'Агент Минздрава ждёт гарантию по проекту B';
     text = 'Укажите в Миннауки охват пациентов и код документа.';
     action = (
       <Button onClick={() => switchRole('minnauki')}>
@@ -247,7 +262,7 @@ export function NextAction({
     action = <Button onClick={() => open('execute')}>К исполнению</Button>;
   } else if (next) {
     const instructions: Record<string, string> = {
-      control: 'Сверьте расчёт и примите решение',
+      control: 'Финконтроль сверяет расчёт перед утверждением',
       government: 'Согласуйте план или верните его на доработку',
       parliament: 'Проверьте пределы финансирования',
       signature: 'Проверьте и подпишите роспись',
@@ -322,38 +337,32 @@ export function NextAction({
           </Link>
         )}
       </div>
-      {action}
+      {recipient ? (
+        <div className="handoff-links">
+          {action}
+          <Link
+            to={seatPath(recipient, view.process_id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="seat-external"
+            aria-label={deskOf(recipient)?.title + ' в новой вкладке'}
+          >
+            В новой вкладке <Icon name="external" size={14} />
+          </Link>
+        </div>
+      ) : (
+        action
+      )}
     </section>
   );
 }
 
-export function AgencyIndex({ user }: { user: SessionUser }) {
+export function AgencyIndex({ user, process }: { user: SessionUser; process: string | null }) {
   const { switchRole } = useSeat();
   return (
     <section className="card">
       <h2 className="card-title">Ведомства и полномочия</h2>
-
-      <div className="ng-agencies">
-        {DEMO_SEATS.map(({ login, title, role }) => (
-          <button
-            key={login}
-            style={deskColor(login)}
-            type="button"
-            disabled={user.login === login}
-            onClick={() => switchRole(login)}
-          >
-            <DeskIcon login={login} />
-            <span>
-              <b>
-                {title}
-                {user.login === login && ' · вы здесь'}
-              </b>
-              <small>{role}</small>
-            </span>
-            <Icon name={user.login === login ? 'check' : 'chevron'} size={16} />
-          </button>
-        ))}
-      </div>
+      <SeatDirectory active={user.login} process={process} onSelect={(login) => switchRole(login)} />
     </section>
   );
 }

@@ -39,11 +39,7 @@ export function PlanLibrary({
   const [plans, setPlans] = useState<Plans | null>(null);
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'active' | 'drafts' | 'history'>('active');
-  const [name, setName] = useState('');
-  const [sending, setSending] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState('');
-  const key = useActionKey();
   // Запрашиваем названия только для кабинета Минфина. Остальным показываем их процессы.
   const signature = processes.map((p) => p.process_id).join();
   useEffect(() => {
@@ -62,22 +58,6 @@ export function PlanLibrary({
     };
   }, [finance, signature, onError]);
 
-  async function create() {
-    if (sending) return;
-    setError('');
-    setSending(true);
-    try {
-      const plan = await exchangeApi.createPlan(key.current(), name.trim() || undefined);
-      key.reset();
-      openDraft(plan.id);
-    } catch (reason) {
-      key.settle(reason);
-      setError(messageOf(reason));
-      onError(reason);
-    } finally {
-      setSending(false);
-    }
-  }
   const drafts = plans?.filter(
     (plan) => !processes.some((p) => p.plan_id === plan.id && p.revision === plan.revision),
   );
@@ -121,35 +101,12 @@ export function PlanLibrary({
               </Button>
             </>
           ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void create();
-              }}
-            >
-              <TextField
-                label="Название плана"
-                value={name}
-                onValueChange={(v) => {
-                  setName(v);
-                  key.reset();
-                }}
-                placeholder="Учебный план 2027"
-                disabled={sending}
-              />
-              <Button type="submit" disabled={disabled || sending || name.trim().length > 200}>
-                Создать черновик
-              </Button>
-              <Button variant="ghost" disabled={sending} onClick={() => setCreating(false)}>
-                Отмена
-              </Button>
-              {name.trim().length > 200 && <span className="field-error">Введите до 200 символов.</span>}
-              {error && (
-                <span className="field-error" role="alert">
-                  {error}
-                </span>
-              )}
-            </form>
+            <NewPlan
+              disabled={disabled}
+              openDraft={openDraft}
+              cancel={() => setCreating(false)}
+              onError={onError}
+            />
           )}
         </div>
       )}
@@ -229,6 +186,75 @@ export function PlanLibrary({
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+export function NewPlan({
+  disabled,
+  openDraft,
+  cancel,
+  onError,
+}: {
+  disabled: boolean;
+  openDraft: (id: number) => void;
+  cancel: () => void;
+  onError: (reason: unknown) => void;
+}) {
+  const [name, setName] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const key = useActionKey();
+
+  async function create() {
+    if (sending) return;
+    setError('');
+    setSending(true);
+    try {
+      const plan = await exchangeApi.createPlan(key.current(), name.trim() || undefined);
+      key.reset();
+      openDraft(plan.id);
+    } catch (reason) {
+      key.settle(reason);
+      setError(messageOf(reason));
+      onError(reason);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="ng-create plan-new">
+      <p>В черновике уже есть бюджет и четыре заявки. До отправки ведомствам можно изменить условия.</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create();
+        }}
+      >
+        <TextField
+          label="Название плана"
+          value={name}
+          onValueChange={(v) => {
+            setName(v);
+            key.reset();
+          }}
+          placeholder="Учебный план 2027"
+          disabled={sending}
+        />
+        <Button type="submit" disabled={disabled || sending || name.trim().length > 200}>
+          Создать черновик
+        </Button>
+        <Button variant="ghost" disabled={sending} onClick={cancel}>
+          Отмена
+        </Button>
+        {name.trim().length > 200 && <span className="field-error">Введите до 200 символов.</span>}
+        {error && (
+          <span className="field-error" role="alert">
+            {error}
+          </span>
+        )}
+      </form>
     </div>
   );
 }

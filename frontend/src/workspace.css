@@ -563,38 +563,6 @@ select.input,
 .ng-action .btn {
   flex: none;
 }
-.ng-agencies {
-  margin-top: 16px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
-  gap: 12px;
-}
-.ng-agencies button {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  background: var(--surface);
-  color: var(--ink);
-}
-.ng-agencies button:disabled,
-.ng-agencies button:hover {
-  background: var(--teal-soft);
-  border-color: var(--teal-line);
-}
-.ng-agencies b,
-.ng-agencies small {
-  display: block;
-}
-.ng-agencies small {
-  font-size: 13px;
-  margin-top: 4px;
-  color: var(--muted);
-}
 .exchange-task {
   border-color: #aacdc6;
   background: white;

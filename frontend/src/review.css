@@ -444,3 +444,197 @@
     background: var(--surface);
   }
 }
+
+/* Исполнение подписанной росписи */
+#exec-deviations {
+  scroll-margin-top: 80px;
+}
+.exec-head,
+.exec-actions,
+.exec-role,
+.exec-receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.exec-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.exec-head > div:first-child {
+  flex: 1 1 440px;
+}
+.exec-head h2, .exec-work h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+  margin: 0;
+}
+.exec-head p, .exec-payment p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.exec-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.exec-role {
+  display: inline-flex;
+  color: var(--teal-dark);
+  font-weight: 500;
+  gap: 4px;
+  text-decoration: none;
+}
+.exec-role:hover, .exec-schedule .exec-fill:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.exec-work .plan-sub {
+  margin-bottom: 12px;
+}
+.exec-work .exchange-riskform {
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  gap: 16px;
+}
+.exec-work .card-footer-actions {
+  margin: 0;
+}
+.exec-payment {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.exec-payment-grid {
+  display: grid;
+  grid-template-columns: minmax(216px, 2fr) repeat(3, minmax(132px, 1fr)) minmax(144px, 1.2fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+.exec-payment-grid .field, .exec-work .form-grid .field {
+  min-width: 0;
+}
+.exec-payment-grid .btn {
+  margin-top: 24px;
+}
+.exec-payment p {
+  margin-top: 8px;
+}
+.exec-payment .field-error {
+  color: var(--danger);
+}
+.exec-payment .exec-receipt {
+  color: var(--success);
+  font-weight: 500;
+}
+.exec-payments h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.exec-payments h3 span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.plan-work .exec-payments .table-scroll .data-table.exec-schedule :is(th,td) {
+  padding: 8px 12px;
+}
+.exec-schedule td span, .exec-schedule th span {
+  color: var(--muted);
+}
+.exec-schedule .exec-fill {
+  padding: 4px;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  border: 0;
+  color: var(--teal-dark);
+  font-variant-numeric: tabular-nums;
+}
+.exec-schedule .exec-fill span {
+  color: inherit;
+}
+.plan-work .table-scroll .data-table.exec-schedule td.picked {
+  background: var(--teal-soft);
+}
+@media (max-width: 1120px) {
+  .exec-payment-grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .exec-work .plan-sub {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exec-work .plan-sub button {
+    font-size: 13px;
+  }
+  .exec-head {
+    padding: 16px;
+  }
+  .exec-payment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exec-payment-grid > :first-child, .exec-payment-grid > .btn {
+    grid-column: 1/-1;
+  }
+  .exec-payment-grid .btn {
+    margin-top: 0;
+  }
+  .plan-work .exec-work .table-scroll :is(.exec-schedule, .exec-facts, .exec-claims) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .exec-work :is(.exec-schedule, .exec-facts, .exec-claims) thead {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .exec-work :is(.exec-schedule, .exec-facts, .exec-claims) :is(tbody,tr) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-work .exec-work .table-scroll :is(.exec-schedule, .exec-facts, .exec-claims) tbody th:first-child {
+    background: var(--surface-2);
+    position: static;
+    width: auto;
+    max-width: none;
+    padding: 12px;
+  }
+  .plan-work .exec-work .table-scroll td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    white-space: normal;
+    gap: 4px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+  .exec-work td[data-label]::before {
+    content: attr(data-label);
+    margin-right: auto;
+    color: var(--muted);
+  }
+}

@@ -1,7 +1,7 @@
 /* Рабочее место калькулятора */
 .ng-work.ng-calculator {
   display: block;
-  --calc-wide: min(1440px, calc(100% - 64px));
+  --calc-wide: calc(100% - 2 * clamp(24px, 2.4vw, 72px));
   --ink: #172334;
   --navy: var(--ink);
   --muted: #566477;
@@ -15,6 +15,7 @@
 .calc-width,
 .ng-calculator.ng-work .main {
   width: var(--calc-wide);
+  max-width: none;
   margin-inline: auto;
 }
 .ng-calculator.ng-work .main {

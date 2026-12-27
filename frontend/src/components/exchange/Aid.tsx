@@ -47,7 +47,8 @@ export function AidCard({ processId, status, disabled, onSaved, onError }: Omit<
     };
   }, [processId, status, reload, onError]);
 
-  if (!data?.signed) return null;
+  if (!data) return <p role="status">Загружаем требования о помощи…</p>;
+  if (!data.signed) return <Card>Помощь при ЧС доступна после подписания росписи.</Card>;
   const shared = {
     runId: data.run_id,
     disabled,
@@ -58,11 +59,18 @@ export function AidCard({ processId, status, disabled, onSaved, onError }: Omit<
     },
   };
   const open = data.claims.filter((row) => row.state !== 'paid' && row.state !== 'closed');
+  const ready = open.filter((row) => row.state === 'ready');
+  const action = data.can === 'claim' ? 'Внесите новое требование или уточните подтверждённую сумму.' :
+    data.can === 'authorize' ? 'Укажите, сколько можно выплатить по требованию Службы ЧС.' :
+    data.can === 'pay' && ready.length ? 'Проверьте свободный остаток на счёте, затем укажите сумму и документ.' :
+    data.can === 'pay' && open.length ? 'Пока нет доступных выплат. Проверьте разрешение Правительства и лимит фонда.' :
+    data.can === 'pay' ? 'Открытых требований нет. Обычные выплаты находятся в разделе «Платежи».' :
+    'Здесь видны требования и выплаты за счёт чрезвычайного фонда и дополнительных средств.';
   return (
-    <Card>
+    <Card className="exec-aid">
       <CardHead
         title="Помощь при чрезвычайных ситуациях"
-        subtitle="Для выплаты нужны свободный остаток, разрешение Правительства и деньги на счёте"
+        subtitle={action}
       />
       <ul className="aid-balance">
         {data.sources.map((row) => (
@@ -79,7 +87,7 @@ export function AidCard({ processId, status, disabled, onSaved, onError }: Omit<
       </ul>
       {data.claims.length ? (
         <div className="table-scroll exchange-goals">
-          <table className="data-table plan-figures">
+          <table className="data-table plan-figures exec-claims">
             <thead>
               <tr>
                 <th scope="col">Требование, млн</th>
@@ -99,11 +107,11 @@ export function AidCard({ processId, status, disabled, onSaved, onError }: Omit<
                       {[row.source === 'AID' ? 'сверх резерва' : '', row.due ? `к ${dayText(row.due)}` : '', row.evidence].filter(Boolean).join(', ')}
                     </div>
                   </th>
-                  <td>{formatNumber(row.amount)}</td>
-                  <td>{formatNumber(row.accepted)}</td>
-                  <td>{row.authority === null ? '—' : formatNumber(row.authority)}</td>
-                  <td>{formatNumber(row.paid)}</td>
-                  <td>
+                  <td data-label="Сумма">{formatNumber(row.amount)}</td>
+                  <td data-label="Принято">{formatNumber(row.accepted)}</td>
+                  <td data-label="Разрешено">{row.authority === null ? '—' : formatNumber(row.authority)}</td>
+                  <td data-label="Выплачено">{formatNumber(row.paid)}</td>
+                  <td data-label="Состояние">
                     <Badge tone={STATES[row.state].tone}>{STATES[row.state].label}</Badge>
                     {Number(row.uncovered) ? (
                       <div className="muted-text">Не покрыто {formatNumber(row.uncovered)}, нужно отдельное решение</div>
@@ -117,7 +125,9 @@ export function AidCard({ processId, status, disabled, onSaved, onError }: Omit<
       ) : <p className="muted-text">Требований пока нет.</p>}
       {data.can === 'claim' ? <ClaimForm {...shared} claims={data.claims} withExtra={data.sources.some((row) => row.code === 'AID')} /> : null}
       {data.can === 'authorize' ? <AuthorityForm {...shared} claims={open.filter((row) => row.number)} /> : null}
-      {data.can === 'pay' && open.length ? <PaymentForm {...shared} claims={open} /> : null}
+      {data.can === 'pay' && ready.length ? (
+        <PaymentForm key={ready.map((r) => r.number + '-' + r.paid + '-' + r.authority).join(',')} {...shared} claims={ready} />
+      ) : null}
       {data.payments.length ? (
         <section className="report-group">
           <h4>Выплаты · {data.payments.length}</h4>
@@ -284,13 +294,13 @@ function PaymentForm({ runId, claims, disabled, ...rest }: Shared & { claims: Ai
       </div>
       {found ? (
         <>
-          <p>
-            Сейчас можно выплатить <strong>{formatNumber(found.payable)} млн</strong>: {found.reason}. Не покрыто{' '}
+          <p role="status">
+            Сейчас можно выплатить <strong>{formatNumber(found.payable)} млн</strong>. Ограничение — {found.reason}. Не покрыто{' '}
             {formatNumber(found.uncovered)} млн. <span className="muted-text">Остаток источника {formatNumber(found.left)},
             свободно {formatNumber(found.free)}, разрешено ещё {formatNumber(found.authority)}.</span>
           </p>
           <div className="form-grid form-grid--3">
-            <NumberField label="Выплатить" unit="млн" value={form.amount} onValueChange={edit('amount')} disabled={locked} required />
+            <NumberField label="Выплатить" unit="млн" error={Number(amount) > Number(found.payable) ? "Сумма больше доступной" : undefined} value={form.amount} onValueChange={edit('amount')} disabled={locked} required />
             <DateField label="Дата платежа" value={form.paid_on} onValueChange={edit('paid_on')} disabled={locked} required />
             <TextField label="Документ" value={form.evidence} onValueChange={edit('evidence')} disabled={locked} required hint="Например, ПП-9" />
           </div>
@@ -298,11 +308,11 @@ function PaymentForm({ runId, claims, disabled, ...rest }: Shared & { claims: Ai
       ) : null}
       <div className="card-footer-actions">
         {found ? (
-          <Button type="submit" disabled={locked || !Number(amount) || !form.paid_on || !form.evidence.trim()}>
+          <Button type="submit" disabled={locked || !Number(amount) || Number(amount) > Number(found.payable) || !form.paid_on || !form.evidence.trim()}>
             {sending ? 'Проводим…' : 'Выплатить'}
           </Button>
         ) : (
-          <Button variant="secondary" onClick={() => void check()} disabled={locked || !cash}>
+          <Button onClick={() => void check()} disabled={locked || !cash}>
             {checking ? 'Считаем…' : 'Сколько можно выплатить'}
           </Button>
         )}

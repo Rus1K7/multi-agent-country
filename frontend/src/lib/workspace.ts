@@ -3,12 +3,19 @@ import type { ProcessView, ProcessSummary } from '../api/exchangeClient';
 
 export const stages = [
   ['edit', 'Подготовка', 'Заявки и условия'],
-  ['map', 'Обмен', 'Запросы и ответы'],
+  ['map', 'Обмен агентов', 'Запросы и ответы'],
   ['result', 'Расчёт', 'Выбор проектов'],
   ['approve', 'Утверждение', 'Решения и подпись'],
   ['execute', 'Исполнение', 'Платежи и отчёты'],
 ] as const;
 export type Stage = (typeof stages)[number][0];
+
+/** Вторая вкладка получает только адрес кабинета и номер согласования. У неё своя авторизация. */
+export function seatPath(login: string, processId?: string | null) {
+  const q = new URLSearchParams({ seat: login });
+  if (processId) q.set('focus', processId);
+  return '/exchange?' + q;
+}
 
 export function activeStage(view: ProcessView): Stage {
   if (view.status === 'superseded' || view.status === 'returned') return 'edit';

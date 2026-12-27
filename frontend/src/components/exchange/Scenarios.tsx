@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { RunDetails, RunSummary, ProcessView } from '../../api/exchangeClient';
 import {
@@ -15,6 +15,8 @@ import {
   signed,
 } from '../../lib/exchange';
 import { Icon } from '../ui';
+import { exchangeApi, type ProjectInput } from '../../api/exchangeClient';
+import { explainRun, bestAlternative } from './explainRun';
 import { codeOf, pathText } from '../../lib/knowledge';
 import { formatNumber } from '../../lib/money';
 
@@ -49,7 +51,32 @@ export function ScenarioIntro() {
     </section>
   );
 }
-export function Scenarios({ run }: { run: RunDetails }) {
+export function Scenarios({
+  run,
+  planId,
+  revision,
+}: {
+  run: RunDetails;
+  planId?: number;
+  revision?: number;
+}) {
+  const [formula, setFormula] = useState(false);
+  const [projects, setProjects] = useState<Record<string, ProjectInput>>();
+  useEffect(() => {
+    if (!planId) return;
+    let active = true;
+    exchangeApi
+      .getPlan(planId)
+      .then((plan) => {
+        if (active && plan.revision === revision) setProjects(plan.inputs?.projects);
+      })
+      .catch(() => {
+        /* Названия необязательны, коды и суммы есть в самом расчёте. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [planId, revision]);
   const [selected, setSelected] = useState<string>();
   const [params] = useSearchParams();
   if (run.gap) {
@@ -97,6 +124,7 @@ export function Scenarios({ run }: { run: RunDetails }) {
   const limits = budget ?? run.snapshot.scenarios;
   if (!limits) return <ScenarioIntro />;
   const codes = Object.keys(limits).sort();
+  const tightest = codes.filter((code) => Number(limits[code].limit) === Number(run.details.common_limit));
   const active = selected ?? run.worst_scenario ?? codes[0];
   const current = budget?.[active];
   const values = codes.map((code) => Number(effects?.[code] ?? 0));
@@ -110,17 +138,76 @@ export function Scenarios({ run }: { run: RunDetails }) {
     reserve: 'Резерв',
   };
   const name = choiceText(run.chosen, run.volumes);
+  const alternative = run.certainty === 'optimal' && run.effect != null ? bestAlternative(run) : undefined;
+  const { entries, canExplain } = explainRun(run, active);
   return (
     <section className="scenarios" aria-label="Сценарии расчёта">
       <h3>
-        {name ? 'Эффект набора ' + name : 'Лимиты по сценариям'} <span>Расчёт № {run.number} · млн</span>
+        Расчёт № {run.number}
+        <span>{name ? 'Какие проекты выбрал агент Минфина' : 'Лимиты по сценариям'}</span>
       </h3>
-      <p>
-        {run.details.common_limit != null && (
-          <>Общий лимит на проекты — {formatNumber(run.details.common_limit)} млн. </>
-        )}
-        Выберите сценарий для сравнения с базовым.
-      </p>
+      {entries.length > 0 && (
+        <div className="choice-summary">
+          <div>
+            <table className="choice-split" aria-label="Объём и затраты по проектам">
+              <thead>
+                <tr>
+                  <th>Проект</th>
+                  <th>Объём</th>
+                  <th>Затраты, млн</th>
+                  <th>Работа, ч</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((row) => (
+                  <tr key={row.code}>
+                    <th scope="row">
+                      <b>{row.code}</b>
+                      {projects?.[row.code]?.name}
+                    </th>
+                    <td data-field="Объём">{row.percent}</td>
+                    <td data-field="Затраты, млн">{row.cost}</td>
+                    <td data-field="Работа, ч">{row.hours}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {entries
+              .filter((row) => row.limit)
+              .map((row) => (
+                <p className="choice-note" key={row.code}>
+                  {row.limit}
+                </p>
+              ))}
+          </div>
+          <div className="choice-explainer">
+            <p>
+              <strong>Лимит</strong> — сколько можно потратить на проекты. Чтобы денег хватило при любом
+              сценарии, берём наименьшую сумму — {formatNumber(run.details.common_limit)} млн
+              {tightest.length > 0 && ' (' + tightest.join(', ') + ')'}.
+            </p>
+            <p>
+              <strong>Эффект</strong> — дополнительные доходы и экономия за вычетом затрат, приведённые к дате
+              расчёта.
+            </p>
+            <p>Минфин сравнивает наборы по худшему результату каждого. Чем он выше, тем лучше.</p>
+            {alternative && run.effect != null && (
+              <p>
+                У выбранного набора <strong>{signed(run.effect)} млн</strong>. У ближайшего варианта{' '}
+                {choiceText(alternative.projects, alternative.volumes) || 'без проектов'}{' '}
+                <strong>{signed(alternative.worst_effect)} млн</strong>.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      <div className="choice-head">
+        <b>Сравнение сценариев, млн</b>
+        <span>
+          <span className="choice-meter-label">Длина полосы показывает эффект. </span>Выберите строку для
+          разбора.
+        </span>
+      </div>
       <div className="scenario-list">
         {codes.map((code) => {
           const effect = effects?.[code];
@@ -156,22 +243,50 @@ export function Scenarios({ run }: { run: RunDetails }) {
           {active} · {scenarios[active]?.[0]}
         </strong>{' '}
         {scenarios[active]?.[1]}
-        {current && (
-          <dl aria-label="Статьи бюджета в миллионах">
-            {Object.entries(changes).map(([key, title]) => {
-              const amount = current[key as keyof typeof current];
-              const base = budget?.S0?.[key as keyof typeof current];
-              return (
-                <div key={key}>
-                  <dt>{title}, млн</dt>
-                  <dd>
-                    {base != null && Number(base) !== Number(amount) && <span>{formatNumber(base)} →</span>}
-                    {formatNumber(amount)}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
+        {canExplain && (
+          <div className="choice-trace">
+            <div className="choice-trace-text">
+              <span>Эффект в {active}</span>
+              <strong>
+                {entries.map((row) => row.code + ' (' + formatNumber(row.effect) + ')').join(' + ')} ≈{' '}
+                {signed(effects![active])} млн
+              </strong>
+            </div>
+            <button type="button" aria-pressed={formula} onClick={() => setFormula((v) => !v)}>
+              {formula ? 'Статьи бюджета' : 'Как посчитали эффект'}
+            </button>
+          </div>
+        )}
+        {formula && canExplain ? (
+          <div className="choice-math">
+            <p>
+              Из дохода и экономии вычитают цену с поправкой на инфляцию. Результат делят на 1 плюс ставку
+              дисконтирования и учитывают долю проекта.
+            </p>
+            {entries.map((row) => (
+              <div key={row.code}>
+                <b>{row.code}</b> {row.formula} ≈ {formatNumber(row.effect)} млн
+              </div>
+            ))}
+          </div>
+        ) : (
+          current && (
+            <dl aria-label="Статьи бюджета в миллионах">
+              {Object.entries(changes).map(([key, title]) => {
+                const amount = current[key as keyof typeof current];
+                const base = budget?.S0?.[key as keyof typeof current];
+                return (
+                  <div key={key}>
+                    <dt>{title}, млн</dt>
+                    <dd>
+                      {base != null && Number(base) !== Number(amount) && <span>{formatNumber(base)} →</span>}
+                      {formatNumber(amount)}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          )
         )}
       </div>
     </section>

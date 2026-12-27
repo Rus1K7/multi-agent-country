@@ -21,6 +21,7 @@ import { Badge, Button, Card, Icon } from '../ui';
 import { BudgetTable } from './Budget';
 import { CashTable, PaymentTable } from './Cash';
 import { DebtTable } from './Debt';
+import { bestAlternative, isPicked } from './explainRun';
 import { Scenarios, Evidence } from './Scenarios';
 
 import '../../insights.css';
@@ -52,6 +53,15 @@ export function Runs({
   const { label, tone } = runLabel(selected, selected === runs.at(-1) && !archived);
   const { details, failed, retry } = data;
   const id = selected.run_id;
+  const previous = runs[runs.indexOf(selected) - 1];
+  const unchanged =
+    previous &&
+    choiceText(previous.chosen, previous.volumes) === choiceText(selected.chosen, selected.volumes);
+  const priorRequest = previous?.waiting_for.find((t) => t.kind === 'admission');
+  const response =
+    priorRequest &&
+    selected.evidence.find((e) => e.kind === 'admission' && e.subject === priorRequest.subject);
+  const afterReply = response && ['allowed', 'denied'].includes(response.decision);
   return (
     <Card className="story-runs">
       {(!selected.gap || runs.length > 1) && (
@@ -64,7 +74,7 @@ export function Runs({
                 (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора');
               const line = (
                 <>
-                  № {run.number}
+                  {runs.length > 1 && 'Расчёт № ' + run.number}
                   <strong className="exchange-choice">{choice}</strong>
                 </>
               );
@@ -93,10 +103,16 @@ export function Runs({
                   Худший эффект <b>{signed(selected.effect)} млн</b> · {selected.worst_scenario}
                 </span>
                 <span>
-                  Бюджет <b>{formatNumber(selected.reserve)} млн</b>
+                  Затраты <b>{formatNumber(selected.reserve)} млн</b>
                 </span>
                 <span>
-                  Работа <b>{formatNumber(selected.hours)} ч</b>
+                  Работа{' '}
+                  <b>
+                    {formatNumber(selected.hours)}
+                    {details?.details.available_hours != null &&
+                      ' из ' + formatNumber(details.details.available_hours)}{' '}
+                    ч
+                  </b>
                 </span>
               </>
             )}
@@ -104,6 +120,24 @@ export function Runs({
         </div>
       )}
       <div className="run-context">
+        {runs.length > 1 && !selected.waiting_for.length && !selected.gap && (
+          <p>
+            {afterReply ? (
+              <>
+                Минздрав {response.decision === 'allowed' ? 'допустил' : 'отклонил'} проект {response.subject}
+                .{' '}
+                {unchanged
+                  ? 'После пересчёта выбор Минфина остался прежним.'
+                  : 'Минфин изменил выбор после пересчёта.'}
+              </>
+            ) : (
+              <>
+                Версия плана {view.revision}. Выберите расчёт, чтобы сравнить решения до и после ответов
+                ведомств.
+              </>
+            )}
+          </p>
+        )}
         {selected.gap && tab !== 'scenarios' && (selected !== runs.at(-1) || archived) && (
           <p>{describeGap(selected.gap)}</p>
         )}
@@ -111,7 +145,10 @@ export function Runs({
         {!selected.gap && !!selected.waiting_for.length && (
           <p>
             {selected === runs.at(-1) && !archived ? 'Ждём подтверждения' : 'Тогда ждали подтверждения'} —{' '}
-            {selected.waiting_for.map(needText).join(', ')}.
+            {selected.waiting_for.map(needText).join(', ')}.{' '}
+            {selected === runs.at(-1) &&
+              !archived &&
+              'После ответа агент Минфина пересчитает эту же версию плана.'}
           </p>
         )}
         {selected.subsidies?.map((s) => (
@@ -125,7 +162,12 @@ export function Runs({
         tab === 'variants' ? (
           <Variants key={id} run={details} />
         ) : (
-          <Scenarios key={id} run={details} />
+          <Scenarios
+            key={id}
+            run={details}
+            planId={view.agency === 'FINANCE' && !archived ? view.plan_id : undefined}
+            revision={view.revision}
+          />
         )
       ) : failed ? (
         <Button variant="secondary" onClick={retry}>
@@ -195,13 +237,6 @@ function Goals({ run }: { run: RunDetails }) {
   );
 }
 
-function isPicked(variant: Variant, run: RunDetails) {
-  return (
-    variant.feasible &&
-    variant.projects.length === run.chosen.length &&
-    run.chosen.every((project) => variant.projects.includes(project))
-  );
-}
 function labelOf(variant: Variant) {
   return choiceText(variant.projects, variant.volumes) || 'Без проектов';
 }
@@ -212,9 +247,7 @@ function VariantReason({ row, run }: { row: Variant; run: RunDetails }) {
   const gap = Number(run.effect) - Number(row.worst_effect);
   let reason = 'Набор прошёл ограничения.';
   if (picked && run.certainty === 'optimal') {
-    const alternative = run.details.variants
-      ?.filter((v) => v.feasible && !isPicked(v, run))
-      .sort((a, b) => Number(b.worst_effect) - Number(a.worst_effect))[0];
+    const alternative = bestAlternative(run);
     reason = 'Среди допустимых наборов у этого лучший результат в худшем сценарии.';
     if (alternative && Number(row.worst_effect) > Number(alternative.worst_effect)) {
       reason =

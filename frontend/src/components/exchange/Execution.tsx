@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   exchangeApi,
   type Deviation,
@@ -13,9 +14,14 @@ import { useFormError, useSend } from '../../lib/actions';
 import { agencyName, dayText, signed } from '../../lib/exchange';
 import { moneyFromText } from '../../lib/facts';
 import { formatNumber, parseDecimal } from '../../lib/money';
+import { availableBy, unpaidFor } from '../../lib/execution';
 import { DATES } from '../../lib/obligations';
+import { DEMO_SEATS } from '../../lib/seats';
+import { planPath, seatPath } from '../../lib/workspace';
 import { DateField, NumberField, SelectField, TextField } from '../fields';
-import { Badge, Button, Card, CardHead } from '../ui';
+import { Badge, Button, Card, CardHead, Icon } from '../ui';
+import { AidCard } from './Aid';
+import '../../review.css';
 
 const DEVIATIONS: Record<Deviation['status'], { label: string; tone: 'warning' | 'danger' | 'info' | 'success' | 'neutral' }> = {
   open: { label: 'Ждём причину', tone: 'warning' },
@@ -37,8 +43,29 @@ interface Shared {
   onError: (reason: unknown) => void;
 }
 
-/** Факты, отклонения и платежи подписанного плана. */
-export function ExecutionCards({ view, user, ...shared }: Shared & { view: ProcessView; user: SessionUser }) {
+interface ExecutionProps extends Shared {
+  view: ProcessView;
+  user: SessionUser;
+  panel: string | null;
+  allocation: ReactNode;
+  open: (tab: string) => void;
+}
+
+const AID_SEATS = ['EMERGENCY', 'GOVERNMENT', 'TREASURY', 'FINANCE', 'CONTROL', 'PARLIAMENT'];
+
+function SeatLink({ process, agency, children }: { process: string; agency: string; children: ReactNode }) {
+  const seat = DEMO_SEATS.find((s) => s.agency === agency);
+  if (!seat) return <>{children}</>;
+  return (
+    <Link className="exec-role" to={seatPath(seat.login, process)} target="_blank" rel="noopener noreferrer"
+      title={`Открыть кабинет «${seat.title}» в новой вкладке`}>
+      {children} <Icon name="external" size={16} />
+    </Link>
+  );
+}
+
+/** После подписи в каждом кабинете открывается доступное ему действие. */
+export function ExecutionCards({ view, user, panel, allocation, open, ...shared }: ExecutionProps) {
   const [data, setData] = useState<Execution | null>(null);
   const [reload, setReload] = useState(0);
   const { onError } = shared;
@@ -64,30 +91,95 @@ export function ExecutionCards({ view, user, ...shared }: Shared & { view: Proce
 
   if (!data) return <p role="status">Загружаем отчёты…</p>;
   if (!data.signed) return <Card>Отчёты появятся после подписания росписи.</Card>;
-  const canPlanNextYear = user.actions.includes('start_process') && data.active;
-  if (!data.indicators.length && !data.deviations.length && !data.payments && !canPlanNextYear)
-    return <Card>Для вашего ведомства в этом плане пока нет показателей и платежей.</Card>;
+  const mine = data.indicators.some((row) => row.editable);
+  const needsReply = data.deviations.some((row) => row.mine && ['open', 'overdue'].includes(row.status));
+  const canPay = data.payments?.editable;
+  const tabs: [string, string][] = [];
+  if (data.payments) tabs.push(['payments', 'Платежи']);
+  if (data.indicators.length || data.deviations.length) tabs.push(['reports', 'План и факт']);
+  if (allocation) tabs.push(['allocation', 'Роспись бюджета']);
+  if (AID_SEATS.includes(user.agency)) tabs.push(['aid', 'Помощь при ЧС']);
+  if (user.actions.includes('start_process') && data.active) tabs.push(['next', 'Следующий год']);
+  const first = canPay ? 'payments' : user.agency === 'EMERGENCY' ? 'aid' : 'reports';
+  const tab = tabs.find(([key]) => key === panel)?.[0] ?? tabs.find(([key]) => key === first)?.[0] ?? tabs[0]?.[0];
+  const notes: Record<string, string> = {
+    payments: canPay
+      ? 'Финансирование открыто. Проведите платёж или запишите движение денег по счетам.'
+      : 'Здесь видны суммы, которые Казначейство уже перечислило по каждой статье расходов.',
+    reports: needsReply ? 'Факт ниже плана. Укажите причину отклонения и как вы его устраните.' : mine
+      ? 'Внесите результат вашего ведомства по отчёту. Система сравнит годовой факт с прогнозом.'
+      : 'Результаты вносят сами ведомства. Выберите ведомство в таблице, чтобы открыть его кабинет.',
+    allocation: 'Роспись показывает, сколько денег выделено, кому и на какие сроки. Проведённые суммы видны в платежах.',
+    aid: 'Здесь учитывают помощь при чрезвычайных ситуациях. Служба ЧС подаёт требование, Правительство разрешает выплату, Казначейство платит.',
+    next: 'Минфин может оценить остаток денег и обязательства, которые перейдут в следующий бюджет.',
+  };
+  const signed = view.status === 'signed';
+  const archived = !data.active;
+  const heading = archived ? 'Роспись заменена' : signed ? 'Роспись подписана' :
+    view.status === 'superseded' ? 'Роспись пока действует' : 'Согласование завершено';
+  const note = archived ? 'Это история исполнения прежней версии. Новые платежи проводят по действующей росписи.' :
+    signed ? 'Казначейство ещё не открыло финансирование. До этого платежи недоступны.' :
+    notes[tab] ?? 'У вашего ведомства нет показателей или выплат по этому плану.';
   const saved = () => {
     setReload((value) => value + 1);
     shared.onSaved();
   };
   return (
-    <>
-      {data.indicators.length ? <Indicators data={data} {...shared} onSaved={saved} /> : null}
-      {data.deviations.length ? <Deviations rows={data.deviations} {...shared} onSaved={saved} /> : null}
-      {data.payments ? <Payments data={data} {...shared} onSaved={saved} /> : null}
-      {canPlanNextYear ? <NextYearCard planId={view.plan_id} {...shared} /> : null}
-    </>
+    <div className="exec-work">
+      <header className="exec-head">
+        <div>
+          <h2>{heading}</h2>
+          <p>{note}</p>
+        </div>
+        <div className="exec-actions">
+          {tab === 'reports' && needsReply && (
+            <Button size="sm" onClick={() => document.getElementById('exec-deviations')?.scrollIntoView({ block: 'start' })}>
+              Объяснить отклонение <Icon name="arrow" size={16} />
+            </Button>
+          )}
+          {signed && user.agency === 'TREASURY' && (
+            <Link className="btn btn--primary btn--sm" to={planPath(view.process_id, 'approve')}>К открытию финансирования</Link>
+          )}
+          {!archived && user.agency !== 'TREASURY' && (signed || tab === 'payments' || !tab) && (
+            <SeatLink agency="TREASURY" process={view.process_id}>Открыть Казначейство</SeatLink>
+          )}
+          {view.approval?.protocol && (
+            <Link className="btn btn--secondary btn--sm" to={'/protocol?run=' + data.run_id}>
+              <Icon name="document" size={16} /> Протокол решения
+            </Link>
+          )}
+        </div>
+      </header>
+      {tabs.length > 1 && (
+        <nav className="plan-sub" aria-label="Исполнение бюджета">
+          {tabs.map(([key, title]) => (
+            <button type="button" key={key} aria-pressed={tab === key} onClick={() => open(key)}>{title}</button>
+          ))}
+        </nav>
+      )}
+      {tab === 'reports' && (
+        <>
+          {data.indicators.length > 0 && <Indicators process={view.process_id} data={data} {...shared} onSaved={saved} />}
+          {data.deviations.length > 0 && <Deviations rows={data.deviations} {...shared} onSaved={saved} />}
+        </>
+      )}
+      {tab === 'payments' && data.payments && <Payments data={data} {...shared} onSaved={saved} />}
+      {tab === 'allocation' && allocation}
+      {tab === 'aid' && <AidCard processId={view.process_id} status={view.status} {...shared} />}
+      {tab === 'next' && <NextYearCard planId={view.plan_id} {...shared} />}
+    </div>
   );
 }
 
-function Indicators({ data, disabled, onSaved, onError }: Shared & { data: Execution }) {
+function Indicators({ process, data, disabled, onSaved, onError }: Shared & { process: string; data: Execution }) {
   const mine = data.indicators.filter((row) => row.editable);
   return (
     <Card>
-      <CardHead title="План и факт" subtitle="Отклонение считаем по итогам года относительно подписанного прогноза" />
+      <CardHead title="План и факт" subtitle={mine.length
+        ? 'Гарантия — обязательный минимум. Прогноз — ожидаемый результат за год.'
+        : 'Отклонение — разница между результатом за год и прогнозом. Прочерк означает, что годового отчёта пока нет.'} />
       <div className="table-scroll">
-        <table className="data-table plan-figures">
+        <table className="data-table plan-figures exec-facts">
           <thead>
             <tr>
               <th scope="col">Показатель</th>
@@ -104,15 +196,19 @@ function Indicators({ data, disabled, onSaved, onError }: Shared & { data: Execu
                 <tr key={row.goal}>
                   <th scope="row">
                     {row.title}
-                    <div className="muted-text">{agencyName(row.owner)}, {row.unit}</div>
+                    <div className="muted-text">
+                      {!row.editable && data.active
+                        ? <SeatLink agency={row.owner} process={process}>{agencyName(row.owner)}</SeatLink>
+                        : agencyName(row.owner)} · {row.unit}
+                    </div>
                   </th>
-                  <td>{formatNumber(row.guaranteed)}</td>
-                  <td>{formatNumber(row.forecast)}</td>
-                  <td>
+                  <td data-label="Гарантия">{formatNumber(row.guaranteed)}</td>
+                  <td data-label="Прогноз">{formatNumber(row.forecast)}</td>
+                  <td data-label="Факт за год">
                     {fact ? formatNumber(fact.value) : '—'}
                     {fact ? <div className="muted-text">{fact.evidence}</div> : null}
                   </td>
-                  <td>{fact ? signed(String(fact.value - parseDecimal(row.forecast))) : '—'}</td>
+                  <td data-label="Отклонение">{fact ? signed(String(fact.value - parseDecimal(row.forecast))) : '—'}</td>
                 </tr>
               );
             })}
@@ -186,8 +282,8 @@ function FactForm({ row, runId, periods, disabled, ...rest }: Shared & { row: In
 
 function Deviations({ rows, disabled, ...rest }: Shared & { rows: Deviation[] }) {
   return (
-    <Card>
-      <CardHead title="Отклонения" subtitle="Укажите причину, меру, ответственного и срок. Прогноз останется прежним." />
+    <Card id="exec-deviations">
+      <CardHead title="Отклонения" subtitle="Объяснения ведомств не меняют исходный прогноз" />
       {rows.map((row) => (
         <section key={row.id} className="exchange-fact">
           <div className="exchange-run-head">
@@ -232,74 +328,107 @@ function AnswerForm({ row, disabled, ...rest }: Shared & { row: Deviation }) {
   );
 }
 
-const PLAN_DAY = '2027-06-30'; // план на 2027 год, поэтому сегодняшняя дата здесь не подходит
-
 function Payments({ data, disabled, ...rest }: Shared & { data: Execution }) {
   const payments = data.payments!;
-  const [form, setForm] = useState({ code: '', due: DATES[1], amount: '', paid_on: PLAN_DAY, evidence_code: '' });
+  const [form, setForm] = useState({ code: '', due: DATES[1], amount: '', paid_on: DATES[1], evidence_code: '' });
+  const [receipt, setReceipt] = useState('');
+  const editor = useRef<HTMLFormElement>(null);
   const { sending, send, error } = useSend(rest);
   const locked = disabled || sending;
   const amount = moneyFromText(form.amount);
-  const edit = (field: keyof typeof form) => (value: string) => setForm((previous) => ({ ...previous, [field]: value }));
-  const flows = new Set(payments.flows.map((row) => row.code));
+  const line = payments.rows.find((row) => row.code === form.code);
+  const available = line && availableBy(line, form.due);
+  const flow = payments.flows.find((row) => row.code === form.code);
+  const edit = (field: keyof typeof form) => (value: string) => {
+    setReceipt('');
+    setForm((prev) => ({
+      ...prev, [field]: value,
+      ...(field === 'due' && prev.due === prev.paid_on ? { paid_on: value } : {}),
+    }));
+  };
+
+  function fill(code: string, day: string, left: number) {
+    setReceipt('');
+    setForm({ code, due: day, amount: String(left).replace('.', ','), paid_on: day, evidence_code: '' });
+    editor.current?.scrollIntoView({ block: 'center' });
+    editor.current?.querySelector<HTMLInputElement>('#payment-doc')?.focus({ preventScroll: true });
+  }
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
+    if (locked || !amount || (!line && !flow)) return;
     const done = await send((key) => exchangeApi.recordPayment(data.run_id, {
-      ...form, amount, evidence_code: form.evidence_code.trim(), kind: flows.has(form.code) ? 'flow' : 'payment',
+      ...form, amount, evidence_code: form.evidence_code.trim(), kind: flow ? 'flow' : 'payment',
     }, key));
-    if (done) setForm((previous) => ({ ...previous, amount: '', evidence_code: '' }));
+    if (done) {
+      setReceipt(`Проведено · ${line?.title ?? flow?.title} · ${formatNumber(amount)} млн · ${form.evidence_code.trim()}`);
+      setForm((previous) => ({ ...previous, amount: '', evidence_code: '' }));
+    }
   }
 
   return (
-    <Card>
-      <CardHead title="Платежи по росписи" subtitle="Казначейство проверяет сумму и срок. Новая версия сохраняет проведённые платежи." />
+    <Card className="exec-payments">
+      <CardHead title="Платежи по росписи" subtitle={payments.editable
+        ? 'Нажмите на сумму в графике, чтобы заполнить форму, или выберите строку вручную.'
+        : 'Роспись задаёт предельные суммы по срокам. Уже проведённые платежи сохраняются и после корректировки.'} />
+      {payments.editable && (
+        <form ref={editor} className="exec-payment" onSubmit={(event) => void submit(event)}>
+          <div className="exec-payment-grid">
+            <SelectField label="Что проводим" value={form.code} onValueChange={edit('code')} disabled={locked} options={[
+              { value: '', label: 'Выберите строку' },
+              ...payments.rows.map((row) => ({ value: row.code, label: row.title })),
+              ...payments.flows.map((row) => ({ value: row.code, label: `Движение по счетам · ${row.title}` })),
+            ]} />
+            <SelectField label="Срок по плану" value={form.due} onValueChange={edit('due')} disabled={locked}
+              options={DATES.map((day) => ({ value: day, label: dayText(day) }))} />
+            <NumberField label="Сумма" unit="млн" value={form.amount} onValueChange={edit('amount')} disabled={locked} required
+              error={form.amount && !amount ? 'Укажите сумму.' : undefined} />
+            <DateField label="Дата платежа" value={form.paid_on} onValueChange={edit('paid_on')} disabled={locked} required />
+            <TextField id="payment-doc" label="Документ" value={form.evidence_code} onValueChange={edit('evidence_code')} disabled={locked} required placeholder="Например, ПП-15" />
+            <Button type="submit" disabled={locked || !form.code || !amount || !form.paid_on || !form.evidence_code.trim()}>
+              {sending ? 'Проводим…' : 'Провести'}
+            </Button>
+          </div>
+          {error ? <p className="field-error" role="alert">{error}</p> : null}
+          {receipt ? <p role="status" className="exec-receipt"><Icon name="check" size={16} />{receipt}</p> :
+            available !== undefined ? (
+              <p className={amount && Number(amount) > available ? 'field-error' : 'muted-text'} role="status">
+                По этой строке к {dayText(form.due)} можно провести ещё {formatNumber(available)} млн с учётом всех предыдущих платежей.
+              </p>
+            ) : flow ? <p className="muted-text">Это движение денег по счетам. Оно войдёт в расчёт остатка на следующий год.</p> : null}
+        </form>
+      )}
+      <h3>График выплат <span>Проведено из запланированного, млн</span></h3>
       <div className="table-scroll">
-        <table className="data-table plan-figures">
+        <table className="data-table plan-figures exec-schedule">
           <thead>
             <tr>
-              <th scope="col">Строка росписи, млн</th>
+              <th scope="col">Строка росписи</th>
               {DATES.map((day) => <th scope="col" key={day}>{dayText(day)}</th>)}
             </tr>
           </thead>
           <tbody>
             {payments.rows.map((row) => (
               <tr key={row.code}>
-                <th scope="row">{row.title}<div className="muted-text">{row.code}</div></th>
-                {DATES.map((day) => (
-                  <td key={day}>
-                    {row.paid[day] ? formatNumber(row.paid[day]) : '—'}
-                    <div className="muted-text">план {formatNumber(row.planned[day] ?? '0')}</div>
-                  </td>
-                ))}
+                <th scope="row">{row.title} <span className="muted-text">· {row.code}</span></th>
+                {DATES.map((day) => {
+                  const left = unpaidFor(row, day);
+                  const text = <>{formatNumber(row.paid[day] ?? '0')} <span>из {formatNumber(row.planned[day] ?? '0')}</span></>;
+                  return (
+                    <td key={day} data-label={dayText(day)} className={line === row && form.due === day ? 'picked' : ''}>
+                      {payments.editable && left > 0 ? (
+                        <button type="button" className="exec-fill" disabled={locked}
+                          aria-label={`Подставить ${formatNumber(left)} млн · ${row.title} · ${dayText(day)}`}
+                          onClick={() => fill(row.code, day, left)}>{text}</button>
+                      ) : row.paid[day] || Number(row.planned[day]) ? text : '—'}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {payments.editable ? (
-        <form className="exchange-riskform" onSubmit={(event) => void submit(event)}>
-          <div className="form-grid form-grid--3">
-            <SelectField label="Что проводим" value={form.code} onValueChange={edit('code')} disabled={locked} options={[
-              { value: '', label: 'Выберите строку' },
-              ...payments.rows.map((row) => ({ value: row.code, label: row.title })),
-              ...payments.flows.map((row) => ({ value: row.code, label: `Движение по счетам: ${row.title}` })),
-            ]} />
-            <SelectField label="За срок" value={form.due} onValueChange={edit('due')} disabled={locked}
-              options={DATES.map((day) => ({ value: day, label: dayText(day) }))} />
-            <NumberField label="Сумма" unit="млн" value={form.amount} onValueChange={edit('amount')} disabled={locked} required
-              error={form.amount && !amount ? 'Укажите сумму.' : undefined} />
-            <DateField label="Дата платежа" value={form.paid_on} onValueChange={edit('paid_on')} disabled={locked} />
-            <TextField label="Документ" value={form.evidence_code} onValueChange={edit('evidence_code')} disabled={locked} required hint="Например, ПП-15" />
-          </div>
-          <div className="card-footer-actions">
-            <Button type="submit" disabled={locked || !form.code || !amount || !form.paid_on || !form.evidence_code.trim()}>
-              {sending ? 'Проводим…' : 'Провести'}
-            </Button>
-          </div>
-          {error ? <p className="field-error" role="alert">{error}</p> : null}
-        </form>
-      ) : null}
       {payments.entries.length ? (
         <section className="report-group">
           <h4>Записи о платежах · {payments.entries.length}</h4>
