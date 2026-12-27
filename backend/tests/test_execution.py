@@ -115,6 +115,9 @@ def test_treasury_pays_within_the_allocation(seats, plan):  # noqa: F811
     assert [(x["amount"], x["effective"]) for x in rows["entries"] if x["code"] == "B"] == [("20", True), ("28.35", False)]
     # Декабрьский платёж вперёд не должен съесть июньскую часть.
     assert _pay(seats, run_id, "B", "36.71", due="2027-12-31", status=409)["code"] == "over_allocation"
+    # Если к концу года оплачено всё, запоздалый июньский платёж тоже лишний.
+    _pay(seats, run_id, "D", "46.2", due="2027-12-31")
+    assert _pay(seats, run_id, "D", "1", status=409)["code"] == "over_allocation"
     assert "payments" not in _execution(seats, "HEALTH", process_id)
 
 
