@@ -9,9 +9,10 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from ..adapters.income_import import MAX_FILE
+from ..adapters.protocol import to_csv
 from ..errors import ApiError
 from ..services import (approval_service, auth_service, comparison_service, execution_service, income_service,
-                        knowledge_service, process_service, risk_service)
+                        knowledge_service, process_service, protocol_service, risk_service)
 
 router = APIRouter(prefix="/v2")
 
@@ -244,6 +245,24 @@ def list_allocations(plan_id: int, user: User):
 @router.get("/plans/{plan_id}/comparison", tags=["v2: сравнение"])
 def compare_versions(plan_id: int, user: User, base: Optional[int] = None, other: Optional[int] = None):
     return comparison_service.compare_versions(user, plan_id, base, other)
+
+
+@router.get("/runs/{run_id}/compare", tags=["v2: сравнение"])
+def compare_runs(run_id: int, other_id: int, user: User):
+    return comparison_service.compare_runs(user, run_id, other_id)
+
+
+@router.get("/runs/{run_id}/export", tags=["v2: протокол"], responses={
+    200: {"content": {"text/csv": {}, "application/json": {}}}})
+def export_protocol(run_id: int, user: User, response: Response, format: Literal["csv", "json"] = "csv"):
+    """Протокол по правам на момент скачивания. json — те же разделы для страницы печати и PDF."""
+    protocol = protocol_service.export(user, run_id)
+    headers = {"Cache-Control": "no-store"}  # после отзыва прав старая копия не должна открыться
+    if format == "json":
+        response.headers.update(headers)
+        return protocol
+    return Response(to_csv(protocol), media_type="text/csv; charset=utf-8", headers={
+        **headers, "Content-Disposition": f'attachment; filename="{protocol["file_name"]}"'})
 
 
 @router.get("/runs/{run_id}/sensitivity", tags=["v2: сравнение"])

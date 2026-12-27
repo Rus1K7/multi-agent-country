@@ -214,31 +214,34 @@ def get_execution(user, process_id):
     from .process_service import _visible_process
 
     with snapshot() as conn:
-        process = _visible_process(conn, user, process_id)
-        number = processes_dao.number_of(process.id)
-        with cursor(conn) as cur:
-            cur.execute("SELECT id, run_id, content, opened_at, replaced_at FROM allocations WHERE process_id = %s",
-                        (number,))
-            allocation = cur.fetchone()
-        if allocation is None:
-            return {"signed": False}
-        run_id = allocation["run_id"]
-        run = processes_dao.get_run(conn, run_id)["run"]
-        facts, asked = execution_dao.observations(conn, run_id), execution_dao.deviations(conn, run_id)
-        everything = user["agency"] in READERS
-        active = allocation["replaced_at"] is None
-        shown = {"signed": True, "run_id": run_id, "active": active, "periods": PERIODS}
-        goals = [g for g in run["snapshot"]["goals"] if everything or INDICATORS[g]["owner"] == user["agency"]]
-        shown["indicators"] = [{**passport(run, g), "editable": active and INDICATORS[g]["owner"] == user["agency"],
-                                "facts": [{k: v for k, v in row.items() if k != "goal"}
-                                          for row in facts if row["goal"] == g]} for g in goals]
-        shown["deviations"] = [{**row, "mine": row["agency"] == user["agency"]} for row in asked
-                               if everything or row["agency"] == user["agency"]]
-        if everything:
-            shown["payments"] = _payments(conn, process.plan_id, allocation, user)
-        if user["agency"] == "FINANCE":
-            shown["accuracy"] = _accuracy(conn)
-        return shown
+        return execution(conn, user, _visible_process(conn, user, process_id))
+
+
+def execution(conn, user, process):
+    """Исполнение в пределах прав: ведомству — его показатели, участникам утверждения — всё."""
+    with cursor(conn) as cur:
+        cur.execute("SELECT id, run_id, content, opened_at, replaced_at FROM allocations WHERE process_id = %s",
+                    (processes_dao.number_of(process.id),))
+        allocation = cur.fetchone()
+    if allocation is None:
+        return {"signed": False}
+    run_id = allocation["run_id"]
+    run = processes_dao.get_run(conn, run_id)["run"]
+    facts, asked = execution_dao.observations(conn, run_id), execution_dao.deviations(conn, run_id)
+    everything = user["agency"] in READERS
+    active = allocation["replaced_at"] is None
+    shown = {"signed": True, "run_id": run_id, "active": active, "periods": PERIODS}
+    goals = [g for g in run["snapshot"]["goals"] if everything or INDICATORS[g]["owner"] == user["agency"]]
+    shown["indicators"] = [{**passport(run, g), "editable": active and INDICATORS[g]["owner"] == user["agency"],
+                            "facts": [{k: v for k, v in row.items() if k != "goal"}
+                                      for row in facts if row["goal"] == g]} for g in goals]
+    shown["deviations"] = [{**row, "mine": row["agency"] == user["agency"]} for row in asked
+                           if everything or row["agency"] == user["agency"]]
+    if everything:
+        shown["payments"] = _payments(conn, process.plan_id, allocation, user)
+    if user["agency"] == "FINANCE":
+        shown["accuracy"] = _accuracy(conn)
+    return shown
 
 
 def _payments(conn, plan_id, allocation, user):

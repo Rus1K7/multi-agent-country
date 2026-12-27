@@ -44,6 +44,29 @@ def compare_versions(user, plan_id, base=None, other=None):
             **compare(rows[base]["run"], rows[other]["run"], INDICATORS)}
 
 
+def compare_runs(user, run_id, other_id):
+    """Два расчёта одного плана, в том числе до и после ответа ведомства в одной версии."""
+    _reader(user)
+    with snapshot() as conn:
+        base, other = (processes_dao.get_run(conn, number) for number in (run_id, other_id))
+        if base is None or other is None:
+            raise ApiError(404, "not_found", None, "Расчёт не найден.")
+        if base["plan_id"] != other["plan_id"]:
+            raise ApiError(422, "invalid_request", "other_id", "Сравнивают расчёты одного плана.")
+        if (base["revision"], base["id"]) >= (other["revision"], other["id"]):
+            raise ApiError(422, "invalid_request", "other_id", "Сравнивайте ранний расчёт с более поздним.")
+        rows = processes_dao.versions(conn, base["plan_id"])
+    return {"base": _side(base), "other": _side(other),
+            "changes": [change for row in rows if base["revision"] < row["revision"] <= other["revision"]
+                        for change in _changes(row)],
+            **compare(base["run"], other["run"], INDICATORS)}
+
+
+def _side(row):
+    return {"run_id": row["id"], "number": row["run"]["run_id"], "revision": row["revision"],
+            **{k: row["run"].get(k) for k in ("chosen", "volumes", "effect", "preliminary", "gap")}}
+
+
 def _version(row):
     run = row["run"]
     return {**{k: row[k] for k in ("revision", "reason", "created_at", "author", "agency", "status", "run_id")},

@@ -43,7 +43,7 @@ def decide(user, key, run_id, body):
     def work(conn):
         number = _process_of(conn, run_id)
         process = processes_dao.load(conn, number, lock=True)
-        done = _decisions(conn, number)
+        done = decisions(conn, number)
         _check_turn(conn, step, process, number, run_id, done)
         run, checks = process.runs[-1], []
         if verdict == "approved" and step.code == "control":
@@ -139,7 +139,7 @@ def has_active(conn, plan_id):
         return cur.fetchone() is not None
 
 
-def _decisions(conn, number):
+def decisions(conn, number):
     with cursor(conn) as cur:
         cur.execute("SELECT d.run_id, d.step, d.verdict, d.reason, d.checks, d.created_at, u.name AS author "
                     "FROM decisions d JOIN users u ON u.id = d.author_id WHERE d.process_id = %s ORDER BY d.id",
@@ -150,7 +150,7 @@ def _decisions(conn, number):
 def state(conn, process, user):
     """Что показать об утверждении: пройденные ступени, чья очередь и что можно сделать."""
     number = processes_dao.number_of(process.id)
-    ids, done = processes_dao.run_ids(conn, number), _decisions(conn, number)
+    ids, done = processes_dao.run_ids(conn, number), decisions(conn, number)
     if not process.runs:
         return None
     last = ids[len(process.runs)]
@@ -159,7 +159,11 @@ def state(conn, process, user):
     mine = step_of(user)
     my_turn = bool(waiting and mine and waiting.code == mine.code)
     return {
-        "run_id": last, "next": waiting and {"step": waiting.code, "agency": waiting.agency},
+        "run_id": last,
+        # Казначейство получает протокол вместе с росписью, то есть после подписи.
+        "protocol": user["agency"] != "TREASURY" or any(
+            row["step"] == "signature" and row["run_id"] == last for row in done),
+        "next": waiting and {"step": waiting.code, "agency": waiting.agency},
         "actions": (["approved"] + (["returned"] if mine.code != "financing" else [])) if my_turn else [],
         "decisions": [{**{k: row[k] for k in ("run_id", "step", "verdict", "reason", "author")},
                        "at": row["created_at"], "current": row["run_id"] == last,

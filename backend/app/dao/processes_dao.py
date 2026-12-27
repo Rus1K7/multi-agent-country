@@ -247,6 +247,6 @@ def versions(conn, plan_id):
 
 def get_run(conn, run_id):
     with cursor(conn) as cur:
-        cur.execute("SELECT id, process_id, run, created_at FROM process_runs WHERE id = %s",
-                    (run_id,))
+        cur.execute("SELECT r.id, r.process_id, r.run, r.created_at, p.plan_id, p.revision FROM process_runs r "
+                    "JOIN processes p ON p.id = r.process_id WHERE r.id = %s", (run_id,))
         return cur.fetchone()
