@@ -9,6 +9,7 @@
                     "preview":  "vite preview --host 127.0.0.1 --port 4173",
                     "test":  "vitest run",
                     "test:watch":  "vitest",
+                    "e2e":  "playwright test",
                     "examples:json":  "tsx scripts/generate_examples_json.ts"
                 },
     "dependencies":  {
@@ -17,6 +18,7 @@
                          "react-router-dom":  "^7.9.1"
                      },
     "devDependencies":  {
+                            "@playwright/test":  "^1.66.1",
                             "@types/react":  "^19.1.10",
                             "@types/react-dom":  "^19.1.7",
                             "@vitejs/plugin-react":  "^5.0.0",
