@@ -3161,6 +3161,10 @@ dialog.dialog::backdrop {
   margin-top: 12px;
 }
 
+.server-config .form-grid {
+  margin-top: 14px;
+}
+
 .server-url-row {
   margin-top: 4px;
 }

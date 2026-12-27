@@ -12,6 +12,7 @@ import {
   type RunSummary,
 } from '../types';
 import { planDataHash } from '../lib/fingerprint';
+import { readToken } from './session';
 
 const API_URL_KEY = 'nordgard.apiUrl';
 const DEFAULT_API_URL = 'http://localhost:8000';
@@ -375,12 +376,14 @@ export class ServerClient implements ApiClient {
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
     const url = `${getServerBaseUrl()}${path}`;
+    const token = readToken();
     let response: Response;
     try {
       response = await fetch(url, {
         ...init,
         headers: {
           Accept: 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
           ...(init?.headers ?? {}),
         },
@@ -407,7 +410,7 @@ export class ServerClient implements ApiClient {
                 ? 'Версия устарела. Загрузите актуальные данные и повторите действие.'
                 : 'Сервер не смог обработать запрос.';
       throw new ApiError({
-        message: detail,
+        message: response.status === 401 ? 'Чтобы работать с сервером, войдите как сотрудник Минфина.' : detail,
         status: response.status,
         kind: response.status === 422 ? 'validation' : 'http',
         errors: normalizeFactErrors(body),

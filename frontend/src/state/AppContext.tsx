@@ -304,7 +304,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const retry =
         error.status === 409
           ? 'workspace'
-          : error.status === 422 || error.status === 404
+          : [401, 403, 404, 422].includes(error.status ?? 0)
             ? null
             : options?.retry ?? null;
       const appError: AppError = {
@@ -321,6 +321,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setFieldErrorsState([]);
       }
       setGlobalError(appError);
+      // Планы на сервере открыты только Минфину: сразу предлагаем войти.
+      if (error.status === 401 || error.status === 403) setModeDialogOpen(true);
       if (error.errors.length > 0) {
         const route = routeForFieldError(options?.plan ?? currentPlan, error.errors[0]);
         if (route) navigate(route);

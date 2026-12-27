@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { getCase, CASES, CASE_GROUPS } from '../data/cases';
 import { formatDateTime } from '../lib/dates';
-import { getServerBaseUrl } from '../api/serverClient';
+import { exchangeApi, type SessionUser } from '../api/exchangeClient';
+import { getServerBaseUrl, setServerBaseUrl } from '../api/serverClient';
+import { readToken, writeToken } from '../api/session';
+import { messageOf } from '../lib/actions';
 import { useApp } from '../state/AppContext';
 import type { ApiMode, PlanSummary } from '../types';
+import { TextField } from './fields';
 import { Badge, Button, Icon, InfoNote, Modal } from './ui';
 
 export function ModeDialog() {
@@ -25,18 +29,44 @@ function ModeDialogContent() {
   const [selectedMode, setSelectedMode] = useState<ApiMode>(mode);
   const [serverUrl, setServerUrl] = useState(() => getServerBaseUrl());
   const [saving, setSaving] = useState(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [login, setLogin] = useState('minfin');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const signedIn = user?.agency === 'FINANCE';
+
+  // Во вкладке мог остаться вход, в том числе другого ведомства.
+  useEffect(() => {
+    if (!readToken()) return;
+    let active = true;
+    exchangeApi.me().then((next) => { if (active) setUser(next); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function apply(): Promise<void> {
     if (saving) return;
     setSaving(true);
+    setError(null);
     try {
       if (selectedMode === 'server') {
+        setServerBaseUrl(serverUrl);
+        if (!signedIn) {
+          const reply = await exchangeApi.login(login.trim(), password);
+          if (reply.user.agency !== 'FINANCE') {
+            setError('Это рабочее место Минфина. Другие ведомства работают в разделе «Обмен агентов».');
+            return;
+          }
+          writeToken(reply.token);
+          setUser(reply.user);
+        }
         await updateServerUrl(serverUrl);
       }
       if (selectedMode !== mode) {
         await setMode(selectedMode);
       }
       closeModeDialog();
+    } catch (reason) {
+      setError(messageOf(reason));
     } finally {
       setSaving(false);
     }
@@ -55,7 +85,7 @@ function ModeDialogContent() {
           </Button>
           <Button
             onClick={() => void apply()}
-            disabled={saving || isLoadingPlan || !ready}
+            disabled={saving || isLoadingPlan || !ready || (selectedMode === 'server' && !signedIn && (!login.trim() || !password))}
           >
             {saving || isLoadingPlan ? 'Применяем…' : 'Применить'}
           </Button>
@@ -124,8 +154,32 @@ function ModeDialogContent() {
           </div>
           <p className="field-hint">
             Путь /api добавляется автоматически. Сервер должен реализовывать контракт из
-            docs/API.md и разрешать CORS для этого адреса.
+            docs/backend.md и разрешать CORS для этого адреса.
           </p>
+          {signedIn ? (
+            <p className="field-hint">Вход выполнен: {user.name}.</p>
+          ) : (
+            <div className="form-grid form-grid--2">
+              <TextField label="Логин Минфина" value={login} onValueChange={setLogin} disabled={saving} required />
+              <div className="field">
+                <label htmlFor="mode-password" className="field-label">
+                  Пароль<span className="required" aria-hidden="true"> *</span>
+                </label>
+                <div className="input-wrap">
+                  <input
+                    id="mode-password"
+                    type="password"
+                    className="input"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    disabled={saving}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+          {error ? <p className="field-error" role="alert">{error}</p> : null}
         </div>
       ) : null}
       {selectedMode === 'examples' ? (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom';
-import { exchangeApi, readToken, writeToken, type SessionUser } from '../api/exchangeClient';
+import { exchangeApi, type SessionUser } from '../api/exchangeClient';
+import { readToken, writeToken } from '../api/session';
 import { TextField } from '../components/fields';
 import { Button, Card, CardHead, Icon } from '../components/ui';
 import { messageOf } from '../lib/actions';
