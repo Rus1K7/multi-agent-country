@@ -30,7 +30,7 @@ import { ExchangeLog, Conclusions } from '../components/exchange/ExchangeLog';
 import { PlanMap } from '../components/exchange/PlanMap';
 import { ScenarioIntro, Scenarios, Evidence } from '../components/exchange/Scenarios';
 import { Welcome, NextAction, Stages, activeStage, AgencyIndex } from '../components/exchange/PlanGuide';
-import { Badge, Button, Card, CardHead, Icon, InfoNote, PageHeader } from '../components/ui';
+import { Badge, Button, Card, CardHead, Icon, InfoNote } from '../components/ui';
 import { formatDateTime } from '../lib/dates';
 import { knowledgeApi } from '../api/knowledgeClient';
 import { messageOf, useActionKey } from '../lib/actions';
@@ -290,6 +290,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       key={view.approval.run_id}
       run={view.runs?.at(-1)}
       approval={view.approval}
+      allocation={view.allocation}
       isControl={user.agency === 'CONTROL'}
       disabled={offline || view.busy}
       onDecided={refresh}
@@ -337,10 +338,11 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     <Button
       onClick={() => void start()}
       disabled={starting || offline}
-      variant={view ? 'secondary' : 'primary'}
+      variant="secondary"
+      title="Создать отдельный учебный план с четырьмя заявками и сразу отправить его на согласование"
     >
       <Icon name="plus" size={16} />
-      {starting ? 'Запускаем…' : revised ? 'Начать с учебного примера' : 'Начать согласование'}
+      {starting ? 'Запускаем…' : 'Новый учебный план'}
     </Button>
   );
   const editor = (
@@ -368,25 +370,68 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   const currentPlan = processes?.find((p) => p.process_id === selected);
   return (
     <div className="ng-workspace">
-      <PageHeader
-        title={workTitle}
-        actions={
-          <>
-            {!library && canStart && view && revised && (
-              <Button onClick={() => void start(view.plan_id)} disabled={starting || offline}>
-                Согласовать новую версию плана
-              </Button>
+      <header className="desk-page">
+        <h1 className="page-title">{workTitle}</h1>
+        {!library && !draft && processes && processes.length > 0 && (
+          <div className="ng-context">
+            <label>
+              <select
+                aria-label="Согласование"
+                value={currentPlan ? (selected ?? '') : ''}
+                title={
+                  currentPlan
+                    ? (currentPlan.plan_name || currentPlan.process_id) +
+                      ' · ' +
+                      formatDateTime(currentPlan.updated_at)
+                    : undefined
+                }
+                onChange={(e) => open(e.target.value)}
+              >
+                {!currentPlan && (
+                  <option disabled value="">
+                    Выберите согласование
+                  </option>
+                )}
+                {processes.map((item) => (
+                  <option
+                    key={item.process_id}
+                    value={item.process_id}
+                    title={formatDateTime(item.updated_at)}
+                  >
+                    {item.plan_id ? 'План № ' + item.plan_id : 'Согласование ' + item.process_id}
+                    {item.plan_name ? ' · ' + item.plan_name : ''}
+                    {item.plan_id ? ' · ' + item.process_id : ''}
+                    {selected !== item.process_id && ' · ' + (STATUSES[item.status]?.label ?? item.status)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {view && status && (
+              <div className="ng-status" role="status">
+                <Badge tone={status.tone}>{status.label}</Badge>
+                <span>
+                  Версия плана {view.revision}, базы знаний {view.knowledge_version}
+                </span>
+                {updatedAt && (
+                  <time dateTime={updatedAt}>
+                    Обновлено {new Date(updatedAt).toLocaleTimeString('ru-RU')}
+                  </time>
+                )}
+              </div>
             )}
-            {inbox && (
-              <Button variant="secondary" onClick={() => switchPage('atlas')}>
-                <Icon name="flag" size={16} />
-                Карта плана
-              </Button>
-            )}
-            {canStart && view && inbox && primary}
-          </>
-        }
-      />
+          </div>
+        )}
+
+        <div className="desk-actions">
+          {' '}
+          {!library && canStart && view && revised && (
+            <Button onClick={() => void start(view.plan_id)} disabled={starting || offline}>
+              Согласовать новую версию плана
+            </Button>
+          )}
+          {canStart && view && inbox && primary}
+        </div>
+      </header>
       {offline && (
         <InfoNote tone="danger" title="Сервер не отвечает">
           {updatedAt ? 'Показаны данные на ' + formatDateTime(updatedAt) + '. ' : ''}Изменения будут доступны
@@ -422,44 +467,6 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             </Button>
           </section>
           {editor}
-        </div>
-      )}
-      {!library && !draft && processes && processes.length > 0 && (
-        <div className="ng-context">
-          <label>
-            <span>Согласование</span>
-            <select
-              aria-label="Согласование"
-              value={currentPlan ? (selected ?? '') : ''}
-              onChange={(e) => open(e.target.value)}
-            >
-              {!currentPlan && (
-                <option disabled value="">
-                  Выберите согласование
-                </option>
-              )}
-              {processes.map((item) => (
-                <option key={item.process_id} value={item.process_id}>
-                  {item.plan_id ? 'План № ' + item.plan_id + ' · ' : ''}
-                  {item.process_id} ·{' '}
-                  {STATUSES[item.process_id === view?.process_id ? view.status : item.status]?.label ??
-                    item.status}{' '}
-                  · {formatDateTime(item.updated_at)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {view && status && (
-            <div className="ng-status" role="status">
-              <Badge tone={status.tone}>{status.label}</Badge>
-              <span>
-                Версия плана {view.revision}, базы знаний {view.knowledge_version}
-              </span>
-              {updatedAt && (
-                <time dateTime={updatedAt}>Обновлено {new Date(updatedAt).toLocaleTimeString('ru-RU')}</time>
-              )}
-            </div>
-          )}
         </div>
       )}
       {atlas && <PlanMap key={view?.process_id ?? 'empty'} view={view} entries={journal} />}
@@ -662,57 +669,74 @@ function Runs({
         title="Как менялся выбор"
         subtitle={
           runs.length > 1
-            ? 'Сначала показан последний расчёт. Выберите предыдущий, чтобы сравнить условия и решения.'
-            : 'Сравните, как меняется результат в разных экономических условиях.'
+            ? 'Выберите строку, чтобы увидеть расчёт по сценариям и решения ведомств.'
+            : undefined
         }
       />
-      <div className="exchange-runs">
+      <div className="run-ledger">
         {[...runs].reverse().map((run, index) => {
           const current = index === 0 && view.status !== 'superseded';
           const { label, tone } = runLabel(run, current);
-          return (
-            <article
-              key={run.run_id}
-              className={'exchange-run ' + (run.run_id === id ? 'run-picked' : 'is-muted')}
-            >
-              <div className="exchange-run-head">
-                <span className="muted-text">Расчёт № {run.number}</span>
+          const chosen =
+            choiceText(run.chosen, run.volumes) || (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора');
+          const line = (
+            <>
+              <span className="run-number">
+                Расчёт № {run.number}
                 <Badge tone={tone}>{label}</Badge>
-              </div>
-              <strong className="exchange-choice">
-                {choiceText(run.chosen, run.volumes) ||
-                  (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора')}
-              </strong>
+              </span>
+              <strong className="exchange-choice">{chosen}</strong>
               {run.effect != null && (
-                <p>
-                  Худший эффект {signed(run.effect)} млн в сценарии {run.worst_scenario}. На проекты нужно{' '}
-                  {formatNumber(run.reserve)} млн и {formatNumber(run.hours)} ч.
-                </p>
+                <>
+                  <span>
+                    Худший эффект <b>{signed(run.effect)} млн</b> · {run.worst_scenario}
+                  </span>
+                  <span>
+                    Бюджет <b>{formatNumber(run.reserve)} млн</b>
+                  </span>
+                  <span>
+                    Работа <b>{formatNumber(run.hours)} ч</b>
+                  </span>
+                </>
               )}
-              {run.gap && <p>{describeGap(run.gap)}</p>}
-              {boundText(run) && <p>{boundText(run)}</p>}
-              {!!run.waiting_for.length && (
-                <p>
-                  {current ? 'Ждём подтверждения' : 'Тогда ждали подтверждения'} —{' '}
-                  {run.waiting_for.map(needText).join(', ')}.
-                </p>
-              )}
-              {run.subsidies?.map((s) => (
-                <p key={s.code}>{describeSubsidy(s)}</p>
-              ))}
               {runs.length > 1 && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={id === run.run_id}
-                  onClick={() => setActive({ id: run.run_id, tab })}
-                >
-                  {id === run.run_id ? 'Выбран для просмотра' : 'Посмотреть расчёт'}
-                </Button>
+                <span className="run-pick" aria-hidden="true">
+                  {run.run_id === id && <Icon name="check" size={14} />}
+                </span>
               )}
-            </article>
+            </>
+          );
+          return runs.length > 1 ? (
+            <button
+              type="button"
+              key={run.run_id}
+              aria-pressed={id === run.run_id}
+              className="run-line"
+              onClick={() => setActive({ id: run.run_id, tab })}
+            >
+              {line}
+            </button>
+          ) : (
+            <div className="run-line" key={run.run_id}>
+              {line}
+            </div>
           );
         })}
+      </div>
+      <div className="run-context">
+        {selected.gap && <p>{describeGap(selected.gap)}</p>}
+        {boundText(selected) && <p>{boundText(selected)}</p>}
+        {!!selected.waiting_for.length && (
+          <p>
+            {selected === runs.at(-1) && view.status !== 'superseded'
+              ? 'Ждём подтверждения'
+              : 'Тогда ждали подтверждения'}{' '}
+            — {selected.waiting_for.map(needText).join(', ')}.
+          </p>
+        )}
+        {selected.subsidies?.map((s) => (
+          <p key={s.code}>{describeSubsidy(s)}</p>
+        ))}
       </div>
       <nav className="ng-subnav result-tabs" aria-label="Данные расчёта">
         {(

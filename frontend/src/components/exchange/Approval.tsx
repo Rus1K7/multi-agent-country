@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   exchangeApi,
@@ -14,20 +14,98 @@ import { STEPS, agencyName, choiceText, dayText, signed } from '../../lib/exchan
 import { formatNumber } from '../../lib/money';
 import { SelectField, TextField } from '../fields';
 import { Icon, Button, Card, CardHead } from '../ui';
+import { scenarios } from './Scenarios';
+import '../../review.css';
 
-const DONE: Record<string, string> = {
-  control: 'Подтвердить проверку',
-  government: 'Согласовать план',
-  parliament: 'Утвердить пределы',
-  signature: 'Подписать роспись',
-  financing: 'Открыть финансирование',
+const REVIEW: Record<string, { action: string; subject: string; destination: string; result: string }> = {
+  control: {
+    action: 'Подтвердить проверку',
+    subject: 'Сверка расчёта Минфина',
+    destination: 'После подтверждения Правительство получит план Минфина на согласование.',
+    result: 'Расчёт проверен',
+  },
+  government: {
+    action: 'Согласовать план',
+    subject: 'Финконтроль проверил план',
+    destination: 'После согласования Парламент рассмотрит пределы выплат.',
+    result: 'План согласован',
+  },
+  parliament: {
+    action: 'Утвердить пределы',
+    subject: 'Годовые лимиты бюджета',
+    destination: 'После утверждения руководитель Минфина сможет подписать роспись бюджета.',
+    result: 'Пределы утверждены',
+  },
+  signature: {
+    action: 'Подписать роспись',
+    subject: 'Роспись бюджета готова к подписи',
+    destination: 'Подпись закрепит распределение расходов. Казначейство сможет открыть финансирование.',
+    result: 'Роспись подписана',
+  },
+  financing: {
+    action: 'Открыть финансирование',
+    subject: 'Роспись бюджета подписана',
+    destination: 'После открытия финансирования ведомства смогут вносить фактические показатели и платежи.',
+    result: 'Финансирование открыто',
+  },
 };
+
+function checkStatus(checks: ControlCheck[] | null | undefined, good: number, error: boolean) {
+  if (!checks) return error ? 'Сверка недоступна' : 'Сверяем расчёт Минфина…';
+  if (!checks.length) return 'Нет результатов сверки';
+  if (good !== checks.length) return 'В расчёте есть расхождения';
+  return 'Сверка пройдена';
+}
+
+function ReviewFigures({ run, allocation }: { run?: RunSummary; allocation?: Allocation | null }) {
+  return (
+    <>
+      {run && (
+        <dl className="review-figures">
+          <div>
+            <dt>Проекты</dt>
+            <dd>{choiceText(run.chosen, run.volumes) || 'Без проектов'}</dd>
+          </div>
+          {run.reserve != null && (
+            <div>
+              <dt>На проекты</dt>
+              <dd>{formatNumber(run.reserve)} млн</dd>
+            </div>
+          )}
+          {run.effect != null && (
+            <div>
+              <dt>Худший эффект{run.worst_scenario && ' · ' + run.worst_scenario}</dt>
+              <dd>{signed(run.effect)} млн</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {!!allocation?.scenarios.length && (
+        <div className="review-caps">
+          <p>Предел выплат из бюджета за год, млн</p>
+          <dl>
+            {allocation.scenarios.map((code) => (
+              <div key={code}>
+                <dt>
+                  {code}
+                  {scenarios[code] && ' · ' + scenarios[code][0]}
+                </dt>
+                <dd>{formatNumber(allocation.cap[code])}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </>
+  );
+}
 
 /** Кто уже решил, чья очередь и что можно сделать из этого рабочего места. */
 export function ApprovalCard({
   approval,
   isControl,
   run,
+  allocation,
   disabled,
   onDecided,
   onError,
@@ -35,12 +113,14 @@ export function ApprovalCard({
   approval: Approval;
   isControl: boolean;
   run?: RunSummary;
+  allocation?: Allocation | null;
   disabled: boolean;
   onDecided: () => void;
   onError: (reason: unknown) => void;
 }) {
   const [reason, setReason] = useState('');
   const [returning, setReturning] = useState(false);
+  const returnForm = useRef<HTMLFormElement>(null);
   const [sending, setSending] = useState(false);
   const [checks, setChecks] = useState<ControlCheck[] | null>(null);
   const [checkError, setCheckError] = useState(false);
@@ -49,6 +129,10 @@ export function ApprovalCard({
   const failure = useFormError(onError);
   const mine = approval.actions.length > 0;
   const runId = approval.run_id;
+
+  useEffect(() => {
+    if (returning) returnForm.current?.querySelector('input')?.focus();
+  }, [returning]);
 
   useEffect(() => {
     setChecks(null);
@@ -89,7 +173,6 @@ export function ApprovalCard({
   }
 
   const current = approval.decisions.filter((d) => d.current);
-  const stopped = current.find((d) => d.verdict === 'returned');
   const shown = mine && isControl ? checks : current.find((d) => d.step === 'control')?.checks;
   const failures = shown?.filter((c) => !c.ok) ?? [];
   const good = (shown?.length ?? 0) - failures.length;
@@ -97,13 +180,10 @@ export function ApprovalCard({
   const canApprove =
     approval.actions.includes('approved') && (!checking || (!!checks?.length && !failures.length));
   const next = approval.next?.step;
-  const destinations: Record<string, string> = {
-    control: 'После подтверждения план получит Правительство.',
-    government: 'Парламент получит бюджетные пределы на утверждение.',
-    parliament: 'Руководитель Минфина сможет подписать роспись.',
-    signature: 'Казначейство сможет открыть финансирование.',
-    financing: 'Ведомства смогут вносить фактические показатели и платежи.',
-  };
+  const decision = next && mine ? REVIEW[next] : undefined;
+  const hasIssues = failures.length > 0;
+  const needsRetry = checking && (checkError || checks?.length === 0);
+
   return (
     <Card className="review-board">
       <CardHead
@@ -111,116 +191,121 @@ export function ApprovalCard({
         actions={
           approval.protocol ? (
             <Link to={'/protocol?run=' + runId} className="text-link">
-              Протокол
+              <Icon name="document" size={16} /> Протокол
             </Link>
           ) : undefined
         }
       />
-      {mine && next && (
-        <section aria-label="Ваше решение" className={'verdict ' + (failures.length ? 'bad' : '')}>
-          <div>
-            <h3>
-              {checking
-                ? !shown
-                  ? checkError
-                    ? 'Не удалось завершить сверку'
-                    : 'Идёт сверка расчёта'
-                  : !shown.length
-                    ? 'Нет результатов сверки'
-                    : failures.length
-                      ? 'Верните план на доработку'
-                      : 'Проверки пройдены. Можно подтвердить расчёт'
-                : DONE[next]}
-            </h3>
-            {checking && !!shown?.length && (
-              <p>
-                <b>
-                  Сошлось {good} из {shown.length}.
-                </b>{' '}
-                {failures.length
-                  ? 'Подтверждение заблокировано. Укажите Минфину, что нужно исправить.'
-                  : 'Вы подтверждаете корректность расчёта Минфина.'}
-              </p>
-            )}
-            {run && (
-              <p className="review-figures">
-                <b>{choiceText(run.chosen, run.volumes) || 'Без проектов'}</b>
-                {run.reserve != null && <> · На проекты {formatNumber(run.reserve)} млн</>}
-                {run.effect != null && (
-                  <>
-                    {' '}
-                    · Худший эффект {signed(run.effect)} млн ({run.worst_scenario})
-                  </>
-                )}
-              </p>
-            )}
-            {canApprove && <p>{destinations[next]}</p>}
-            {approval.actions.includes('returned') && (
-              <p>Если нашли ошибку, верните план с причиной. Минфину придётся подготовить новую версию.</p>
-            )}
-          </div>
-          {!returning ? (
-            <div className="verdict-buttons">
-              {approval.actions.includes('approved') && (
-                <Button disabled={disabled || sending || !canApprove} onClick={() => void send('approved')}>
-                  {sending ? 'Отправляем…' : DONE[next]}
-                </Button>
-              )}
-              {approval.actions.includes('returned') && (
-                <Button variant="secondary" disabled={sending || disabled} onClick={() => setReturning(true)}>
-                  Вернуть с причиной
-                </Button>
+      {decision ? (
+        <div className="review-layout">
+          <section aria-label="Ваше решение" className={'verdict' + (hasIssues ? ' bad' : '')}>
+            <div className="review-subject">
+              <h3 aria-live="polite">
+                {checking ? checkStatus(checks, good, checkError) : decision.subject}
+              </h3>
+              {checking && !!shown?.length && (
+                <span className="review-count">
+                  <Icon name={hasIssues ? 'warning' : 'check'} size={16} />
+                  {good} из {shown.length}
+                </span>
               )}
             </div>
-          ) : (
-            <form
-              className="return-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!disabled && !sending && reason.trim().length >= 3) void send('returned');
-              }}
-            >
-              <TextField
-                label="Причина возврата"
-                value={reason}
-                onValueChange={setReason}
-                disabled={sending}
-                required
-                hint="Её увидит Минфин. Причина останется в истории."
-              />
-              <div className="card-footer-actions">
-                <Button type="submit" disabled={disabled || sending || reason.trim().length < 3}>
-                  {sending ? 'Отправляем…' : 'Вернуть план'}
-                </Button>
-                <Button variant="ghost" onClick={() => setReturning(false)} disabled={sending}>
-                  Отмена
+            {needsRetry && (
+              <div role="alert" className="review-retry">
+                <p>Пока нет результатов, подтвердить расчёт нельзя.</p>
+                <Button variant="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                  Повторить сверку
                 </Button>
               </div>
-            </form>
-          )}
-        </section>
+            )}
+            <ReviewFigures run={run} allocation={checking ? null : allocation} />
+            {hasIssues && (
+              <div role="alert" className="review-mismatch">
+                <strong>Не пройдена проверка «{failures[0].title}»</strong>
+                {failures[0].note && <span>{failures[0].note}</span>}
+                <span>Подтверждение заблокировано. Верните план в Минфин и укажите, что исправить.</span>
+              </div>
+            )}
+            {!returning ? (
+              <>
+                {canApprove && (
+                  <p className="review-destination">
+                    <Icon name="arrow" size={17} />
+                    {decision.destination}
+                  </p>
+                )}
+                <div className="verdict-buttons">
+                  {approval.actions.includes('approved') && (
+                    <Button
+                      disabled={disabled || sending || !canApprove}
+                      onClick={() => void send('approved')}
+                    >
+                      {sending ? 'Отправляем…' : decision.action}
+                    </Button>
+                  )}
+                  {approval.actions.includes('returned') && (
+                    <Button
+                      variant={hasIssues ? 'primary' : 'secondary'}
+                      disabled={sending || disabled}
+                      onClick={() => setReturning(true)}
+                    >
+                      Вернуть с причиной
+                    </Button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <form
+                ref={returnForm}
+                className="return-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!disabled && !sending && reason.trim().length >= 3) void send('returned');
+                }}
+              >
+                <TextField
+                  label="Причина возврата"
+                  value={reason}
+                  onValueChange={setReason}
+                  disabled={sending}
+                  required
+                  placeholder="Что нужно исправить?"
+                  hint="Минфин увидит, что нужно исправить в новой версии плана. Причина останется в истории."
+                />
+                <div className="verdict-buttons">
+                  <Button
+                    type="submit"
+                    variant="danger"
+                    disabled={disabled || sending || reason.trim().length < 3}
+                  >
+                    {sending ? 'Отправляем…' : 'Вернуть план'}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setReturning(false)} disabled={sending}>
+                    Отмена
+                  </Button>
+                </div>
+              </form>
+            )}
+            {failure.error && (
+              <p className="field-error" role="alert">
+                {failure.error}
+              </p>
+            )}
+          </section>
+          <ApprovalRoute approval={approval} />
+        </div>
+      ) : (
+        <ApprovalRoute approval={approval} />
       )}
-      {failure.error && (
-        <p className="field-error" role="alert">
-          {failure.error}
-        </p>
-      )}
-      {checking && checkError && (
-        <p role="alert" className="field-error">
-          Сверка недоступна.{' '}
-          <Button variant="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
-            Повторить сверку
-          </Button>
-        </p>
-      )}
-      {stopped && <p className="ng-action">План возвращён. {stopped.reason}</p>}
       {!!shown?.length && (
         <section className="review-checks" aria-label="Сверка финконтроля">
           <h3>
-            Сверка финконтроля{' '}
-            <span>
-              {good} из {shown.length}
-            </span>
+            Сверка финконтроля
+            {!checking && (
+              <span>
+                {good} из {shown.length}
+              </span>
+            )}
           </h3>
           <ul>
             {[...failures, ...shown.filter((c) => c.ok)].map((c) => (
@@ -236,45 +321,56 @@ export function ApprovalCard({
           </ul>
         </section>
       )}
-      <ApprovalRoute approval={approval} />
     </Card>
   );
 }
 
-/** Очередь подписей отображается отдельно от переписки ведомств. */
+/** В карточке решения и на карте плана виден один и тот же маршрут. */
 export function ApprovalRoute({ approval }: { approval?: Approval }) {
   const current = approval?.decisions.filter((d) => d.current) ?? [];
-  const stopped = current.some((d) => d.verdict === 'returned');
+  const stopped = current.find((d) => d.verdict === 'returned');
   return (
-    <ol className="review-route" aria-label="Порядок утверждения">
-      {STEPS.map((step, i) => {
-        const row = current.find((d) => d.step === step.code);
-        const now = approval?.next?.step === step.code;
-        return (
-          <li key={step.code} className={row ? row.verdict : now ? 'current' : ''}>
-            <strong>
-              {i + 1}. {step.code === 'signature' ? 'Руководитель Минфина' : agencyName(step.agency)}
-            </strong>
-            <small>
-              {row
-                ? row.verdict === 'approved'
-                  ? 'Принято'
-                  : 'Возврат'
-                : now
-                  ? 'Ждём решения'
-                  : stopped
-                    ? 'Остановлено'
-                    : ['Проверка', 'Согласование', 'Утверждение пределов', 'Подпись', 'Финансирование'][i]}
-            </small>
-            {row && (
-              <small>
-                {row.author} · {formatDateTime(row.at)} {row.reason}
-              </small>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      {stopped && (
+        <div className="review-mismatch">
+          <strong>План возвращён в Минфин</strong>
+          {stopped.reason}
+        </div>
+      )}
+      <ol className="review-route" aria-label="Порядок утверждения">
+        {STEPS.map((step, i) => {
+          const row = current.find((d) => d.step === step.code);
+          const now = approval?.next?.step === step.code;
+          const entry = REVIEW[step.code];
+          let state = entry.action;
+          if (row) state = row.verdict === 'approved' ? entry.result : 'Возврат в Минфин';
+          else if (stopped) state = 'Остановлено';
+          else if (now) state = approval?.actions.length ? 'Ваше решение' : 'Ждём решения';
+          return (
+            <li
+              key={step.code}
+              aria-current={now ? 'step' : undefined}
+              className={row ? row.verdict : now ? 'current' : ''}
+            >
+              <span aria-hidden="true" className="review-dot">
+                {row ? <Icon name={row.verdict === 'approved' ? 'check' : 'close'} size={15} /> : i + 1}
+              </span>
+              <div>
+                <strong>
+                  {step.code === 'signature' ? 'Руководитель Минфина' : agencyName(step.agency)}
+                </strong>
+                <span>{state}</span>
+                {row && (
+                  <small>
+                    {row.author} · <time dateTime={row.at}>{formatDateTime(row.at)}</time>
+                  </small>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 

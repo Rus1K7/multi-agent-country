@@ -45,7 +45,7 @@ export async function startPlan(finance: Page): Promise<string> {
   const empty = finance.getByRole('heading', { name: 'Согласований пока нет' });
   await expect(empty.or(finance.getByText(/^Версия плана \d+/))).toBeVisible();
   const before = numberOf(finance);
-  await finance.getByRole('button', { name: /^(Начать согласование|Начать с учебного примера)$/ }).click();
+  await finance.getByRole('button', { name: /^(Начать согласование|Новый учебный план)$/ }).click();
   await expect.poll(() => numberOf(finance)).toBeGreaterThan(before);
   return `p${numberOf(finance)}`;
 }

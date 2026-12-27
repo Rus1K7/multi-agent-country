@@ -5,7 +5,7 @@ import { choiceText, conclusionText, needText, signed } from '../../lib/exchange
 import { pathText } from '../../lib/knowledge';
 import { formatNumber } from '../../lib/money';
 
-const scenarios: Record<string, [string, string]> = {
+export const scenarios: Record<string, [string, string]> = {
   S0: ['Базовый', 'Отправная точка. Ставка учитывает решения Центробанка.'],
   S1: ['Рост ставки', 'Проверяем, хватит ли денег при более дорогих кредитах.'],
   S2: ['Падение прибыли', 'Проверяем, как план выдержит сокращение налоговых доходов.'],
@@ -64,9 +64,8 @@ export function Scenarios({ run }: { run: RunDetails }) {
         Как проверяли {name || 'наборы проектов'} <span>Расчёт № {run.number} · млн</span>
       </h3>
       <p>
-        Это четыре варианта экономики для одного плана. Набор должен уложиться во все лимиты. Среди допустимых
-        наборов Минфин сравнивает худшие результаты и выбирает наибольший. Длина полосы показывает величину
-        эффекта. Нажмите на строку, чтобы увидеть, что изменилось в бюджете.
+        Проекты должны уложиться в лимит каждого сценария. Минфин выбирает набор с наибольшим эффектом в
+        худшем случае. Выберите строку, чтобы сравнить бюджет с базовым.
       </p>
       <div className="scenario-list">
         {codes.map((code) => {
@@ -104,21 +103,21 @@ export function Scenarios({ run }: { run: RunDetails }) {
         </strong>{' '}
         {scenarios[active]?.[1]}
         {current && (
-          <p>
-            {Object.entries(changes)
-              .map(([key, title]) => {
-                const amount = current[key as keyof typeof current];
-                const base = budget?.S0?.[key as keyof typeof current];
-                return (
-                  title +
-                  ' ' +
-                  (base && Number(base) !== Number(amount) ? formatNumber(base) + ' → ' : '') +
-                  formatNumber(amount)
-                );
-              })
-              .join(' · ')}{' '}
-            млн{active !== 'S0' && budget?.S0 ? ' (изменения к S0)' : ''}.
-          </p>
+          <dl aria-label="Статьи бюджета в миллионах">
+            {Object.entries(changes).map(([key, title]) => {
+              const amount = current[key as keyof typeof current];
+              const base = budget?.S0?.[key as keyof typeof current];
+              return (
+                <div key={key}>
+                  <dt>{title}, млн</dt>
+                  <dd>
+                    {base != null && Number(base) !== Number(amount) && <span>{formatNumber(base)} →</span>}
+                    {formatNumber(amount)}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         )}
       </div>
       {minimum.length > 0 && (

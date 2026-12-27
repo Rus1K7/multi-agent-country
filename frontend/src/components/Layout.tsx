@@ -98,7 +98,7 @@ export function Layout() {
         <header className="ng-bar">
           <div className="ng-crumb">
             <Icon name="wallet" size={17} />
-            Расчёт бюджета <span>/</span>
+            Калькулятор <span>/</span>
             <strong>{year} г. · млн</strong>
           </div>
           <ExamplesSelect />

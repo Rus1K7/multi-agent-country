@@ -3717,24 +3717,6 @@ dialog.dialog::backdrop {
   background: var(--warning-soft);
 }
 
-.exchange-runs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 14px;
-}
-
-.exchange-run {
-  padding: 16px;
-  border: 1px solid var(--teal-line);
-  border-radius: 12px;
-  background: var(--teal-soft);
-}
-
-.exchange-run.is-muted {
-  border-color: var(--border);
-  background: var(--surface-2);
-}
-
 .exchange-goals,
 .kg-links.exchange-goals {
   margin-bottom: 16px;
@@ -3746,11 +3728,6 @@ dialog.dialog::backdrop {
 
 .exchange-outcome {
   margin-top: 16px;
-}
-
-.exchange-run p {
-  margin: 0 0 8px;
-  font-size: 13px;
 }
 
 .exchange-run-head {
@@ -3893,13 +3870,6 @@ dialog.dialog::backdrop {
   margin: 8px 0;
   padding-left: 18px;
   font-size: 13px;
-}
-
-.exchange-run summary {
-  margin-bottom: 8px;
-  color: var(--teal-dark);
-  font-size: 13px;
-  cursor: pointer;
 }
 
 .exchange-factlist {

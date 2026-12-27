@@ -1,7 +1,10 @@
+import { Fragment } from 'react';
 import type { ProcessView, SessionUser } from '../../api/exchangeClient';
 import { agencyName, choiceText, describeGap, needText, signed } from '../../lib/exchange';
 import { DEMO_SEATS } from '../../lib/seats';
 import { useSeat } from '../../pages/SeatShell';
+import { DeskIcon, deskColor, deskOf } from '../DeskIdentity';
+import { Link } from 'react-router-dom';
 import { Button, Icon } from '../ui';
 
 const approvers: Record<string, [string, string]> = {
@@ -39,16 +42,18 @@ export function Stages({
   return (
     <nav className="ng-stages" aria-label="Этапы плана">
       {stages.map(([key, title], i) => (
-        <button
-          type="button"
-          key={key}
-          aria-current={selected === key ? 'page' : undefined}
-          className={i === current ? 'now' : i < current ? 'passed' : ''}
-          onClick={() => open(key)}
-        >
-          <span>{i < current ? <Icon name="check" size={14} /> : i + 1}</span>
-          {title}
-        </button>
+        <Fragment key={key}>
+          <button
+            type="button"
+            aria-current={selected === key ? 'page' : !selected && i === current ? 'step' : undefined}
+            className={i === current ? 'now' : i < current ? 'passed' : ''}
+            onClick={() => open(key)}
+          >
+            <span>{i < current ? <Icon name="check" size={14} /> : i + 1}</span>
+            {title}
+          </button>
+          {i < stages.length - 1 && <i aria-hidden="true" />}
+        </Fragment>
       ))}
     </nav>
   );
@@ -80,15 +85,18 @@ export function Welcome({
         </h2>
         <p>
           {finance
-            ? 'Создадим план с четырьмя заявками. Ведомства проверят, хватит ли денег, людей и других ресурсов. Как только понадобится ответ человека, вы увидите, кого ждут.'
+            ? 'Минфин отправит четыре заявки на проверку. Агенты обменяются сведениями автоматически. Когда понадобится ваш ответ, здесь появится кнопка перехода в нужный кабинет.'
             : science
               ? 'Минфин должен запустить согласование. Когда Минздрав запросит гарантию, здесь появится форма ответа. Обновлять страницу не нужно.'
               : 'Когда наступит очередь вашего ведомства, здесь появятся доступные действия. Можно открыть кабинет Минфина и пройти учебный пример.'}
         </p>
         {finance ? (
-          <Button onClick={start} disabled={disabled}>
-            Начать согласование <Icon name="arrow" />
-          </Button>
+          <div className="desk-start">
+            <Button onClick={start} disabled={disabled}>
+              Начать согласование <Icon name="arrow" />
+            </Button>
+            <Link to="/exchange?section=plans">Сначала изменить условия</Link>
+          </div>
         ) : (
           <Button onClick={() => switchRole('minfin')}>
             Перейти к Минфину <Icon name="arrow" />
@@ -99,15 +107,15 @@ export function Welcome({
         <strong>Как проходит первый пример</strong>
         <ol>
           {[
-            ['Минфин', 'Создаёт план и начинает проверку'],
-            ['Минздрав', 'Запрашивает гарантию по проекту B'],
-            ['Миннауки', 'Сотрудник подтверждает охват'],
-            ['Минфин', 'Сравнивает новый расчёт с первым'],
-          ].map(([who, what], i) => (
+            ['minfin', 'Вы запускаете согласование'],
+            ['minzdrav', 'Агент запрашивает гарантию для проекта B'],
+            ['minnauki', 'Вы указываете охват и документ'],
+            ['minfin', 'Вы сравниваете результаты и переходите к проверке'],
+          ].map(([login, what], i) => (
             <li key={i}>
-              <span>{i + 1}</span>
+              <DeskIcon login={login} />
               <div>
-                <b>{who}</b>
+                <b>{deskOf(login)?.title}</b>
                 <small>{what}</small>
               </div>
             </li>
@@ -137,6 +145,7 @@ export function NextAction({
     view.status === 'waiting' &&
     last?.waiting_for.some((task) => task.kind === 'admission' && task.subject === 'B');
   if (view.tasks.length || view.approval?.actions.length) return null;
+  let recipient = '';
   let title = '',
     text = '',
     action = null;
@@ -144,6 +153,14 @@ export function NextAction({
     title = view.status === 'returned' ? 'План вернули на доработку' : 'Эта версия уже заменена';
     text = view.reason || 'Результаты этой версии сохранены в истории.';
     if (finance) action = <Button onClick={() => open('edit')}>Открыть условия</Button>;
+    else if (view.status === 'returned') {
+      recipient = 'minfin';
+      action = (
+        <Button onClick={() => switchRole('minfin')}>
+          Перейти к Минфину <Icon name="arrow" />
+        </Button>
+      );
+    }
   } else if (view.status === 'failed') {
     title = 'Согласование остановлено';
     text = view.reason || 'Посмотрите последние записи журнала.';
@@ -151,9 +168,10 @@ export function NextAction({
     title = 'Ведомства проверяют план';
     text = 'Новые сообщения появятся на карте автоматически.';
   } else if (isPending && finance) {
-    title = 'Ждём допуск Минздрава по проекту B';
+    recipient = 'minnauki';
+    title = 'Минздрав ждёт гарантию по проекту B';
     text =
-      'В учебном примере Миннауки подтверждает резерв. Для проверки укажите охват 9 000 и код документа RES-7.';
+      'В Миннауки укажите охват 9 000 и документ RES-7 для учебного примера. После ответа Минфин пересчитает план.';
     action = (
       <Button onClick={() => switchRole('minnauki')}>
         Открыть Миннауки <Icon name="arrow" />
@@ -173,20 +191,26 @@ export function NextAction({
     text = 'Отчёты и фактические показатели собраны в разделе исполнения.';
     action = <Button onClick={() => open('execute')}>К исполнению</Button>;
   } else if (next) {
-    title =
-      'Следующий шаг — ' +
-      (next.step === 'signature' ? 'подпись руководителя Минфина' : agencyName(next.agency));
+    const instructions: Record<string, string> = {
+      control: 'Сверьте расчёт и примите решение',
+      government: 'Согласуйте план или верните его на доработку',
+      parliament: 'Проверьте пределы финансирования',
+      signature: 'Проверьте и подпишите роспись',
+      financing: 'Откройте финансирование по росписи',
+    };
+    title = instructions[next.step] ?? agencyName(next.agency);
     const before = view.runs?.at(-2);
-    const prior = before?.chosen.length
-      ? 'Было ' + choiceText(before.chosen, before.volumes) + ' → теперь '
-      : 'Выбор ';
-    text = last?.effect
-      ? prior +
-        (choiceText(last.chosen, last.volumes) || 'без проектов') +
-        '. В худшем сценарии эффект составит ' +
-        signed(last.effect) +
-        ' млн.'
-      : 'Ведомства закончили проверку. Теперь нужно получить решение.';
+    const was = before && choiceText(before.chosen, before.volumes);
+    const now = last && (choiceText(last.chosen, last.volumes) || 'без проектов');
+    const change = !was
+      ? 'Выбор — ' + now
+      : was === now
+        ? 'Выбор остался прежним — ' + now
+        : 'Вместо ' + was + ' выбраны ' + now;
+    text =
+      last?.effect != null
+        ? change + '. В худшем сценарии эффект составит ' + signed(last.effect) + ' млн.'
+        : 'Ведомства закончили проверку. Теперь нужно получить решение.';
     const pending = before?.waiting_for.find((t) => t.kind === 'admission');
     const result = last?.evidence.find((e) => e.kind === 'admission' && e.subject === pending?.subject);
     if (pending && result && ['allowed', 'denied'].includes(result.decision)) {
@@ -199,27 +223,36 @@ export function NextAction({
         text;
     }
     const target = approvers[next.step];
-    if (target)
+    if (target) {
+      recipient = target[0];
       action = (
         <Button onClick={() => switchRole(target[0])}>
           {target[1]} <Icon name="arrow" />
         </Button>
       );
+    }
   } else {
     title = answered ? 'Ваш ответ принят' : 'Проверка по вашему ведомству завершена';
     text = finance
       ? 'Сравните расчёты и основания выбора.'
       : 'Результат плана доступен Минфину. В вашем кабинете остались сообщения и решения по вашей части.';
   }
-  if (!action && !finance && user.login !== 'minfin' && answered)
+  if (!action && !finance && user.login !== 'minfin' && answered) {
+    recipient = 'minfin';
     action = (
       <Button onClick={() => switchRole('minfin')}>
         К результату Минфина <Icon name="arrow" />
       </Button>
     );
+  }
   return (
-    <section className="ng-action">
-      <div>
+    <section
+      className={'ng-action' + (recipient ? ' desk-handoff' : '')}
+      style={recipient ? deskColor(recipient) : undefined}
+    >
+      {recipient && <DeskIcon login={recipient} />}
+      <div className="desk-instruction">
+        {recipient && <strong>Следующий кабинет · {deskOf(recipient)?.title}</strong>}
         <h2>{title}</h2>
         <p>{text}</p>
       </div>
@@ -236,9 +269,19 @@ export function AgencyIndex({ user }: { user: SessionUser }) {
       <p>Выберите кабинет для учебного показа. Доступ к данным проверяется при входе.</p>
       <div className="ng-agencies">
         {DEMO_SEATS.map(({ login, title, role }) => (
-          <button key={login} type="button" disabled={user.login === login} onClick={() => switchRole(login)}>
+          <button
+            key={login}
+            style={deskColor(login)}
+            type="button"
+            disabled={user.login === login}
+            onClick={() => switchRole(login)}
+          >
+            <DeskIcon login={login} />
             <span>
-              <b>{title}</b>
+              <b>
+                {title}
+                {user.login === login && ' · вы здесь'}
+              </b>
               <small>{role}</small>
             </span>
             <Icon name={user.login === login ? 'check' : 'chevron'} size={16} />

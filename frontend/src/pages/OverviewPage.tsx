@@ -135,7 +135,7 @@ export default function OverviewPage() {
       <>
         <PageHeader
           title="Обзор"
-          description="Рабочее место сотрудника Минфина: бюджет, обязательства, заявки и выбор проектов."
+          description="Здесь можно проверить бюджет и сравнить проекты. Калькулятор не отправляет заявки ведомствам."
         />
         <EmptyState
           icon="layers"

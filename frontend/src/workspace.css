@@ -189,7 +189,7 @@ select.input,
 .ng-login {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(470px, 1fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(490px, 1fr);
   background: #fff;
 }
 .ng-poster {
@@ -280,42 +280,6 @@ select.input,
   padding: 13px;
   font-size: 15px;
   margin-top: 3px;
-}
-.ng-presets {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin: 11px 0 3px;
-}
-.ng-presets button {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 12px;
-  color: var(--ink);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  background: var(--surface);
-}
-.ng-presets button[aria-pressed='true'],
-.ng-presets button:hover {
-  background: var(--teal-soft);
-  border-color: #94c2b9;
-  color: var(--teal-dark);
-}
-.ng-directory {
-  display: grid;
-  gap: 6px;
-  margin: 20px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-.ng-directory select.input {
-  font-size: 13px;
-  width: 100%;
-  min-width: 0;
 }
 .ng-work .report-group h4 {
   font-size: 15px;
@@ -421,37 +385,6 @@ select.input,
   padding: 8px 10px;
   min-height: 38px;
 }
-.ng-account {
-  border-top: 1px solid #315062;
-  padding: 19px 6px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.ng-account b,
-.ng-account small {
-  display: block;
-  color: white;
-  font-size: 13px;
-  font-weight: 600;
-}
-.ng-account small {
-  color: #b4cad8;
-  font-size: 12px;
-  font-weight: 400;
-}
-.ng-stamp {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  background: #325467;
-  color: #cbf5eb;
-  border-radius: 50%;
-  font-weight: 600;
-  font-size: 12px;
-}
 .ng-bar {
   display: flex;
   align-items: center;
@@ -476,41 +409,9 @@ select.input,
 .ng-crumb span {
   color: var(--border-strong);
 }
-.ng-exit {
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 13px;
-  padding: 6px 0;
-}
-.ng-exit:hover {
-  color: var(--ink);
-  text-decoration: underline;
-}
 .ng-workspace {
   min-width: 0;
 }
-.ng-context,
-.ng-status {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 15px;
-}
-.ng-context {
-  justify-content: space-between;
-  margin-bottom: 15px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.ng-context label {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ng-context select,
 .story-tools select {
   color: var(--ink);
   font-size: 13px;
@@ -522,20 +423,6 @@ select.input,
   max-width: 100%;
   cursor: pointer;
 }
-.ng-status time {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-}
-.ng-stages {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 4px;
-  margin: 0 0 18px;
-  border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
-}
-.ng-stages button,
 .ng-subnav button {
   display: inline-flex;
   align-items: center;
@@ -550,36 +437,11 @@ select.input,
   padding: 11px 7px;
   margin-bottom: -1px;
 }
-.ng-stages button span {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--border-strong);
-  font-size: 12px;
-}
-.ng-stages .now {
-  color: var(--ink);
-  font-weight: 650;
-}
-.ng-stages .now span {
-  background: var(--teal);
-  color: white;
-  border-color: transparent;
-}
-.ng-stages .passed span {
-  color: var(--teal);
-  background: var(--teal-soft);
-  border-color: var(--teal-line);
-}
-.ng-stages button[aria-current='page'],
 .ng-subnav button[aria-current='page'] {
   border-color: var(--teal);
   color: var(--teal);
   font-weight: 650;
 }
-.ng-stages button:hover,
 .ng-subnav button:hover {
   color: var(--teal);
   background: var(--surface-3);
@@ -747,27 +609,6 @@ select.input,
   font-size: 24px;
   letter-spacing: -0.025em;
 }
-.exchange-run,
-.exchange-run.is-muted {
-  border-radius: 8px;
-  background: var(--surface-2);
-  border-color: var(--border);
-}
-.exchange-run:not(.is-muted) {
-  background: #f1f8f6;
-  border-color: var(--teal-line);
-}
-.exchange-run p {
-  line-height: 1.5;
-}
-.ng-log > summary {
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 13px;
-}
-.ng-log[open] > summary {
-  margin-bottom: 16px;
-}
 .ng-work .exchange-steps {
   gap: 6px;
 }
@@ -852,9 +693,6 @@ select.input,
     gap: 9px;
     font-size: 13px;
   }
-  .ng-status time {
-    display: none;
-  }
 }
 @media (max-width: 1040px) {
   .ng-work {
@@ -870,9 +708,6 @@ select.input,
     padding: 9px 16px;
     height: auto;
     position: static;
-  }
-  .ng-account {
-    display: none;
   }
   .ng-side nav,
   .ng-tools {
@@ -910,9 +745,6 @@ select.input,
   .ng-side {
     gap: 7px;
   }
-  .ng-status time {
-    display: none;
-  }
   .ng-bar {
     min-height: 50px;
     padding-block: 8px;
@@ -946,14 +778,6 @@ select.input,
   .ng-signin {
     padding: 45px 22px;
   }
-  .ng-stages {
-    gap: 3px;
-  }
-  .ng-stages button {
-    padding: 9px 3px;
-    font-size: 12px;
-    gap: 5px;
-  }
   .flow-letter {
     border-left: 0;
     border-top: 1px solid var(--border);
@@ -963,13 +787,6 @@ select.input,
   }
   .ng-workspace .form-grid--3 {
     grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
-  }
-  .ng-context {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .ng-context label {
-    max-width: 100%;
   }
 }
 @media (max-width: 690px) {
@@ -1021,34 +838,12 @@ select.input,
   .ng-bar .btn {
     flex: none;
   }
-  .ng-context label > span {
-    display: none;
-  }
-  .ng-context select {
-    width: 100%;
-  }
   .ng-subnav {
     gap: 5px;
   }
   .ng-subnav button {
     font-size: 13px;
     padding: 9px 7px;
-  }
-  .ng-stages {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: start;
-    border: none;
-  }
-  .ng-stages button {
-    flex-direction: column;
-    gap: 5px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    font-size: 11px;
-    line-height: 1.15;
-    min-height: 59px;
-    text-align: center;
   }
   .card,
   .flow-letter {
@@ -1066,10 +861,6 @@ select.input,
   }
   .ng-action .btn {
     flex: 1 1 auto;
-  }
-  .ng-status {
-    gap: 8px;
-    font-size: 12px;
   }
   .ng-work .page-head {
     align-items: flex-start;
@@ -1103,22 +894,6 @@ select.input,
   .ng-tools a svg {
     display: none;
   }
-  .ng-stages {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .ng-stages button {
-    flex-direction: row;
-    min-height: 36px;
-    gap: 4px;
-    font-size: 12px;
-    padding: 4px;
-  }
-  .ng-stages button span {
-    width: 18px;
-    height: 18px;
-  }
   .ng-side .ng-brand svg {
     width: 21px;
   }
@@ -1126,9 +901,7 @@ select.input,
 @media print {
   .ng-side,
   .ng-bar,
-  .ng-stages,
-  .ng-subnav,
-  .ng-logout {
+  .ng-subnav {
     display: none !important;
   }
   .ng-work,
@@ -1261,6 +1034,11 @@ select.input,
 .ng-calculator .plan-meta-main {
   flex: 1 1 270px;
 }
+@media (max-width: 1040px) {
+  .ng-calculator .plan-meta-main {
+    flex-basis: auto;
+  }
+}
 .ng-calculator .plan-name {
   overflow-wrap: anywhere;
   white-space: normal;
@@ -1294,9 +1072,6 @@ select.input,
   padding: 42px;
   text-align: center;
   color: var(--muted);
-}
-.ng-work .exchange-run .exchange-choice {
-  font-size: 26px;
 }
 .ng-work .data-table thead th {
   letter-spacing: 0.02em;
@@ -1336,9 +1111,6 @@ select.input,
   margin-bottom: 12px;
   overflow-wrap: anywhere;
 }
-.ng-context .ng-status {
-  font-size: 12px;
-}
 .ng-workspace .ng-example h3 {
   margin: 0;
 }
@@ -1355,12 +1127,6 @@ select.input,
   }
   .ng-workspace .page-title {
     font-size: 28px;
-  }
-  .ng-context {
-    margin-bottom: 8px;
-  }
-  .ng-stages {
-    margin-bottom: 13px;
   }
   .ng-action {
     padding: 12px 18px;
@@ -1420,351 +1186,34 @@ select.input,
     overflow-wrap: anywhere;
   }
 }
-
-/* Общая схема плана и переходы между кабинетами. */
-.atlas-board,
-.atlas-bottom,
-.review-board,
 .story-log,
 .story-runs,
 .outcomes {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.atlas-diagram {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) 9% minmax(0, 2fr) 9% minmax(0, 1.05fr);
-  align-items: center;
-  padding: 18px 22px;
-  border: 1px solid var(--border-soft);
-  border-radius: 10px;
-  background-color: #f6fafb;
-  background-image: radial-gradient(#d5dfe6 0.8px, transparent 1px);
-  background-size: 15px 15px;
-}
-.atlas-bookend {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--border-strong);
-  color: var(--ink);
-  background: white;
-  border-radius: 9px;
-  text-decoration: none;
-}
-.atlas-bookend:last-child {
-  color: white;
-  background: var(--navy);
-  border-color: var(--navy);
-}
-.atlas-bookend small,
-.atlas-eyebrow {
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--teal);
-}
-.atlas-bookend b {
-  font-size: 21px;
-  line-height: 1.2;
-}
-.atlas-bookend span {
-  font-size: 13px;
-}
-.atlas-bookend em {
-  color: var(--teal);
-  font-size: 13px;
-  font-weight: 600;
-  font-style: normal;
-  margin-top: 8px;
-}
-.atlas-bookend:last-child :is(small, em) {
-  color: #90e6d2;
-}
-.atlas-bookend:hover,
-.atlas-branches button:hover {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 2px var(--teal-line);
-}
-.atlas-fork {
-  width: 100%;
-  height: 100%;
-  align-self: stretch;
-}
-.atlas-fork path {
-  fill: none;
-  stroke: #9bafbb;
-  stroke-width: 1.5;
-}
-.atlas-fork .chosen {
-  stroke: var(--teal);
-  stroke-width: 2.5;
-}
-.atlas-branches {
-  display: grid;
-  grid-auto-rows: 1fr;
-  min-width: 0;
-}
-.atlas-branches button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-  gap: 8px;
-  padding: 10px 14px;
-  min-height: 44px;
-  background: white;
-  color: var(--ink);
-  border: 1px solid var(--border-strong);
-  border-radius: 7px;
-  margin: 4px 0;
-}
-.atlas-branches button[aria-pressed='true'] {
-  color: var(--teal-dark);
-  background: var(--teal-soft);
-  border-color: var(--teal);
-}
-.atlas-branches span {
-  font-size: 12px;
-  color: var(--muted);
-  text-align: right;
-}
 .ng-work .attention {
   color: #934309;
   font-weight: 650;
 }
-.atlas-explain {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  align-items: center;
-  gap: 32px;
-  margin-top: 18px;
-}
-.atlas-explain h3,
 .scenarios h3,
-.review-board h3,
 .outcomes h3 {
   margin: 4px 0 7px;
   font-size: 17px;
   font-weight: 650;
   line-height: 1.3;
 }
-.atlas-explain p,
-.atlas-bottom p,
-.scenarios p,
-.verdict p {
+.scenarios p {
   margin: 5px 0;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
 }
-.atlas-bottom p {
-  margin-top: 16px;
-}
-.atlas-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 9px 0;
-}
-.atlas-facts span {
-  background: var(--surface-3);
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-}
-.atlas-lanes > small {
-  font-size: 12px;
-  color: var(--muted);
-}
-.lane {
-  display: grid;
-  grid-template-columns: 1fr 1.65fr 1fr;
-  align-items: stretch;
-  gap: 9px;
-  margin: 8px 0;
-}
-.lane-role {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px 4px;
-  line-height: 1.25;
-  color: var(--ink);
-  border-radius: 7px;
-  border: 1px solid var(--border);
-  background: white;
-  font-weight: 600;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.lane-role:disabled {
-  background: var(--navy);
-  border-color: var(--navy);
-  color: white;
-  opacity: 1;
-  cursor: default;
-}
-.lane-role:not(:disabled):hover {
-  background: var(--teal-soft);
-  border-color: var(--teal);
-}
-.lane-role small {
-  font-weight: 400;
-  color: #9be9d2;
-  display: block;
-  width: 100%;
-}
-.lane > div {
-  display: grid;
-  gap: 2px;
-  align-content: center;
-}
-.lane .outgoing,
-.lane .incoming {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 27px;
-  padding: 3px 14px;
-  text-align: center;
-  line-height: 1.25;
-  font-size: 12px;
-  font-weight: 550;
-  color: #365687;
-  border-bottom: 1px solid currentColor;
-}
-.lane .incoming {
-  color: var(--teal);
-}
-.lane svg {
-  flex-shrink: 0;
-}
-.lane span svg {
-  position: absolute;
-  right: -2px;
-  bottom: -8.5px;
-}
-.lane .incoming svg {
-  left: -2px;
-  transform: rotate(180deg);
-}
-/* Решение и сверка */
-.verdict {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 17px;
-  padding: 17px 20px;
-  border-radius: 8px;
-  background: #edf8f3;
-  border: 1px solid var(--teal-line);
-}
-.verdict h3 {
-  font-size: 20px;
-  margin-top: 0;
-  color: var(--teal-dark);
-}
-.verdict .review-figures {
-  color: var(--ink);
-  margin: 7px 0;
-  font-weight: 500;
-}
-.verdict-buttons {
-  display: grid;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.return-form {
-  flex: 1 0 38%;
-  min-width: 0;
-}
-.review-board .bad {
-  background: #fff3ec;
-  border-color: #efc5ad;
-  color: #913912;
-}
-.review-board .bad h3 {
-  color: #913912;
-}
-.review-checks {
-  margin-top: 20px;
-}
-.review-checks h3 span,
 .scenarios h3 span {
   color: var(--muted);
   font-weight: 450;
   font-size: 14px;
   margin-left: 10px;
-}
-.review-checks ul {
-  display: grid;
-  list-style: none;
-  padding: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 18px;
-  margin: 10px 0;
-}
-.review-checks li {
-  display: flex;
-  gap: 7px;
-  line-height: 1.33;
-  align-items: flex-start;
-  padding: 8px 2px;
-  border-top: 1px solid var(--border-soft);
-  font-size: 13px;
-}
-.review-checks svg {
-  flex: none;
-  color: var(--teal);
-  margin-top: 1px;
-}
-.review-checks .bad {
-  grid-column: 1/-1;
-  padding-inline: 8px;
-}
-.review-checks .bad svg {
-  color: #913912;
-}
-.review-checks small,
-.review-route small {
-  display: block;
-  font-size: 12px;
-}
-.review-route {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
-}
-.review-route li {
-  padding: 10px 9px;
-  border-top: 3px solid var(--border);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 13px;
-}
-.review-route .current {
-  color: #244b7a;
-  background: #edf4fd;
-  border-top-color: #41699c;
-}
-.review-route .approved {
-  background: #edf8f3;
-  border-top-color: var(--teal);
-  color: var(--teal-dark);
-}
-.review-route .returned {
-  background: var(--warning-soft);
-  color: var(--warning);
-  border-top-color: var(--warning);
 }
 /* Переписка */
 .story-tools {
@@ -1948,10 +1397,6 @@ select.input,
 .result-tabs {
   margin-top: 14px;
 }
-.story-runs .exchange-run.run-picked {
-  border-color: var(--teal-line);
-  background: #f5faf8;
-}
 .scenarios {
   margin: 14px 0 0;
 }
@@ -2023,40 +1468,12 @@ select.input,
 }
 
 @media (max-width: 1210px) {
-  .atlas-explain {
-    gap: 16px;
-  }
-  .atlas-diagram {
-    grid-template-columns: 1fr 6% 1.75fr 6% 1fr;
-    padding: 12px;
-  }
-  .atlas-bookend {
-    padding: 10px;
-  }
-  .atlas-branches button {
-    padding: 9px;
-  }
   .scenario-list button {
     gap: 9px;
     font-size: 13px;
   }
 }
 @media (max-width: 900px) {
-  .atlas-explain {
-    grid-template-columns: 1fr;
-  }
-  .verdict {
-    flex-wrap: wrap;
-  }
-  .verdict-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    flex-shrink: 1;
-  }
-  .return-form {
-    flex: 1 0 100%;
-  }
-  .review-checks ul,
   .scenario-definitions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2078,62 +1495,6 @@ select.input,
   }
 }
 @media (max-width: 720px) {
-  .atlas-diagram {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .atlas-bookend,
-  .atlas-branches button {
-    gap: 5px;
-  }
-  .atlas-fork {
-    height: 13px;
-    align-self: center;
-    width: 2px;
-    background: var(--teal-line);
-  }
-  .atlas-fork path {
-    display: none;
-  }
-  .atlas-bookend em {
-    margin-top: 0;
-  }
-  .atlas-explain {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lane {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
-    gap: 4px;
-  }
-  .lane-role {
-    font-size: 12px;
-  }
-  .lane span.incoming,
-  .lane span.outgoing {
-    font-size: 11px;
-    padding: 2px 6px;
-  }
-  .review-route {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-  .review-route li {
-    border-top: 0;
-    border-left: 3px solid var(--border-strong);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .review-route .approved {
-    border-color: var(--teal);
-  }
-  .review-route .current {
-    border-color: #41699c;
-  }
-  .review-checks ul,
   .story-body,
   .scenario-definitions {
     grid-template-columns: minmax(0, 1fr);
@@ -2170,35 +1531,6 @@ select.input,
     display: block;
     margin-left: 0;
   }
-  .verdict {
-    padding: 12px;
-    gap: 8px;
-  }
-  .verdict-buttons,
-  .verdict-buttons .btn {
-    width: 100%;
-  }
-  .review-board h3 {
-    font-size: 17px;
-  }
-}
-.lane a {
-  text-decoration: none;
-  min-width: 0;
-}
-.lane a:hover span {
-  background-color: var(--surface-3);
-}
-.lane a b {
-  font-size: 11px;
-  padding: 2px 6px;
-  margin-left: 4px;
-  border-radius: 4px;
-  color: #fff;
-  background: #2e567a;
-}
-.lane .incoming b {
-  background: var(--teal);
 }
 .story-list {
   position: relative;
@@ -2211,17 +1543,6 @@ select.input,
 }
 .story-row.out .story-dir svg {
   transform: rotate(-45deg);
-}
-.atlas-projects {
-  display: grid;
-  gap: 2px;
-}
-.atlas-projects span {
-  font-size: 12px;
-  color: var(--muted);
-}
-.story-runs .exchange-runs {
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
 }
 .ng-work .story-json {
   max-height: 60vh;

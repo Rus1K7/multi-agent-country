@@ -37,7 +37,13 @@ export function OtherTasks({
             if (!active) return;
             const task = data.tasks[0];
             const caption = task
-              ? agencyName(task.sender) + ' · ' + messageName(task.type)
+              ? [
+                  agencyName(task.sender),
+                  messageName(task.type),
+                  task.project_code && 'проект ' + task.project_code,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
               : data.approval?.actions.length
                 ? 'Нужно решение по плану'
                 : '';
@@ -56,15 +62,18 @@ export function OtherTasks({
       active = false;
     };
   }, [items, current]);
-  const remaining = [...tasks].filter(([id]) => id !== current);
+  const remaining = items.flatMap(({ process_id: id, plan_name: name }) => {
+    const task = tasks.get(id);
+    return task && id !== current ? [{ id, name, caption: task.caption }] : [];
+  });
   if (!remaining.length) return null;
   return (
-    <aside className="ng-reminders">
+    <aside className="ng-reminders agency-reminders">
       <b>Ещё требуют ответа · {remaining.length}</b>
-      {remaining.map(([id, item]) => (
+      {remaining.map(({ id, name, caption }) => (
         <button type="button" key={id} onClick={() => onOpen(id)}>
-          <b>{id}</b>
-          {item.caption}
+          <b>{name ? name + ' · ' + id : id}</b>
+          <span>{caption}</span>
           <Icon name="arrow" size={16} />
         </button>
       ))}

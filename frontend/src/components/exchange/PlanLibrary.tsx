@@ -140,7 +140,7 @@ export function PlanLibrary({
           <Link
             key={item.process_id}
             className="ng-plan-row"
-            to={'/exchange?section=plans&stage=map&process=' + encodeURIComponent(item.process_id)}
+            to={'/exchange?process=' + encodeURIComponent(item.process_id)}
           >
             <span>
               <b>

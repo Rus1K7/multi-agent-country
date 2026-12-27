@@ -1,0 +1,332 @@
+/* Решение и адресат видны одновременно. На карте тот же маршрут идёт слева направо. */
+.ng-work .review-board.card {
+  padding: 0;
+  overflow: clip;
+  overflow-wrap: anywhere;
+}
+.ng-work .review-board.card .card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-flow: row wrap;
+  gap: 8px;
+  padding: 16px 22px;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+}
+.review-board .text-link,
+.review-count,
+.review-destination,
+.review-subject,
+.verdict-buttons,
+.review-retry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(266px, 28%, 360px);
+}
+.review-layout .verdict {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 22px;
+  gap: 18px;
+}
+.review-subject,
+.verdict-buttons,
+.review-retry {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.review-board .review-subject h3 {
+  font-size: clamp(20px, 1.65vw, 26px);
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.review-count {
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: var(--success);
+  background: var(--success-soft);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.review-figures,
+.review-caps dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.review-figures {
+  align-items: end;
+}
+.review-figures > div {
+  flex: 1 1 124px;
+  padding-right: 10px;
+}
+.review-board dt,
+.review-caps p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.review-board dd {
+  color: var(--navy);
+  font-weight: 650;
+  font-size: 19px;
+  margin: 2px 0 0;
+  line-height: 1.3;
+}
+.review-caps {
+  padding: 12px 16px;
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+.review-caps dl {
+  margin-top: 8px;
+}
+.review-caps dl > div {
+  flex: 1 1 135px;
+  align-self: end;
+  padding-right: 6px;
+}
+.review-caps dd {
+  font-size: 16px;
+}
+.review-destination,
+.review-retry p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.42;
+  color: var(--ink);
+}
+.review-destination svg {
+  color: var(--teal);
+  flex-shrink: 0;
+}
+.review-mismatch,
+.bad .review-count,
+.review-checks li.bad {
+  color: var(--danger-dark);
+  background: var(--danger-soft);
+}
+.review-mismatch {
+  display: grid;
+  gap: 4px;
+  border-left: 3px solid var(--danger);
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.review-board .return-form {
+  display: grid;
+  gap: 12px;
+}
+.review-route {
+  display: grid;
+  row-gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.review-board > .review-route {
+  padding: 20px 22px;
+}
+.review-route li {
+  position: relative;
+  display: flex;
+  gap: 10px;
+}
+.review-route li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 29px auto -7px 12px;
+  width: 1px;
+  background: var(--border-strong);
+}
+.review-route li.approved::after {
+  background: var(--success);
+}
+.review-dot {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  font-weight: 650;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+.review-route .approved .review-dot {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
+}
+.review-route .returned .review-dot {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: transparent;
+}
+.review-route .current .review-dot {
+  background: var(--teal);
+  color: white;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-soft);
+}
+.review-route strong,
+.review-route small {
+  display: block;
+}
+.review-route strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.review-route small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.review-route time {
+  display: inline-block;
+}
+.review-mismatch + .review-route {
+  margin-top: 12px;
+}
+.review-board .review-mismatch + .review-route {
+  margin-top: 0;
+}
+.review-route .current strong,
+.review-route .current {
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+.review-route .returned {
+  color: var(--danger-dark);
+}
+.review-layout .review-route {
+  padding: 20px;
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.review-checks {
+  border-top: 1px solid var(--border);
+  padding: 18px 22px;
+}
+.review-checks h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.review-checks h3 span {
+  margin-left: 10px;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+.review-checks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  column-gap: 20px;
+}
+.review-checks li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  border-top: 1px solid var(--border-soft);
+  padding: 9px 0;
+}
+.review-checks li svg {
+  color: var(--success);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.review-checks li.bad {
+  grid-column: 1/-1;
+  padding-inline: 8px;
+}
+.review-checks li.bad svg {
+  color: inherit;
+}
+.review-checks small {
+  display: block;
+  font-size: 12px;
+}
+@media (min-width: 761px) {
+  :not(.review-layout) > .review-route {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  :not(.review-layout) > .review-route li {
+    flex-direction: column;
+    padding-right: 10px;
+  }
+  :not(.review-layout) > .review-route li:not(:last-child)::after {
+    inset: 12px 4px auto 29px;
+    height: 1px;
+    width: auto;
+  }
+}
+@media (max-width: 980px) {
+  .review-layout {
+    grid-template-columns: 1fr;
+  }
+  .review-layout .review-route {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 760px) {
+  .ng-work .review-board.card .card-head {
+    padding: 12px 16px;
+  }
+  .ng-work .review-board.card .card-actions {
+    width: auto;
+  }
+  .review-layout .verdict,
+  .review-board .review-route,
+  .review-checks {
+    padding: 16px;
+  }
+  .review-layout .verdict {
+    gap: 12px;
+  }
+  .review-caps {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 510px) {
+  .verdict-buttons .btn {
+    width: 100%;
+  }
+  .review-figures > div {
+    flex-basis: 0;
+    padding-right: 4px;
+  }
+  .review-figures > div:last-child {
+    flex-grow: 1.4;
+  }
+  .review-board dd {
+    font-size: 16px;
+  }
+  .review-board dt {
+    font-size: 12px;
+  }
+  .review-caps dl > div {
+    flex-basis: 50%;
+  }
+}

@@ -15,7 +15,29 @@ import type { JournalEntry, ProcessView } from '../../api/exchangeClient';
 import { DEMO_SEATS } from '../../lib/seats';
 import { useSeat } from '../../pages/SeatShell';
 import { Button, Icon, Card, CardHead, Modal } from '../ui';
+import { DeskIcon } from '../DeskIdentity';
 import { formatDateTime } from '../../lib/dates';
+import '../../agency-inbox.css';
+
+function Participant({ agency }: { agency: string }) {
+  const seat = DEMO_SEATS.find((desk) => desk.agency === agency);
+  return (
+    <span className="message-party">
+      {seat && <DeskIcon login={seat.login} />}
+      {agencyName(agency)}
+    </span>
+  );
+}
+
+export function MessageRoute({ sender, recipient }: { sender: string; recipient: string }) {
+  return (
+    <span className="message-route">
+      <Participant agency={sender} />
+      <Icon name="arrow" size={15} />
+      <Participant agency={recipient} />
+    </span>
+  );
+}
 
 function brief(step: Step) {
   const e = step.event,
@@ -94,28 +116,21 @@ function Letter({ step, view }: { step: Step; view: ProcessView }) {
   const data = Object.entries(e.payload ?? {});
   const task = view.tasks.some((t) => t.request_id === e.event_id);
   return (
-    <section className="flow-letter" aria-label="Выбранное сообщение">
+    <section className="flow-letter" aria-label="Выбранное сообщение" tabIndex={-1}>
       <div className="flow-letter-head">
-        <span>{agencyName(e.sender)}</span>
-        <Icon name="arrow" size={15} />
-        <span>{agencyName(e.recipient)}</span>
+        <MessageRoute sender={e.sender} recipient={e.recipient} />
       </div>
-      <h3>{messageName(e.type).replace(/^./, (c) => c.toLocaleUpperCase('ru'))}</h3>
+      <h3>
+        {messageName(e.type).replace(/^./, (c) => c.toLocaleUpperCase('ru'))}
+        {e.payload?.project_code && isProject(String(e.payload.project_code))
+          ? ' · проект ' + e.payload.project_code
+          : null}
+      </h3>
       <div className="flow-time">
         <time dateTime={e.at}>{new Date(e.at).toLocaleTimeString('ru-RU')}</time>
-        {task ? ' · Нужен ваш ответ' : e.sender === view.agency ? ' · Отправлено' : ' · Получено'}
+        {e.sender === view.agency ? ' · Отправлено' : ' · Получено'}
       </div>
       <p className="story-brief">{brief(step)}</p>
-      {data.length > 0 && (
-        <dl className="flow-data">
-          {data.map(([name, value]) => (
-            <div key={name}>
-              <dt>{name === 'project_code' && !isProject(String(value)) ? 'Предмет' : fieldLabel(name)}</dt>
-              <dd>{fieldValue(value)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
       {step.rules.map((rule) => (
         <div className="flow-rule" key={rule.cursor}>
           <Link
@@ -128,13 +143,34 @@ function Letter({ step, view }: { step: Step; view: ProcessView }) {
           <p>{rule.explanation?.replace(/\b(allowed|denied|unknown)\b/g, (code) => fieldValue(code))}</p>
         </div>
       ))}
-      {peer && peer.agency !== view.agency && (
-        <Button size="sm" variant="secondary" onClick={() => switchRole(peer.login, e.cursor)}>
-          <Icon name="refresh" size={14} />
-          {e.sender === view.agency ? 'Открыть у получателя' : 'Открыть у отправителя'}
-        </Button>
+      <div className="flow-actions">
+        {task && (
+          <Link
+            className="btn btn--primary btn--sm"
+            to={'/exchange?process=' + encodeURIComponent(view.process_id)}
+            state={{ requestId: e.event_id }}
+          >
+            Ответить на запрос <Icon name="arrow" size={14} />
+          </Link>
+        )}
+        {peer && peer.agency !== view.agency && (
+          <Button size="sm" variant="secondary" onClick={() => switchRole(peer.login, e.cursor)}>
+            <Icon name="refresh" size={14} />
+            {e.sender === view.agency ? 'Открыть у получателя' : 'Открыть у отправителя'}
+          </Button>
+        )}
+        <DataButton entry={e} />
+      </div>
+      {data.length > 0 && (
+        <dl className="flow-data">
+          {data.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name === 'project_code' && !isProject(String(value)) ? 'Предмет' : fieldLabel(name)}</dt>
+              <dd>{fieldValue(value)}</dd>
+            </div>
+          ))}
+        </dl>
       )}
-      <DataButton entry={e} />
     </section>
   );
 }
@@ -160,6 +196,9 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
         const caption = step ? brief(step) : eventText.text;
         const direction = step ? (e.sender === view.agency ? 'out' : 'in') : 'system';
         const haystack = [
+          agencyName(e.sender),
+          agencyName(e.recipient),
+          messageName(e.type),
           eventText.title,
           caption,
           e.rule,
@@ -192,6 +231,18 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
   const selected = rows.find((r) => r.e.cursor === chosen) ?? rows[0];
   const remembered = selected?.e.cursor === chosen;
   const listRef = useRef<HTMLDivElement>(null);
+  function choose(cursor: string) {
+    setChosen(cursor);
+    if (window.matchMedia('(max-width: 720px)').matches) {
+      requestAnimationFrame(() => {
+        const detail = listRef.current?.nextElementSibling;
+        if (detail instanceof HTMLElement) {
+          detail.focus({ preventScroll: true });
+          detail.scrollIntoView({ block: 'start' });
+        }
+      });
+    }
+  }
   useEffect(() => {
     if (!remembered || !listRef.current) return;
     const list = listRef.current;
@@ -229,7 +280,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
     <Card className="story-log">
       <CardHead
         title="Журнал обмена"
-        subtitle="Сначала новые записи. Выберите строку, чтобы увидеть данные и основание решения. В журнале только события вашего ведомства."
+        subtitle={agencyName(view.agency) + ' · Сначала новые записи'}
         actions={
           <Link className="text-link" to={'/exchange?section=atlas&process=' + view.process_id}>
             Карта плана →
@@ -241,7 +292,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
           className="input"
           type="search"
           aria-label="Поиск по журналу"
-          placeholder="Найти сообщение, документ или правило"
+          placeholder="Сообщение, документ или правило"
           value={needle}
           onChange={(e) => {
             setNeedle(e.target.value);
@@ -276,7 +327,6 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
             setChannel('all');
             setPeer(e.target.value);
             setChosen(null);
-            if (channel === 'system') setChannel('all');
           }}
         >
           <option value="">Все участники</option>
@@ -307,6 +357,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
           ] as const
         ).map(([key, title]) => {
           const n = key === 'all' ? hits.length : hits.filter((r) => r.direction === key).length;
+          if (key === 'system' && !n && channel !== key) return null;
           return (
             <button
               type="button"
@@ -334,7 +385,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
                   key={e.cursor}
                   aria-pressed={selected.e.cursor === e.cursor}
                   className={'story-row ' + direction}
-                  onClick={() => setChosen(e.cursor)}
+                  onClick={() => choose(e.cursor)}
                 >
                   <span className="story-dir">
                     <Icon name={step ? 'arrow' : 'document'} size={15} />
@@ -346,8 +397,13 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
                     </span>
                     <b>
                       {step ? messageName(e.type) : eventText.title}
-                      {code ? ' · ' + subjectName(String(code)) : ''}
+                      {code
+                        ? ' · ' + (isProject(String(code)) ? 'проект ' : '') + subjectName(String(code))
+                        : ''}
                     </b>
+                    {view.tasks.some((task) => task.request_id === e.event_id) && (
+                      <small>Нужен ваш ответ</small>
+                    )}
                     {caption && <span className="story-summary">{caption}</span>}
                     {step && step.rules.length > 0 && (
                       <small>{step.rules.map((r) => 'правило ' + r.rule).join(' · ')}</small>
@@ -360,7 +416,7 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
           {selected.step ? (
             <Letter view={view} step={selected.step} />
           ) : (
-            <section className="flow-letter">
+            <section className="flow-letter" tabIndex={-1}>
               <span className="flow-time">{formatDateTime(selected.e.at)}</span>
               <h3>{selected.eventText.title}</h3>
               <p>{selected.caption}</p>
