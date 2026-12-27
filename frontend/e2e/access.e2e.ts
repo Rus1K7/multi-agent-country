@@ -15,9 +15,15 @@ test('чужая роль не видит сметы, протокол и ста
   await expect(government.getByRole('heading', { name: 'Основания' })).toBeVisible();
   await expect(government.getByRole('heading', { name: 'Все наборы' })).toHaveCount(0);
 
-  // Старое рабочее место: примеры открыты всем, планы сервера — только Минфину.
+  // Старое рабочее место: планы сервера — только Минфину, примеры открыты всем.
   expect((await request.get('http://localhost:8000/api/plans')).status()).toBe(401);
-  await page.goto('/#/overview');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Вход для ведомств' })).toBeVisible();
+  await page.getByRole('link', { name: 'Рабочее место Минфина первой версии' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Режим работы' });
+  await expect(dialog.getByLabel('Логин Минфина')).toBeVisible();
+  await dialog.getByText('Локальные примеры', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Применить' }).click();
   await expect(page.getByText('Режим: локальные примеры')).toBeVisible();
 });
 

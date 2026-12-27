@@ -105,11 +105,12 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Основной режим — серверный (ТЗ, задача B1). Локальные примеры человек выбирает сам. */
 function readMode(): ApiMode {
   try {
-    return window.localStorage.getItem('nordgard.mode') === 'server' ? 'server' : 'examples';
+    return window.localStorage.getItem('nordgard.mode') === 'examples' ? 'examples' : 'server';
   } catch {
-    return 'examples';
+    return 'server';
   }
 }
 

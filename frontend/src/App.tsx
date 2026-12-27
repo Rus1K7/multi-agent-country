@@ -19,6 +19,7 @@ export default function App() {
     <Routes>
       {/* Отдельно от рабочего места Минфина: чужое ведомство не загружает его данные. */}
       <Route element={<SeatShell />}>
+        <Route index element={<Navigate to="/exchange" replace />} />
         <Route path="exchange" element={<ExchangePage />} />
         <Route path="knowledge" element={<KnowledgePage />} />
         <Route path="protocol" element={<ProtocolPage />} />
@@ -31,7 +32,6 @@ export default function App() {
           </AppProvider>
         }
       >
-        <Route index element={<Navigate to="/overview" replace />} />
         <Route path="overview" element={<OverviewPage />} />
         <Route path="budget" element={<BudgetPage />} />
         <Route path="obligations" element={<ObligationsPage />} />
@@ -39,7 +39,7 @@ export default function App() {
         <Route path="result" element={<ResultPage />} />
         <Route path="history" element={<HistoryPage />} />
         <Route path="checks" element={<ChecksPage />} />
-        <Route path="*" element={<Navigate to="/overview" replace />} />
+        <Route path="*" element={<Navigate to="/exchange" replace />} />
       </Route>
     </Routes>
   );

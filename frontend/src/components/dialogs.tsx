@@ -179,6 +179,7 @@ function ModeDialogContent() {
               </div>
             </div>
           )}
+          {signedIn ? null : <p className="field-hint">Учебный пароль задан в файле .env.example.</p>}
           {error ? <p className="field-error" role="alert">{error}</p> : null}
         </div>
       ) : null}

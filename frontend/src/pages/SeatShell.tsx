@@ -189,7 +189,7 @@ function LoginForm({ onLogin }: { onLogin: (token: string, user: SessionUser) =>
         План утверждают kontrol, pravo, parlament и ministr.
         Пароль задан в файле .env.example.
       </p>
-      <Link to="/overview" className="text-link">Вернуться к расчёту бюджета</Link>
+      <Link to="/overview" className="text-link">Рабочее место Минфина первой версии</Link>
     </Card>
   );
 }
