@@ -9,6 +9,7 @@ import HistoryPage from './pages/HistoryPage';
 import ChecksPage from './pages/ChecksPage';
 import ExchangePage from './pages/ExchangePage';
 import KnowledgePage from './pages/KnowledgePage';
+import ProtocolPage from './pages/ProtocolPage';
 import { SeatShell } from './pages/SeatShell';
 import { AppProvider } from './state/AppContext';
 
@@ -19,6 +20,7 @@ export default function App() {
       <Route element={<SeatShell />}>
         <Route path="exchange" element={<ExchangePage />} />
         <Route path="knowledge" element={<KnowledgePage />} />
+        <Route path="protocol" element={<ProtocolPage />} />
       </Route>
       <Route
         element={

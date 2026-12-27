@@ -135,6 +135,8 @@ export interface ApprovalDecision {
 
 export interface Approval {
   run_id: number;
+  /** Можно ли сейчас получить протокол этого расчёта */
+  protocol: boolean;
   next: { step: string; agency: string } | null;
   actions: Array<'approved' | 'returned'>;
   decisions: ApprovalDecision[];
@@ -233,6 +235,7 @@ export interface NextYear {
 export interface SignedAllocation {
   id: number;
   revision: number;
+  run_id: number;
   active: boolean;
   signed_by: string;
   signed_at: string;
@@ -346,6 +349,24 @@ export interface RunDetails extends RunSummary {
     projects?: Record<string, { growth?: string }>;
     goals: Record<string, { unit: string; base: string; minimum: string; target: string }>;
   };
+}
+
+export interface ProtocolSection {
+  code: string;
+  title: string;
+  note: string | null;
+  columns: string[];
+  rows: Array<Array<string | null>>;
+}
+
+/** Обезличенный протокол решения. Состав разделов зависит от прав. */
+export interface Protocol {
+  title: string;
+  note: string;
+  run_id: number;
+  process_id: string;
+  file_name: string;
+  sections: ProtocolSection[];
 }
 
 /** Значения двух версий. delta есть только у чисел. */
@@ -739,7 +760,7 @@ interface RequestOptions {
   key?: string;
 }
 
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function send(path: string, options: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = {};
   const token = readToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -759,10 +780,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   } catch {
     throw new ApiError({ message: 'Сервер не отвечает.', kind: 'network' });
   }
-  if (response.status === 204) return undefined as T;
-  const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const source = (body ?? {}) as { message?: string; code?: string };
+    const source = ((await response.json().catch(() => null)) ?? {}) as { message?: string; code?: string };
     throw new ApiError({
       message: source.message ?? 'Сервер не смог обработать запрос.',
       status: response.status,
@@ -770,7 +789,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       code: source.code,
     });
   }
-  return body as T;
+  return response;
+}
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await send(path, options);
+  if (response.status === 204) return undefined as T;
+  return (await response.json().catch(() => null)) as T;
 }
 
 export const id = encodeURIComponent;
@@ -842,5 +867,7 @@ export const exchangeApi = {
   compare: (planId: number, base?: number, other?: number) =>
     request<Comparison>(`/plans/${planId}/comparison${base && other ? `?base=${base}&other=${other}` : ''}`),
   getSensitivity: (runId: number) => request<Sensitivity>(`/runs/${runId}/sensitivity`),
+  getProtocol: (runId: number) => request<Protocol>(`/runs/${runId}/export?format=json`),
+  downloadProtocol: async (runId: number) => (await send(`/runs/${runId}/export?format=csv`, {})).blob(),
   listAllocations: (planId: number) => request<{ items: SignedAllocation[] }>(`/plans/${planId}/allocations`),
 };

@@ -315,8 +315,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           ) : null}
           {['FINANCE', 'CONTROL'].includes(user.agency) && view.runs?.length ? (
             <>
-              <ComparisonCard key={view.plan_id} planId={view.plan_id} refresh={`${view.process_id} ${view.status}`} onError={report} />
-              <SensitivityCard key={view.runs.at(-1)!.run_id} run={view.runs.at(-1)!} disabled={offline} onError={report} />
+              <ComparisonCard key={`plan-${view.plan_id}`} planId={view.plan_id} refresh={`${view.process_id} ${view.status}`} onError={report} />
+              <SensitivityCard key={`run-${view.runs.at(-1)!.run_id}`} run={view.runs.at(-1)!} disabled={offline} onError={report} />
             </>
           ) : null}
           <Conclusions view={view} />

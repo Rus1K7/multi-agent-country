@@ -4156,3 +4156,70 @@ dialog.dialog::backdrop {
 .exchange-steps .badge {
   justify-self: start;
 }
+
+/* Протокол: на экране обычные карточки, на бумаге и в PDF только таблицы. */
+.protocol td,
+.protocol th {
+  overflow-wrap: anywhere;
+}
+
+@page {
+  margin: 14mm 12mm;
+}
+
+@media print {
+  .topbar,
+  .tabs,
+  .page-actions,
+  .protocol-actions {
+    display: none !important;
+  }
+
+  .main,
+  .app-shell {
+    max-width: none;
+    padding: 0;
+    background: #fff;
+  }
+
+  .protocol .card {
+    padding: 0 0 10px;
+    border: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .protocol .table-scroll {
+    overflow: visible;
+    border-radius: 0;
+  }
+
+  .protocol .table-scroll .data-table {
+    min-width: 0;
+    font-size: 8.5pt;
+  }
+
+  .protocol .table-scroll .data-table :is(th, td) {
+    height: auto;
+    padding: 3px 5px;
+    background: #fff;
+    font-size: 8.5pt;
+    letter-spacing: 0;
+    text-transform: none;
+    vertical-align: top;
+    white-space: normal;
+  }
+
+  .protocol thead {
+    display: table-header-group;
+  }
+
+  .protocol tr,
+  .protocol .card-head {
+    break-inside: avoid;
+  }
+
+  .protocol .card-head {
+    break-after: avoid;
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   exchangeApi,
   type Allocation,
@@ -84,7 +85,11 @@ export function ApprovalCard({
   const failed = checks?.some((row) => !row.ok) ?? false;
   return (
     <Card>
-      <CardHead title="Утверждение плана" subtitle="Ступени идут по порядку. Возврат требует причины и новой версии плана." />
+      <CardHead
+        title="Утверждение плана"
+        subtitle="Ступени идут по порядку. Возврат требует причины и новой версии плана."
+        actions={approval.protocol ? <Link to={`/protocol?run=${runId}`} className="text-link">Протокол</Link> : undefined}
+      />
       <ol className="exchange-steps">
         {STEPS.map((step) => {
           const row = current.find((item) => item.step === step.code);
@@ -242,7 +247,8 @@ export function AllocationCard({
               {choiceText(item.content.selected, item.content.volumes)}, эффект {signed(item.content.effect)} млн. Подпись:{' '}
               {item.signed_by}, {formatDateTime(item.signed_at)}.
               {item.reasons.length ? ` Причина корректировки: ${item.reasons.join('; ')}.` : ''}
-              {item.opened_at ? ` Финансирование открыто ${formatDateTime(item.opened_at)}.` : ''}
+              {item.opened_at ? ` Финансирование открыто ${formatDateTime(item.opened_at)}.` : ''}{' '}
+              <Link to={`/protocol?run=${item.run_id}`}>Протокол</Link>
             </li>
           ))}
         </ul>
