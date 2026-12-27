@@ -9,6 +9,7 @@ import {
   type RuleView,
 } from '../api/knowledgeClient';
 import { DraftCard, type NamedChange } from '../components/knowledge/DraftCard';
+import { ReviewCard } from '../components/knowledge/ReviewCard';
 import { GraphView } from '../components/knowledge/GraphView';
 import { NormCard, RuleText } from '../components/knowledge/NormCard';
 import { SelectField } from '../components/fields';
@@ -167,6 +168,14 @@ export default function KnowledgePage() {
           nodes={nodes}
           changes={changes}
           onChanges={setChanges}
+          onSubmitted={() => setReload((value) => value + 1)}
+          onError={report}
+        />
+      ) : null}
+      {canEdit || user.agency === 'GOVERNMENT' ? (
+        <ReviewCard
+          approver={user.agency === 'GOVERNMENT'}
+          reload={reload}
           onPublished={(next) => {
             setReload((value) => value + 1);
             chooseVersion(String(next));

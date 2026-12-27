@@ -18,20 +18,20 @@ export interface NamedChange {
 
 const EMPTY = { value: '', label: 'Выберите' };
 
-/** Новая версия графа: собрать изменения, увидеть последствия, опубликовать. */
+/** Новая версия графа: собрать изменения, увидеть последствия, передать Правительству. */
 export function DraftCard({
   version,
   nodes,
   changes,
   onChanges,
-  onPublished,
+  onSubmitted,
   onError,
 }: {
   version: number;
   nodes: GraphNode[];
   changes: NamedChange[];
   onChanges: (changes: NamedChange[]) => void;
-  onPublished: (version: number) => void;
+  onSubmitted: () => void;
   onError: (reason: unknown) => void;
 }) {
   const [relations, setRelations] = useState<Relation[]>([]);
@@ -42,7 +42,7 @@ export function DraftCard({
   const [report, setReport] = useState<DraftReport | null>(null);
   const [busy, setBusy] = useState(false);
   const draftKey = useActionKey();
-  const publishKey = useActionKey();
+  const submitKey = useActionKey();
   const failure = useFormError(onError);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function DraftCard({
   useEffect(() => {
     setReport(null);
     draftKey.reset();
-    publishKey.reset();
+    submitKey.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changes, basis, version]);
 
@@ -97,19 +97,19 @@ export function DraftCard({
     run(async () => {
       setReport(await knowledgeApi.draft(version, basis.trim(), changes.map((item) => item.change), draftKey.current()));
     });
-  const publish = () =>
+  const submit = () =>
     run(async () => {
-      const reply = await knowledgeApi.publish(report!.id!, publishKey.current());
+      await knowledgeApi.submit(report!.id!, submitKey.current());
       setBasis('');
       onChanges([]);
-      onPublished(reply.version);
+      onSubmitted();
     });
 
   return (
     <Card>
       <CardHead
         title="Изменить связи"
-        subtitle={`Сейчас действует версия ${version}. Новая связь меняет, кого спросит следующий запуск. Начатые согласования останутся на прежней версии.`}
+        subtitle={`Сейчас действует версия ${version}. Новая связь меняет, кого спросит следующий запуск. Начатые согласования останутся на прежней версии. Изменение утверждает Правительство.`}
       />
       <div className="form-grid form-grid--3">
         <SelectField label="Связь" value={relation} disabled={busy}
@@ -144,8 +144,8 @@ export function DraftCard({
           {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
           <div className="card-footer-actions">
             {report?.id ? (
-              <Button onClick={() => void publish()} disabled={busy}>
-                {busy ? 'Публикуем…' : `Опубликовать версию ${version + 1}`}
+              <Button onClick={() => void submit()} disabled={busy}>
+                {busy ? 'Передаём…' : 'Передать Правительству'}
               </Button>
             ) : (
               <Button onClick={() => void check()} disabled={busy || basis.trim().length < 3}>
@@ -159,7 +159,7 @@ export function DraftCard({
   );
 }
 
-function Consequences({ report }: { report: DraftReport }) {
+export function Consequences({ report }: { report: Pick<DraftReport, 'errors' | 'added' | 'removed'> }) {
   if (report.errors.length) {
     return (
       <div role="alert">

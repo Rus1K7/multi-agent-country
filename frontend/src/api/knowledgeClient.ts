@@ -94,6 +94,23 @@ export interface DraftReport {
   removed: Array<{ agency: string; question: string }>;
 }
 
+/** Черновик, переданный на утверждение. */
+export interface SubmittedDraft {
+  id: number;
+  based_on: number;
+  basis: string;
+  status: 'waiting' | 'returned' | 'published' | 'outdated';
+  submitted_at: string;
+  decided_at: string | null;
+  returned_reason: string | null;
+  published_as: number | null;
+  author: string | null;
+  decided_by: string | null;
+  changes: string[];
+  added: DraftReport['added'];
+  removed: DraftReport['removed'];
+}
+
 export const knowledgeApi = {
   versions: () =>
     request<{ latest: number; items: Array<{ number: number; basis: string; published_at: string }> }>(
@@ -109,6 +126,11 @@ export const knowledgeApi = {
       body: { based_on: basedOn, basis, changes },
       key,
     }),
+  drafts: () => request<{ items: SubmittedDraft[] }>('/knowledge/drafts'),
+  submit: (draftId: number, key: string) =>
+    request<{ status: string }>(`/knowledge/${draftId}/submit`, { method: 'POST', key }),
+  giveBack: (draftId: number, reason: string, key: string) =>
+    request<{ status: string }>(`/knowledge/${draftId}/return`, { method: 'POST', body: { reason }, key }),
   publish: (draftId: number, key: string) =>
     request<{ version: number }>(`/knowledge/${draftId}/publish`, { method: 'POST', key }),
   rule: (code: string, at?: string) =>
