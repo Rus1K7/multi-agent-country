@@ -3740,6 +3740,10 @@ dialog.dialog::backdrop {
   margin-top: 16px;
 }
 
+.exchange-outcome {
+  margin-top: 16px;
+}
+
 .exchange-run p {
   margin: 0 0 8px;
   font-size: 13px;

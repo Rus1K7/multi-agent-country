@@ -15,6 +15,7 @@ import { CorrectionCard, ExecutionCards } from '../components/exchange/Execution
 import { CorrectionReason } from '../components/exchange/usePlanEditor';
 import { AllocationCard, ApprovalCard } from '../components/exchange/Approval';
 import { BudgetPolicyCard, BudgetTable } from '../components/exchange/Budget';
+import { ComparisonCard, SensitivityCard } from '../components/exchange/Comparison';
 import { CashTable, PaymentTable } from '../components/exchange/Cash';
 import { DebtTable, LoanCard } from '../components/exchange/Debt';
 import { ProjectsCard } from '../components/exchange/Projects';
@@ -311,6 +312,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           ) : null}
           {view.runs ? (
             <Runs runs={view.runs} view={view} onError={report} detailed={['FINANCE', 'CONTROL'].includes(user.agency)} />
+          ) : null}
+          {['FINANCE', 'CONTROL'].includes(user.agency) && view.runs?.length ? (
+            <>
+              <ComparisonCard key={view.plan_id} planId={view.plan_id} refresh={`${view.process_id} ${view.status}`} onError={report} />
+              <SensitivityCard key={view.runs.at(-1)!.run_id} run={view.runs.at(-1)!} disabled={offline} onError={report} />
+            </>
           ) : null}
           <Conclusions view={view} />
         </>

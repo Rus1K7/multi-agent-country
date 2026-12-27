@@ -348,6 +348,105 @@ export interface RunDetails extends RunSummary {
   };
 }
 
+/** Значения двух версий. delta есть только у чисел. */
+export interface Pair {
+  base: string | null;
+  other: string | null;
+  delta: string | null;
+}
+
+export interface PlanVersion {
+  revision: number;
+  reason: string | null;
+  created_at: string;
+  author: string | null;
+  agency: string | null;
+  status: string | null;
+  run_id: number | null;
+  process_id: string | null;
+  run: Pick<RunSummary, 'chosen' | 'volumes' | 'effect' | 'worst_scenario' | 'gap' | 'preliminary' | 'waiting_for'> | null;
+}
+
+/** Правка между версиями. О сведениях ведомства известно только то, что они обновлены. */
+export interface VersionChange {
+  revision: number;
+  agency: string;
+  kind: 'edit' | 'import' | 'facts';
+  object?: string;
+  field?: string;
+  value?: unknown;
+  import_id?: number;
+}
+
+export interface Condition extends Pair {
+  code: string;
+  subject: string | null;
+  goal: string | null;
+  scenario: string | null;
+}
+
+export interface GoalChange {
+  goal: string;
+  title: string;
+  owner: string;
+  unit: string;
+  minimum: Pair;
+  target: Pair;
+  forecast: Pair;
+  guaranteed: Pair;
+  target_pct: Pair;
+  closed_pct: Pair;
+}
+
+export type SetPlace = { chosen: boolean; feasible: boolean; effect: string; scenario: string; violations: Violation[]; volumes?: Volumes | null } | null;
+
+export interface Comparison {
+  signed: number | null;
+  versions: PlanVersion[];
+  base: number | null;
+  other: number | null;
+  changes?: VersionChange[];
+  conditions?: Condition[];
+  goals?: GoalChange[];
+  sets?: Array<{ projects: string[]; base: SetPlace; other: SetPlace }>;
+  scenarios?: Array<{ code: string; limit: Pair; effect: Pair; left: Pair }>;
+  /** ok = null, если в одной из версий ещё не было баланса. */
+  balance?: Array<{ scenario: string; ok: boolean | null; rows: Array<Pair & { code: string; effect: string }> }>;
+}
+
+/** Порог в одну сторону. changes = null: до значения checked выбор прежний; checked = null: порог не доказан. */
+export interface Threshold {
+  checked: string | null;
+  changes: string | null;
+  holds?: string;
+  delta?: string;
+  chosen?: string[];
+  volumes?: Volumes | null;
+  effect?: string | null;
+  tied?: string[][] | null;
+}
+
+export interface SensitivityRow {
+  code: string;
+  subject: string | null;
+  title?: string;
+  unit: string;
+  value: string;
+  step: string;
+  down: Threshold;
+  up: Threshold;
+}
+
+export interface Sensitivity {
+  run_id: number;
+  revision: number;
+  chosen: string[];
+  volumes?: Volumes | null;
+  effect: string;
+  runner_up: { projects: string[]; effect: string; gap: string } | null;
+  rows: SensitivityRow[];
+}
+
 /** Решение о сумме резерва. from — с какой даты держать деньги, есть только у помощи сверх резерва. */
 export interface ReserveDecision {
   amount: string;
@@ -740,5 +839,8 @@ export const exchangeApi = {
     request<{ status: string }>(`/deviations/${deviationId}/answers`, { method: 'POST', body: answer, key }),
   nextYear: (planId: number, increments: Increment[]) =>
     request<NextYear>(`/plans/${planId}/next-year`, { method: 'POST', body: { increments } }),
+  compare: (planId: number, base?: number, other?: number) =>
+    request<Comparison>(`/plans/${planId}/comparison${base && other ? `?base=${base}&other=${other}` : ''}`),
+  getSensitivity: (runId: number) => request<Sensitivity>(`/runs/${runId}/sensitivity`),
   listAllocations: (planId: number) => request<{ items: SignedAllocation[] }>(`/plans/${planId}/allocations`),
 };
