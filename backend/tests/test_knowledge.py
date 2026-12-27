@@ -3,6 +3,7 @@ import json
 import threading
 import uuid
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -92,6 +93,24 @@ def _draft(seat, changes, based_on=None, status=201):
 
 SEEDED = 5  # версия графа после всех миграций
 EDU_LINK = {"op": "add", "relation": "changes", "from": "project:B", "to": "kpi:EDU01"}
+
+
+@needs_db
+def test_m31_sql_lab_matches_knowledge_reader_and_rolls_back():
+    source = Path(__file__).resolve().parents[2] / "docs" / "architecture" / "graph_lab.sql"
+    script, rollback, tail = source.read_text(encoding="utf-8").rpartition("ROLLBACK;")
+    assert rollback and not tail.strip()
+    with connection() as conn, conn.cursor() as cur:
+        # Все операторы и встроенные проверки SQL из исходного опыта выполняются без правки.
+        cur.execute(script)
+        cur.execute("SELECT actor, ver, addresses FROM pg_temp.recipients ORDER BY actor, ver")
+        paths = cur.fetchall()
+        cur.execute(rollback)
+        cur.execute("SELECT to_regclass('pg_temp.recipients')")
+        assert cur.fetchone() == (None,)
+    graph = Knowledge(load("expanded_v2")["edges"])
+    assert paths == [(actor, version, sorted(p[-1] for p in graph.affected("OUTAGE", version, actor)))
+                     for actor in ("LIMITED", "ROUTER") for version in (1, 2)]
 
 
 @needs_db

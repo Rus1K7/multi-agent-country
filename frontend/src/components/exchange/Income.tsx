@@ -170,7 +170,7 @@ function Report({
                   <th scope="col">Где</th>
                   <th scope="col">Код</th>
                   <th scope="col">Период</th>
-                  <th scope="col">Что не так</th>
+                  <th scope="col">Что исправить</th>
                 </tr>
               </thead>
               <tbody>
@@ -179,7 +179,11 @@ function Report({
                     <td>{error.sheet}{error.row ? `, строка ${error.row}` : ''}{error.cell ? ` (${error.cell})` : ''}</td>
                     <td>{error.code ?? '—'}</td>
                     <td>{error.period ?? '—'}</td>
-                    <td>{error.message}</td>
+                    <td>
+                      {error.rule && <strong>{error.owner} · {error.rule}</strong>}
+                      <div>{error.message}</div>
+                      {error.action && <div>{error.action}</div>}
+                    </td>
                   </tr>
                 ))}
               </tbody>

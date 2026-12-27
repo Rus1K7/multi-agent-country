@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { getWeights, type PublishedWeights } from '../../api/competition';
+import { scenarios } from './Scenarios';
+import '../../competition.css';
 import { exchangeApi, type ProcessSummary } from '../../api/exchangeClient';
 import { messageOf, useActionKey } from '../../lib/actions';
 import { formatDateTime } from '../../lib/dates';
 import { STATUSES, type Tone } from '../../lib/exchange';
 import { Badge, Button, Icon } from '../ui';
-import { TextField } from '../fields';
+import { SelectField, TextField } from '../fields';
 
 type Plans = Awaited<ReturnType<typeof exchangeApi.listPlans>>['items'];
 function planLabel(item: ProcessSummary) {
@@ -202,6 +206,16 @@ export function NewPlan({
   onError: (reason: unknown) => void;
 }) {
   const [name, setName] = useState('');
+  const [profile, setProfile] = useState('expanded_v2');
+  const [codes, setCodes] = useState(Object.keys(scenarios));
+  const [versions, setVersions] = useState<PublishedWeights[]>([]);
+  const [weights, setWeights] = useState('');
+  useEffect(() => {
+    let active = true;
+    getWeights().then(data => { if (active) setVersions(data.items); })
+      .catch(() => { if (active) setError('Не удалось получить версии весов целей.'); });
+    return () => { active = false; };
+  }, []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const key = useActionKey();
@@ -211,7 +225,10 @@ export function NewPlan({
     setError('');
     setSending(true);
     try {
-      const plan = await exchangeApi.createPlan(key.current(), name.trim() || undefined);
+      const plan = await exchangeApi.createPlan(key.current(), name.trim() || undefined, {
+        profile, scenario_codes: codes,
+        weights_version: profile === 'expanded_v2' && weights ? Number(weights) : undefined,
+      });
       key.reset();
       openDraft(plan.id);
     } catch (reason) {
@@ -225,7 +242,6 @@ export function NewPlan({
 
   return (
     <div className="ng-create plan-new">
-      <p>В черновике уже есть бюджет и четыре заявки. До отправки ведомствам можно изменить условия.</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -242,12 +258,45 @@ export function NewPlan({
           placeholder="Учебный план 2027"
           disabled={sending}
         />
-        <Button type="submit" disabled={disabled || sending || name.trim().length > 200}>
+        <SelectField
+          label="Исходные данные"
+          value={profile}
+          disabled={sending}
+          onValueChange={v => { key.reset(); setProfile(v); }}
+          options={[
+            { value: 'expanded_v2', label: '2027 · Четыре заявки A, B, C, D' },
+            { value: 'report_v2', label: '2027 · Отчёт по здоровью, заявки A и B' },
+          ]}
+        />
+        <fieldset className="competition-checks" disabled={sending}>
+          <legend>В каких сценариях проверить бюджет</legend>
+          {Object.entries(scenarios).map(([code, [label]]) => (
+            <label key={code}>
+              <input type="checkbox" checked={codes.includes(code)}
+                onChange={() => {
+                  key.reset();
+                  setCodes(prev => prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code].sort());
+                }}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+          {!codes.length && <span className="field-error" role="alert">Выберите хотя бы один сценарий.</span>}
+        </fieldset>
+        {profile === 'expanded_v2' && versions.length > 0 && (
+          <SelectField label="Веса целей" disabled={sending} value={weights}
+            onValueChange={v => { key.reset(); setWeights(v); }}
+            options={[{ value: '', label: 'Учебный пример без весов комиссии' },
+              ...versions.map(v => ({ value: String(v.version), label: '№ ' + v.version + ' · ' + v.reason }))]}
+          />
+        )}
+        <Button type="submit" disabled={!codes.length || disabled || sending || name.trim().length > 200}>
           Создать черновик
         </Button>
         <Button variant="ghost" disabled={sending} onClick={cancel}>
           Отмена
         </Button>
+        <Link className="competition-legacy" to="/overview">Калькулятор без агентов</Link>
         {name.trim().length > 200 && <span className="field-error">Введите до 200 символов.</span>}
         {error && (
           <span className="field-error" role="alert">

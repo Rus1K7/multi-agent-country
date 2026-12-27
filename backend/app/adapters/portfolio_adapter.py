@@ -122,7 +122,9 @@ def apply_changes(inputs, changes):
         else:
             raise ChangeError(i, "Такого объекта в плане нет.")
         # Правку проверяет сама модель: типы, единицы и границы описаны в ней.
-        checked = calculate(build_portfolio_snapshot(inputs), list(inputs["scenarios"]))
+        # Проверяем все редактируемые колонки, включая не участвующие в отборе.
+        validation = {**inputs, "selected_scenarios": inputs["scenarios"]}
+        checked = calculate(build_portfolio_snapshot(validation), list(inputs["scenarios"]))
         if checked["status"] == "invalid_input":
             raise ChangeError(i, "Недопустимое значение.")
     return inputs
@@ -297,6 +299,7 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, 
         "incompatible": [p.split("+") for p, d in conflicts.items() if d == "denied"],
         "unclear_pairs": [p.split("+") for p, d in conflicts.items() if d == "unknown"],
         "goals": goals,
+        **({"goal_weights": inputs["goal_weights"]} if "goal_weights" in inputs else {}),
         "projects": projects,
     }
 
@@ -332,6 +335,9 @@ def _alpha(inputs, fund, emergency, cash, rate, federal, executed):
 
     Лимит, заданный вручную, остаётся в силе: расхождение с балансом показано строкой manual."""
     limits = {c: Fraction(x) for c, x in zip(inputs["scenarios"], inputs["limits"])}
+    if "selected_scenarios" in inputs:
+        # У кассы, годовых ограничений и отбора должен быть один набор сценариев.
+        limits = {c: limits[c] for c in inputs["selected_scenarios"] if c in limits}
     budget = inputs.get("budget")
     if budget is None:  # план прежней версии: баланса в нём нет
         return {"limits": {c: text(x - federal) for c, x in limits.items()}, "budget": None,
@@ -342,6 +348,7 @@ def _alpha(inputs, fund, emergency, cash, rate, federal, executed):
     money = {k: Fraction(plan["parameters"][k]) for k in (
         "opening_balance", "borrowing", "fund_contribution", "current_payments", "repayment")}
     coupons = _coupons(inputs, plan, budget["debt"], rate)
+    coupons = {code: coupons[code] for code in limits}
     due_interest = {c: sum(row["amount"] for row in rows) for c, rows in coupons.items()}
     transfers = {c: _transfer(fund, policy["fund"], c, plan["scenarios"][c]) for c in limits}
     reserve = _reserve(emergency, policy["reserve"])

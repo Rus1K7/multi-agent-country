@@ -32,7 +32,7 @@ backend/
   sql/                  schema.sql и seed.sql первой версии, migrations/ — всё, что после неё
   tests/                тесты модели, правил, API и базы
 frontend/               интерфейс, в compose его отдаёт nginx
-docker-compose.yml      db, backend, frontend и проверки tests, postman
+docker-compose.yml      db, migrate, backend, frontend и проверки tests, postman
 Nordgard_API.postman_collection.json  28 запросов к API первой версии
 ```
 
@@ -45,8 +45,11 @@ Nordgard_API.postman_collection.json  28 запросов к API первой в
 - Проверка: <http://localhost:8000/api/health> → `{"status":"ok","db":"ok"}`
 - PostgreSQL с компьютера: `localhost:5433`, база, пользователь и пароль — из `.env.example`.
 
-Службы стартуют по очереди: сервер ждёт базу, интерфейс ждёт сервер. Таблицы создаёт и обновляет сервер, данные
-хранятся в томе `pgdata`.
+После готовности PostgreSQL служба `migrate` запускает `python -m app.prepare_database` от владельца. Она применяет миграции, обновляет учебные входы и создаёт служебную роль `nordgard_app`. Только после успешного завершения стартует API. Служба `backend` получает отдельный пароль `APP_PASSWORD` и флаг `DATABASE_PREPARED=1`. При таком запуске сервер проверяет права и не выполняет DDL. Не используйте учебные пароли для общего стенда.
+
+Фильтрация строк PostgreSQL включена для карточек рисков, партий доходов и результатов повторяемых запросов. Контекст ведомства и сотрудника назначается на время транзакции. Минфин видит согласованную сводку рисков через отдельное представление. Журналы и решения проходят проверку прав на стороне API. Доступ к самой БД допустим только для серверных служб.
+
+Для ручного запуска с разделением ролей сначала выполните `python -m app.prepare_database` из `backend` с адресом владельца в `DATABASE_URL`, паролем приложения в `APP_PASSWORD` и учебным паролем в `DEMO_PASSWORD`. Затем смените `DATABASE_URL` на адрес роли приложения, уберите обе переменные паролей и задайте `DATABASE_PREPARED=1` перед запуском uvicorn. Прежний запуск без этого флага по-прежнему применяет миграции от имени текущего подключения и предназначен для локальной разработки.
 
 ### Миграции
 
@@ -58,15 +61,15 @@ Nordgard_API.postman_collection.json  28 запросов к API первой в
 docker compose exec -T db pg_dump -U nordgard -Fc nordgard > nordgard.backup
 ```
 
-Чтобы вернуться к копии, остановите сервер и восстановите базу:
+Сначала восстановите копию в отдельную пустую базу. Для примера ниже используются стандартные значения из `.env.example`. Команды выполняются в Bash.
 
 ```bash
-docker compose stop backend
-docker compose exec -T db dropdb -U nordgard --force nordgard
-docker compose exec -T db createdb -U nordgard nordgard
-docker compose exec -T db pg_restore -U nordgard -d nordgard < nordgard.backup
-docker compose start backend
+docker compose exec -T db createdb -U nordgard nordgard_restore
+docker compose exec -T db pg_restore --exit-on-error --no-acl -U nordgard -d nordgard_restore < nordgard.backup
+docker compose exec -T db psql -U nordgard nordgard_restore -c 'SELECT count(*) FROM plans'
 ```
+
+Сверьте историю планов, запусков и фактов. Перед переключением остановите запись в старую базу. Укажите восстановленное имя в `POSTGRES_DB` и повторите `docker compose up -d --build` для применения миграций и выдачи прав. До завершения проверки сохраните исходную базу.
 
 ## Коллекция Postman
 

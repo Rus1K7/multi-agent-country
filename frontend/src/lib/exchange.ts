@@ -215,6 +215,8 @@ export function describeEntry(entry: JournalEntry): EntryText {
     case 'retry':
       return { title: `${route}: запрос повторён`, text: 'Ответа в срок не было.', tone: 'warning' };
     case 'escalated':
+      if (entry.reason === 'rule_review')
+        return { title: 'Нужна проверка Финконтроля', text: 'Решение приостановлено.', tone: 'warning' };
       return entry.reason === 'rule_conflict'
         ? { title: 'Правила противоречат друг другу', text: 'Решение передано контролёру.', tone: 'danger' }
         : {
@@ -226,7 +228,7 @@ export function describeEntry(entry: JournalEntry): EntryText {
       return { title: `Обработка возобновлена, попытка ${entry.attempt}`, tone: 'warning' };
     case 'rule_skipped':
       return {
-        title: `Правило ${entry.rule} не применено`,
+        title: entry.rule === 'reply_to' ? 'Ответ отклонён' : `Правило ${entry.rule} не применено`,
         text: 'Ответ не совпал с запросом.',
         tone: 'warning',
       };
@@ -393,6 +395,10 @@ export function describeViolation(violation: Violation): string {
       return 'Поиск остановлен, допустимый объём не найден';
     case 'incompatible':
       return `${violation.projects?.join(' и ')} нельзя выбрать вместе`;
+    case 'dependency':
+      return `Для проекта ${violation.project} сначала нужен проект ${violation.predecessor}`;
+    case 'dependency_date':
+      return `Проект ${violation.project} начинается раньше завершения ${violation.predecessor} (${violation.available_from?.split('-').reverse().join('.')})`;
     case 'pair_unknown':
       return `${violation.projects?.join(' и ')}: пересечение групп не проверено`;
     case 'service_min':

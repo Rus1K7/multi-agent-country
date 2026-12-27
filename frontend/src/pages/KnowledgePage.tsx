@@ -11,6 +11,8 @@ import {
 import { DraftCard, type NamedChange } from '../components/knowledge/DraftCard';
 import { ReviewCard } from '../components/knowledge/ReviewCard';
 import { GraphView } from '../components/knowledge/GraphView';
+import { GoalWeights } from '../components/knowledge/GoalWeights';
+import { RuleEditions } from '../components/knowledge/RuleEditions';
 import { NormCard } from '../components/knowledge/NormCard';
 import { SelectField } from '../components/fields';
 import { Button, Card, CardHead, InfoNote, PageHeader } from '../components/ui';
@@ -88,6 +90,9 @@ export default function KnowledgePage() {
     ['links', 'Кого спрашивают'],
     ...(canEdit ? [['edit', 'Изменить связи']] : []),
     ...(canEdit || approves ? [['review', 'На утверждении']] : []),
+    ...(canEdit || approves || user.agency === 'CONTROL'
+      ? [['editions', 'Редакции правил'], ['weights', 'Веса целей']]
+      : []),
   ];
   const activeSection = tabs.some(([id]) => id === section) ? section : 'rules';
   const update = (values: Record<string, string | null>) => {
@@ -171,6 +176,8 @@ export default function KnowledgePage() {
           {error}
         </InfoNote>
       )}
+      {activeSection === 'editions' && <RuleEditions agency={user.agency} />}
+      {activeSection === 'weights' && <GoalWeights government={approves} />}
       {activeSection === 'rules' && (
         <RuleBrowser
           key={(ruleCode ?? topic) + '-' + at}

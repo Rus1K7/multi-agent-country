@@ -37,6 +37,7 @@ import { knowledgeApi } from '../api/knowledgeClient';
 import { messageOf, useActionKey } from '../lib/actions';
 import { FINISHED, agencyName, messageName } from '../lib/exchange';
 import { useActiveAllocation, useRevision, useRunData } from '../components/exchange/usePlanFlow';
+import { PlanSummary } from '../components/exchange/PlanSummary';
 import { GapAction, RevisionAction, ShortfallSchedule } from '../components/exchange/PlanRecovery';
 import { ApiError } from '../types';
 import { useSeat } from './SeatShell';
@@ -66,6 +67,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [summary, setSummary] = useState(false);
   const [pulse, setPulse] = useState(0);
   const after = useRef<string | null>(null);
   const planKey = useActionKey();
@@ -227,7 +229,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     setStarting(true);
     setError(null);
     try {
-      const plan =
+      const plan: Pick<PlanView, 'id' | 'revision'> & Partial<PlanView> =
         planId === undefined
           ? await exchangeApi.createPlan(planKey.current())
           : await exchangeApi.getPlan(planId);
@@ -237,7 +239,10 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
         return;
       }
       const { latest } = await knowledgeApi.versions();
-      const process = await exchangeApi.startProcess(plan.id, plan.revision, latest, startKey.current());
+      const process = await exchangeApi.startProcess(
+        plan.id, plan.revision, latest, startKey.current(),
+        plan.profile, plan.inputs?.selected_scenarios,
+      );
       planKey.reset();
       startKey.reset();
       setParams({ process: process.process_id });
@@ -552,6 +557,11 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           )}
         </div>
         <div className="plan-controls">
+          {details && view && run && !reading && (
+            <Button size="sm" variant="secondary" onClick={() => setSummary(true)}>
+              <Icon name="chart" size={16} /> Сводка
+            </Button>
+          )}
           {reading && (
             <Button variant="secondary" size="sm" onClick={backToPlan}>
               ← К плану
@@ -586,6 +596,10 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             )}
         </div>
       </header>
+      {summary && details && view && run && (
+        <PlanSummary key={run.run_id} view={view} runId={run.run_id} finance={canStart}
+          onClose={() => setSummary(false)} goNext={() => { setSummary(false); openStage('execute', 'next'); }}/>
+      )}
       {creating && (
         <Modal title="Новый план" size="md" onClose={cancelCreation}>
           <NewPlan
@@ -653,7 +667,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
                   {activeDraft.inputs?.projects
                     ? ' с заявками ' + Object.keys(activeDraft.inputs.projects).join(', ')
                     : ''}
-                  . Агент Минфина подберёт проекты в пределах бюджета и рабочих часов.
+                  . Сценарии {activeDraft.inputs?.selected_scenarios?.join(', ') ?? 'S0–S3'}.
+                  {activeDraft.inputs?.goal_weights && ' Веса целей № ' + activeDraft.inputs.goal_weights.version + '.'}
                 </p>
               )}
             </div>

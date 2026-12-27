@@ -7,12 +7,15 @@ LATEST = ("SELECT DISTINCT ON (agency_code, code) agency_code, code, version, ri
           "FROM risks {where} ORDER BY agency_code, code, version DESC")
 
 
-def latest(conn, agency=None):
+def latest(conn, agency):
     with cursor(conn) as cur:
-        if agency:
-            cur.execute(LATEST.format(where="WHERE agency_code = %s"), (agency,))
-        else:
-            cur.execute(LATEST.format(where=""))
+        cur.execute(LATEST.format(where="WHERE agency_code = %s"), (agency,))
+        return cur.fetchall()
+
+
+def summaries(conn):
+    with cursor(conn) as cur:
+        cur.execute("SELECT * FROM shared_risk_summary ORDER BY agency, code")
         return cur.fetchall()
 
 

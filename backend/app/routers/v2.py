@@ -14,6 +14,7 @@ from ..errors import ApiError
 from ..services import (aid_service, approval_service, auth_service, catalog_service, comparison_service,
                         execution_service, income_service, knowledge_service, process_service, protocol_service, risk_service)
 from .access import User
+from ..services import competition_service
 
 router = APIRouter(prefix="/v2")
 
@@ -29,6 +30,28 @@ class Login(Body):
 
 class NewPlan(Body):
     name: Optional[str] = Field(default=None, max_length=200)
+    profile: Literal["expanded_v2", "report_v2"] = "expanded_v2"
+    scenario_codes: Optional[List[str]] = Field(default=None, min_length=1, max_length=4)
+    weights_version: Optional[int] = Field(default=None, ge=1)
+
+
+class Criterion(Body):
+    importance: int = Field(strict=True, ge=0, le=4)
+    consequence: int = Field(strict=True, ge=0, le=4)
+    days_left: int = Field(strict=True, ge=0, le=36500)
+    horizon_days: int = Field(strict=True, ge=1, le=36500)
+    scale_width: str = Field(pattern=r"^\d{1,12}(\.\d{1,8})?$")
+    demand: int = Field(strict=True, ge=0, le=10**12)
+    unmet: int = Field(strict=True, ge=0, le=10**12)
+
+
+class Weights(Body):
+    criteria: Dict[str, Criterion] = Field(min_length=4, max_length=4)
+
+
+class ApproveWeights(Weights):
+    based_on: int = Field(ge=0)
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class Change(Body):
@@ -137,6 +160,10 @@ class AddEdge(Body):
     end: str = Field(alias="to")
     public: bool = True
     note: Optional[str] = Field(default=None, max_length=300)
+    valid_from: Optional[date] = None
+    valid_until: Optional[date] = None
+    territory: Literal["*", "NG", "NORTH", "SOUTH"] = "*"
+    purpose: Literal["*", "process", "inspection"] = "*"
 
 
 class CloseEdge(Body):
@@ -214,6 +241,23 @@ def me(user: User):
 @router.delete("/sessions/current", status_code=204, tags=["v2: вход"])
 def logout(user: User):
     auth_service.logout(user)
+
+
+@router.get("/goal-weights", tags=["v2: планы"])
+def weights(user: User):
+    return competition_service.weights(user)
+
+
+@router.post("/goal-weights/preview", tags=["v2: планы"])
+def preview_weights(body: Weights, user: User):
+    return competition_service.preview(user, body.model_dump()["criteria"])
+
+
+@router.post("/goal-weights", tags=["v2: планы"])
+def approve_weights(body: ApproveWeights, user: User, response: Response, key: Key = None):
+    data = body.model_dump()
+    return _reply(response, process_service.idempotent(
+        user, key, "weights.approve", data, lambda conn: competition_service.approve(conn, user, data)))
 
 
 @router.get("/plans", tags=["v2: планы"])
@@ -442,6 +486,11 @@ def knowledge_relations(user: User):
     return knowledge_service.relations(user)
 
 
+@router.get("/knowledge/managed", tags=["v2: база знаний"])
+def managed_edges(user: User):
+    return knowledge_service.managed(user)
+
+
 @router.get("/knowledge", tags=["v2: база знаний"])
 def read_knowledge(root: str, user: User, version: Optional[int] = None, depth: int = 1):
     return knowledge_service.read(user, root, version, depth)
@@ -449,7 +498,7 @@ def read_knowledge(root: str, user: User, version: Optional[int] = None, depth: 
 
 @router.post("/knowledge/versions", status_code=201, tags=["v2: база знаний"])
 def draft_knowledge(body: GraphDraft, user: User, response: Response, key: Key = None):
-    return _reply(response, knowledge_service.create_draft(user, key, body.model_dump(by_alias=True)))
+    return _reply(response, knowledge_service.create_draft(user, key, body.model_dump(by_alias=True, mode="json")))
 
 
 @router.get("/knowledge/drafts", tags=["v2: база знаний"])
@@ -486,3 +535,18 @@ def norm_card(code: str, user: User, at: Optional[str] = None):
 def add_norm_version(code: str, body: NormVersion, user: User, response: Response, key: Key = None):
     return _reply(response, knowledge_service.add_norm_version(user, key, code,
                                                                body.model_dump(mode="json")))
+
+
+class SaveCarryover(NextYear):
+    preview_id: str = Field(pattern=r"^[a-f0-9]{64}$")
+    based_on: int = Field(strict=True, ge=0)
+
+
+@router.get("/plans/{plan_id}/next-year/draft", tags=["v2: исполнение"])
+def get_carryover(plan_id: int, user: User, version: Optional[int] = None):
+    return execution_service.get_carryover(user, plan_id, version)
+
+
+@router.post("/plans/{plan_id}/next-year/draft", status_code=201, tags=["v2: исполнение"])
+def save_carryover(plan_id: int, body: SaveCarryover, user: User, response: Response, key: Key = None):
+    return _reply(response, execution_service.save_carryover(user, key, plan_id, body.model_dump()))

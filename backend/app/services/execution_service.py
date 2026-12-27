@@ -1,19 +1,23 @@
 """Исполнение утверждённого плана: факты, причины отклонений, платежи, следующий год."""
+import hashlib
+import json
 from datetime import date, timedelta
 from fractions import Fraction
 
 from psycopg2.errors import UniqueViolation
+from psycopg2.extras import Json
 
 from ..adapters.obligations import DATES
+from ..adapters.portfolio_adapter import with_budget
 from ..agents.process import load
 from ..agents.rules import infer
 from ..dao import execution_dao, processes_dao
-from ..dao.database import connection, cursor, snapshot
+from ..dao.database import cursor, snapshot
 from ..errors import ApiError
 from ..model.execution import carried, closing_balance, forecast_errors, next_income
 from ..model.portfolio import text
 from .approval_service import READERS
-from .process_service import finance_only, idempotent, load_plan
+from .process_service import finance_editor, finance_only, idempotent
 
 ANNUAL = "2027"
 PERIODS = (ANNUAL, *(f"2027-Q{q}" for q in range(1, 5)), *(f"2027-{m:02}" for m in range(1, 13)))
@@ -65,6 +69,8 @@ def record_fact(user, key, run_id, body):
     def work(conn):
         run, process, allocation = _signed_run(conn, run_id, lock=True)
         _active(allocation)
+        if goal not in run["snapshot"]["goals"]:
+            raise ApiError(422, "invalid_request", "goal", "В этом плане нет такого показателя.")
         _check_correction(conn, "observations", body, {
             "run_id": run_id, "goal": goal, "period": body["period"]})
         with conn.cursor() as cur:
@@ -99,7 +105,7 @@ def _compare(process, row, body, fact_id):
     event = {"type": "fact.recorded", "recipient": row["owner"], "payload": {
         "indicator_code": row["code"], "unit": row["unit"], "period": body["period"], "value": body["value"],
         **{k: number(row[k]) for k in ("forecast", "guaranteed", "minimum")}}}
-    derived, trace, _, _ = infer(load("rules")["rules"], event, None, {}, process.clock())
+    derived, trace, _, _ = infer(process.rules["rules"], event, None, {}, process.clock())
     process._log("fact", agency=row["owner"], recipient=process.coordinator, code=row["code"], fact_id=fact_id)
     for found in trace:
         process._log("rule", agency=row["owner"], recipient=process.coordinator, event_id=f"fact:{fact_id}", **found)
@@ -272,50 +278,137 @@ def _accuracy(conn):
 
 def next_year(user, plan_id, body):
     """Что переходит в план следующего года. Ничего не записывает."""
+    finance_only(user)
+    with snapshot(user) as conn:
+        return _preview(conn, plan_id, body["increments"])
+
+
+def _preview(conn, plan_id, rows, *, lock=False):
     from .aid_service import totals
 
-    finance_only(user)
-    seen = [(row["project"], row["article"]) for row in body["increments"]]
+    with cursor(conn) as cur:
+        # У плана может быть новая неподписанная версия. Доходы и договоры берём
+        # только из версии, к которой относится действующая подпись.
+        cur.execute("SELECT a.content, a.run_id, a.revision, a.process_id, p.year, r.inputs "
+                    "FROM allocations a JOIN plans p ON p.id = a.plan_id "
+                    "JOIN plan_revisions r ON (r.plan_id, r.revision) = (a.plan_id, a.revision) "
+                    "WHERE a.plan_id = %s AND a.replaced_at IS NULL", (plan_id,))
+        allocation = cur.fetchone()
+        if allocation is None:
+            cur.execute("SELECT 1 FROM plans WHERE id = %s AND kind = 'portfolio'", (plan_id,))
+            if not cur.fetchone():
+                raise ApiError(404, "not_found", None, "План не найден.")
+            raise ApiError(409, "not_signed", None, "Перенос считают по подписанной росписи.")
+        if lock:
+            # Платежи и помощь меняются под той же блокировкой процесса.
+            cur.execute("SELECT 1 FROM processes WHERE id = %s FOR UPDATE", (allocation["process_id"],))
+            cur.execute("SELECT 1 FROM allocations WHERE run_id = %s AND replaced_at IS NULL",
+                        (allocation["run_id"],))
+            if not cur.fetchone():
+                raise ApiError(409, "revision_conflict", None, "Роспись заменилась. Пересчитайте перенос.")
+        cur.execute("SELECT coalesce(max(version), 0) AS latest FROM carryover_versions "
+                    "WHERE source_plan_id = %s", (plan_id,))
+        latest = cur.fetchone()["latest"]
+    content = allocation["content"]
+    rows = [dict(row, project=row["project"].strip().upper(), article=row["article"].strip().upper(),
+                 expected=text(Fraction(row["expected"])),
+                 included=None if row["included"] is None else text(Fraction(row["included"]))) for row in rows]
+    seen = [(row["project"], row["article"]) for row in rows]
+    if any(code not in content["selected"] for code, _ in seen):
+        raise ApiError(422, "invalid_request", "increments", "Выберите проект из подписанной росписи.")
     if len(set(seen)) != len(seen):
         raise ApiError(422, "duplicate_increment", "increments",
                        "Прирост по одному проекту и статье указан дважды. Сверьте записи.")
     increments = [(Fraction(row["expected"]), None if row["included"] is None else Fraction(row["included"]))
-                  for row in body["increments"]]
+                  for row in rows]
     if any(known is not None and known > expected for expected, known in increments):
         raise ApiError(422, "invalid_request", "increments", "В базе учтено больше, чем весь ожидаемый прирост.")
-    with connection() as conn:
-        plan = load_plan(conn, plan_id)
-        with cursor(conn) as cur:
-            cur.execute("SELECT content, run_id FROM allocations WHERE plan_id = %s AND replaced_at IS NULL", (plan_id,))
-            allocation = cur.fetchone()
-        if allocation is None:
-            raise ApiError(409, "not_signed", None, "Перенос считают по подписанной росписи.")
-        paid, flows = execution_dao.paid(conn, plan_id), execution_dao.flows(conn, plan_id)
-        helped, claims = totals(conn, plan_id, processes_dao.get_run(conn, allocation["run_id"])["run"])
-    content = allocation["content"]
-    budget = plan["inputs"]["budget"]
-    source = plan["inputs"].get("income") or budget
+    paid, flows = execution_dao.paid(conn, plan_id), execution_dao.flows(conn, plan_id)
+    helped, claims = totals(conn, plan_id, processes_dao.get_run(conn, allocation["run_id"])["run"])
+    inputs = with_budget(allocation["inputs"])
+    budget = inputs["budget"]
+    source = inputs.get("income") or budget
     base = Fraction(source["scenarios"]["S0"]["income"])
     income, added = next_income(base, increments)
     contracts = {row["code"]: (max(map(Fraction, row["amounts"].values())),
                                sum(map(Fraction, paid.get(row["code"], {}).values())))
                  for row in content["allocation"]["rows"]
                  if row["code"] in content["selected"] or row["code"] in budget["obligations"]}
-    titles = {row["code"]: row["title"] for row in content["allocation"]["rows"]}
+    terms = {row["code"]: {key: row[key] for key in ("title", "owner", "article", "territory", "program")}
+             for row in content["allocation"]["rows"]}
     spent = sum((Fraction(x) for row in paid.values() for x in row.values()), Fraction(0)) + helped
     missing = [title for code, title in FLOWS.items() if code not in flows]
     withheld = Fraction(budget["cash"]["withheld"])
     closing = None if missing else closing_balance(
         Fraction(source["parameters"]["opening_balance"]),
         *(Fraction(flows[k]) for k in ("INCOME", "FUND", "BORROWING", "CONTRIBUTION")), spent)
-    return {
+    preview = {
+        "source_plan_id": plan_id, "source_run_id": allocation["run_id"],
+        "source_revision": allocation["revision"], "budget_year": allocation["year"] + 1,
         "income": {"base": text(base), "total": text(income), "rows": [
-            {**row, "added": text(x)} for row, x in zip(body["increments"], added)]},
+            {**row, "added": text(x)} for row, x in zip(rows, added)]},
         # Принятый договор — обязательство следующего года, а не новая заявка.
-        "obligations": [{"code": code, "title": titles[code], "amount": text(x)} for code, x in carried(contracts)],
+        "obligations": [{"code": code, **terms[code], "amount": text(x)} for code, x in carried(contracts)],
         "not_requested_again": content["selected"],
         # Непогашенные требования войдут в резерв следующего года как прежние (4).
         "claims": text(claims),
         "balance": {"missing": missing, "paid": text(spent), "tied": text(withheld),
                     "closing": None if closing is None else text(closing),
                     "opening": None if closing is None else text(closing - withheld)}}
+    token = hashlib.sha256(json.dumps(preview, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return dict(preview, preview_id=token, based_on=latest)
+
+
+def _carryover(conn, plan_id, version=None):
+    with cursor(conn) as cur:
+        cur.execute("SELECT version, budget_year, source_plan_id, source_run_id, source_revision, "
+                    "preview_id, inputs, balance, created_at FROM carryover_versions "
+                    "WHERE source_plan_id = %s AND (%s IS NULL OR version = %s) "
+                    "ORDER BY version DESC LIMIT 1", (plan_id, version, version))
+        record = cur.fetchone()
+    if record:
+        record["created_at"] = record["created_at"].isoformat()
+        record["status"] = "draft"
+    return record
+
+
+def get_carryover(user, plan_id, version=None):
+    finance_only(user)
+    with snapshot(user) as conn:
+        row = _carryover(conn, plan_id, version)
+        if version is not None and row is None:
+            raise ApiError(404, "not_found", None, "Такой версии проекта бюджета нет.")
+        return {"draft": row}
+
+
+def save_carryover(user, key, plan_id, body):
+    """Замораживаем вход нового бюджета. Прежняя роспись, платежи и заявки не меняются."""
+    finance_editor(user)
+
+    def work(conn):
+        draft = _preview(conn, plan_id, body["increments"], lock=True)
+        if draft["preview_id"] != body["preview_id"]:
+            raise ApiError(409, "stale_preview", "preview_id",
+                           "Роспись или платежи изменились. Пересчитайте перенос перед сохранением.")
+        current = _carryover(conn, plan_id)
+        if current and current["preview_id"] == draft["preview_id"]:
+            return 200, current
+        if body["based_on"] != draft["based_on"]:
+            raise ApiError(409, "revision_conflict", "based_on",
+                           "Уже сохранена другая версия. Откройте её и пересчитайте перенос.")
+        # Сметы и условия конкурса следующего года ещё неизвестны. Прежние
+        # договоры попадают один раз в реестр обязательств с непогашенной суммой.
+        inputs = {
+            "year": draft["budget_year"], "income": draft["income"], "opening_balance": draft["balance"]["opening"],
+            "reserve": {"old_claims": draft["claims"]}, "projects": {},
+            "excluded_projects": draft["not_requested_again"],
+            "obligations": {row["code"]: {k: v for k, v in row.items() if k != "code"}
+                            for row in draft["obligations"]},
+        }
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO carryover_versions (source_plan_id, version, budget_year, source_run_id, "
+                        "source_revision, inputs, balance, preview_id, author_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (plan_id, draft["based_on"] + 1, draft["budget_year"], draft["source_run_id"],
+                         draft["source_revision"], Json(inputs), Json(draft["balance"]), draft["preview_id"], user["id"]))
+        return 201, _carryover(conn, plan_id)
+    return idempotent(user, key, f"plans.carryover:{plan_id}", body, work)

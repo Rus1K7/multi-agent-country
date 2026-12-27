@@ -17,7 +17,8 @@ def check(edges, changes, kinds, relations):
     """Список ошибок [{"change": номер или None, "message": ...}]."""
     errors = []
     allowed = {(r["relation"], r["from_kind"], r["to_kind"]) for r in relations}
-    active = {(e["relation"], e["from"], e["to"]) for e in edges}
+    closed = {c["edge_id"] for c in changes if c["op"] == "close"}
+    active = {(e["relation"], e["from"], e["to"]) for e in edges if e["id"] not in closed}
     known = {e["id"] for e in edges}
     for i, change in enumerate(changes):
         def fail(message):
@@ -25,7 +26,11 @@ def check(edges, changes, kinds, relations):
         if change["op"] == "close":
             if change["edge_id"] not in known:
                 fail("Такой действующей связи нет.")
+            known.discard(change["edge_id"])
             continue
+        if (change.get("valid_from") and change.get("valid_until")
+                and change["valid_until"] <= change["valid_from"]):
+            fail("Конец действия связи должен быть позже начала.")
         start, end = change["from"], change["to"]
         if start not in kinds or end not in kinds:
             fail("Объекта нет в базе знаний.")

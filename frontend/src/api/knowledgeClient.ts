@@ -8,7 +8,21 @@ export interface GraphNode {
   distance?: number;
 }
 
-export interface GraphEdge {
+export interface GraphScope {
+  valid_from?: string | null;
+  valid_until?: string | null;
+  territory?: string;
+  purpose?: string;
+}
+
+export interface ManagedEdge extends GraphScope {
+  id: number;
+  from: string;
+  to: string;
+  title: string;
+}
+
+export interface GraphEdge extends GraphScope {
   id: number;
   relation: string;
   from: string;
@@ -84,7 +98,7 @@ export interface NormView {
 }
 
 export type GraphChange =
-  | { op: 'add'; relation: string; from: string; to: string; public: boolean }
+  | ({ op: 'add'; relation: string; from: string; to: string; public: boolean } & GraphScope)
   | { op: 'close'; edge_id: number };
 
 export interface DraftReport {
@@ -118,6 +132,7 @@ export const knowledgeApi = {
     ),
   nodes: () => request<{ items: GraphNode[] }>('/knowledge/nodes'),
   relations: () => request<{ items: Relation[] }>('/knowledge/relations'),
+  managed: () => request<{ items: ManagedEdge[] }>('/knowledge/managed'),
   read: (root: string, version: number, depth: number) =>
     request<GraphView>(`/knowledge?root=${id(root)}&version=${version}&depth=${depth}`),
   draft: (basedOn: number, basis: string, changes: GraphChange[], key: string) =>

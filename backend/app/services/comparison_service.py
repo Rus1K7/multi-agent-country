@@ -21,7 +21,10 @@ def compare_versions(user, plan_id, base=None, other=None):
     _reader(user)
     with snapshot() as conn:
         load_plan(conn, plan_id)
-        rows = {row["revision"]: row for row in processes_dao.versions(conn, plan_id)}
+        rows = {row["revision"]: row for row in processes_dao.versions(
+            conn, plan_id, review_only=user["agency"] == "CONTROL")}
+        if not rows:
+            raise ApiError(404, "not_found", None, "План не найден.")
         with cursor(conn) as cur:
             cur.execute("SELECT revision FROM allocations WHERE plan_id = %s AND replaced_at IS NULL", (plan_id,))
             signed = (cur.fetchone() or {}).get("revision")
@@ -49,13 +52,14 @@ def compare_runs(user, run_id, other_id):
     _reader(user)
     with snapshot() as conn:
         base, other = (processes_dao.get_run(conn, number) for number in (run_id, other_id))
-        if base is None or other is None:
+        if base is None or other is None or (user["agency"] == "CONTROL" and
+                not all(processes_dao.ready_for_review(conn, r["process_id"]) for r in (base, other))):
             raise ApiError(404, "not_found", None, "Расчёт не найден.")
         if base["plan_id"] != other["plan_id"]:
             raise ApiError(422, "invalid_request", "other_id", "Сравнивают расчёты одного плана.")
         if (base["revision"], base["id"]) >= (other["revision"], other["id"]):
             raise ApiError(422, "invalid_request", "other_id", "Сравнивайте ранний расчёт с более поздним.")
-        rows = processes_dao.versions(conn, base["plan_id"])
+        rows = processes_dao.versions(conn, base["plan_id"], review_only=user["agency"] == "CONTROL")
     return {"base": _side(base), "other": _side(other),
             "changes": [change for row in rows if base["revision"] < row["revision"] <= other["revision"]
                         for change in _changes(row)],
@@ -90,7 +94,8 @@ def get_sensitivity(user, run_id):
     _reader(user)
     with snapshot() as conn:
         row = processes_dao.get_run(conn, run_id)
-        if row is None:
+        if row is None or (user["agency"] == "CONTROL"
+                           and not processes_dao.ready_for_review(conn, row["process_id"])):
             raise ApiError(404, "not_found", None, "Расчёт не найден.")
         process = processes_dao.load(conn, row["process_id"])
     found = None if row["run"]["preliminary"] else sensitivity(

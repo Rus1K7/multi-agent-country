@@ -27,7 +27,7 @@ PRESENCE = ("exists", "missing")
 # Доля part от whole против right процентов. Сравниваются произведения, без деления и округления.
 SHARES = {"share_over": lambda a, b: a > b, "share_within": lambda a, b: a <= b}
 MONEY = re.compile(r"\d+(\.\d+)?")
-ACTIONS = ("derive", "emit", "recalculate")
+ACTIONS = ("derive", "emit", "recalculate", "escalate")
 
 
 class RuleError(ValueError):
@@ -58,12 +58,17 @@ GUARDS = {
 def publish(ruleset):
     """Проверить набор правил. Неизвестная операция блокирует публикацию целиком."""
     seen = set()
+    thresholds = {}
     for rule in ruleset["rules"]:
         code = rule.get("code")
         if not code or code in seen:
             raise RuleError(f"{code}: пустой или повторный код")
         seen.add(code)
         _check_rule(code, rule)
+        if code in ("E05", "E06"):
+            thresholds[code] = rule.get("threshold_pct")
+    if len(set(thresholds.values())) > 1:
+        raise RuleError("E05 и E06 должны использовать общий порог споров")
     return ruleset
 
 
@@ -72,17 +77,27 @@ def _check_rule(code, rule):
         if not condition:
             raise RuleError(f"{code}: {reason}")
 
-    need(type(rule.get("version")) is int and rule.get("owner"), "нет версии или владельца")
+    need(type(rule.get("version")) is int and rule["version"] > 0 and rule.get("owner"),
+         "нет версии или владельца")
+    need(type(rule.get("priority", 100)) is int, "приоритет должен быть целым числом")
+    if "threshold_pct" in rule:
+        need(code in ("E05", "E06") and type(rule["threshold_pct"]) is int
+             and 0 <= rule["threshold_pct"] <= 100, "неверный порог споров")
     need(rule.get("basis"), "нет основания")
-    need(set(_triggers(rule)) <= set(PAYLOADS), "неизвестное событие")
+    need(_triggers(rule) and set(_triggers(rule)) <= set(PAYLOADS), "неизвестное событие")
     need(rule.get("level", LEVELS[0]) in LEVELS, "неизвестный уровень")
     need(set(rule.get("requires", [])) <= set(GUARDS), "неизвестная проверка")
     for condition in rule.get("all", []) + rule.get("any", []):
         op = condition.get("op")
-        need(op in COMPARE or op in PRESENCE or op in SHARES, "неизвестный оператор")
+        need(op in COMPARE or op in PRESENCE or op in SHARES or op == "between", "неизвестный оператор")
         need({"part", "whole", "right"} <= set(condition) if op in SHARES else
              "field" in condition or ("left" in condition and "right" in condition),
              "условие без поля")
+        if op == "between":
+            low, high = (_number(condition.get(k)) for k in ("minimum", "maximum"))
+            need(low is not None and high is not None and low <= high, "неверные границы диапазона")
+        if op in COMPARE:
+            need(("right" in condition) != ("value" in condition), "условие требует одно значение")
     need(rule.get("then"), "нет действия")
     for action in rule["then"]:
         need(action.get("action") in ACTIONS, "неизвестное действие")
@@ -90,6 +105,11 @@ def _check_rule(code, rule):
             need(action.get("field"), "вывод без поля")
             need(sum(k in action for k in ("value", "from", "subtract", "percent_of")) == 1,
                  "вывод требует одного значения")
+            for operation in ("subtract", "percent_of"):
+                if operation in action:
+                    pair = action[operation]
+                    need(isinstance(pair, list) and len(pair) == 2 and all(isinstance(k, str) for k in pair),
+                         "вычисление требует двух полей")
         if action["action"] == "emit":
             need(action.get("type") in PAYLOADS
                  and ("recipient" in action) != ("recipient_from" in action),
@@ -125,6 +145,9 @@ def _holds(condition, memory):
     left = memory.get(condition.get("field", condition.get("left")))
     if op in PRESENCE:
         return (left is not None) == (op == "exists")
+    if op == "between":
+        value = _number(left)
+        return value is not None and _number(condition["minimum"]) <= value <= _number(condition["maximum"])
     right = condition["value"] if "value" in condition else memory.get(condition.get("right"))
     # Пропуск — не ноль и не отказ: сравнение с ним не выполняется.
     if left is None or right is None:
@@ -190,6 +213,10 @@ def infer(rules, event, request, facts, now):
     candidates = [r for r in rules
                   if r["owner"] in (event["recipient"], ANY_OWNER) and event["type"] in _triggers(r)
                   and r.get("status", "active") == "active"]
+    # Совместная редакция двух ветвей сравнения перекрывает исходный порог профиля.
+    for rule in candidates:
+        if "threshold_pct" in rule:
+            memory["dispute_threshold_pct"] = rule["threshold_pct"]
     skipped = []
     for rule in list(candidates):
         failed = [g for g in rule.get("requires", []) if not GUARDS[g](event, request, memory, now)]

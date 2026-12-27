@@ -10,6 +10,9 @@ ACTIVE = ("created", "collecting", "waiting", "calculating", "review")
 # Новая версия плана останавливает и то, что ещё не подписано.
 UNSIGNED = (*ACTIVE, "government_approved", "limits_approved")
 ON_APPROVAL = ("review", "government_approved", "limits_approved", "signed", "execution", "returned")
+REVIEW_ACCESS = """(p.status = ANY(%s) OR EXISTS (SELECT 1 FROM decisions d WHERE d.process_id = p.id)
+                    OR (p.status = 'superseded' AND EXISTS (SELECT 1 FROM process_runs previous
+                        WHERE previous.process_id = p.id AND previous.run->>'status' = 'review')))"""
 LEASE_SECONDS = 30
 
 
@@ -32,6 +35,7 @@ def create(conn, plan, scenario_codes, knowledge_version, user_id):
                  "edges": knowledge_dao.edges(conn, knowledge_version, routed=True),
                  "executed": execution_dao.paid(conn, plan["id"])}
         process = Process(public_id(number), plan["id"], plan["revision"], setup=setup,
+                          rules=knowledge_dao.active_rules(conn),
                           scenario_codes=scenario_codes, knowledge_version=knowledge_version,
                           inputs=plan["inputs"], auto=False)
         config = {"setup": {**process.setup, "facts": []}, "rules": process.rules,
@@ -66,6 +70,7 @@ def load(conn, number, lock=False):
                           # версии потерял бы баланс при первом чтении.
                           inputs=with_budget(row["inputs"]),
                           auto=False, **row["config"])
+        process.state_version = row["state_version"]
         state = row["cursor"]
         process.status, process.reason = row["status"], row["reason"]
         # До этапа 2 хранились только коды проектов, которым нужен медицинский допуск.
@@ -179,6 +184,24 @@ def still_mine(conn, delivery):
         return cur.fetchone() is not None
 
 
+def current_step(conn, delivery, version):
+    """Запись возможна только для того же состояния и той же попытки доставки."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT state_version FROM processes WHERE id = %s FOR UPDATE",
+                    (delivery["process_id"],))
+        current = cur.fetchone()
+        cur.execute("SELECT 1 FROM deliveries WHERE id = %s AND status = 'processing' "
+                    "AND attempts = %s FOR UPDATE", (delivery["id"], delivery["attempts"]))
+        if not cur.fetchone():
+            return False  # отменено либо уже обрабатывается другой попыткой
+        if current == (version,):
+            return True
+        # Пришёл ответ или изменились условия. Пересчитать с актуальными данными.
+        cur.execute("UPDATE deliveries SET status = 'queued', lease_until = NULL "
+                    "WHERE id = %s", (delivery["id"],))
+        return False
+
+
 def overdue(conn):
     with conn.cursor() as cur:
         cur.execute("SELECT DISTINCT w.process_id FROM process_waits w "
@@ -199,14 +222,24 @@ def visible(conn, agency, coordinator, approver=False):
     """Координатор видит все процессы, утверждающие — дошедшие до проверки, остальные — свои."""
     with cursor(conn) as cur:
         cur.execute(
-            """SELECT p.id, p.plan_id, p.revision, p.status, p.updated_at, plans.name
+            f"""SELECT p.id, p.plan_id, p.revision, p.status, p.updated_at, plans.name
                FROM processes p JOIN plans ON plans.id = p.plan_id
                WHERE %s OR EXISTS (SELECT 1 FROM process_events e WHERE e.process_id = p.id
                                    AND %s IN (e.sender, e.recipient))
-                     OR (%s AND (p.status = ANY(%s)
-                                 OR EXISTS (SELECT 1 FROM decisions d WHERE d.process_id = p.id)))
-               ORDER BY p.id DESC LIMIT 50""", (coordinator, agency, approver, list(ON_APPROVAL)))
+                     OR (%s = 'CONTROL' AND EXISTS (
+                         SELECT 1 FROM process_journal j WHERE j.process_id = p.id
+                         AND j.entry->>'kind' = 'escalated' AND j.entry->>'to' = 'CONTROL'))
+                     OR (%s AND {REVIEW_ACCESS})
+               ORDER BY p.id DESC LIMIT 50""", (coordinator, agency, agency, approver, list(ON_APPROVAL)))
         return cur.fetchall()
+
+
+def ready_for_review(conn, number):
+    """Мандат на расчёт не выдаётся одним лишь сообщением о конфликте правил."""
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT 1 FROM processes p WHERE p.id = %s AND {REVIEW_ACCESS}",
+                    (number, list(ON_APPROVAL)))
+        return cur.fetchone() is not None
 
 
 def journal_page(conn, number, after):
@@ -231,17 +264,18 @@ def run_ids(conn, number):
         return dict(cur.fetchall())
 
 
-def versions(conn, plan_id):
+def versions(conn, plan_id, review_only=False):
     """Версии плана от первой к последней и последний расчёт каждой. Без расчёта run_id пустой."""
     with cursor(conn) as cur:
         cur.execute(
-            """SELECT r.revision, r.reason, r.changes, r.created_at, u.name AS author, u.agency_code AS agency,
+            f"""SELECT r.revision, r.reason, r.changes, r.created_at, u.name AS author, u.agency_code AS agency,
                       p.id AS process_id, p.status, last.id AS run_id, last.run
                FROM plan_revisions r LEFT JOIN users u ON u.id = r.author_id
                LEFT JOIN processes p ON p.plan_id = r.plan_id AND p.revision = r.revision
                LEFT JOIN LATERAL (SELECT id, run FROM process_runs WHERE process_id = p.id
                                   ORDER BY number DESC LIMIT 1) last ON true
-               WHERE r.plan_id = %s ORDER BY r.revision""", (plan_id,))
+               WHERE r.plan_id = %s AND (NOT %s OR {REVIEW_ACCESS}) ORDER BY r.revision""",
+            (plan_id, review_only, list(ON_APPROVAL)))
         return cur.fetchall()
 
 

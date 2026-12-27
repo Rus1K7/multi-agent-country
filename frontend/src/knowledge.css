@@ -233,10 +233,21 @@
 .knowledge-page .kb-controls + .kg-links {
   margin-bottom: 16px;
 }
+.kg-scope {
+  margin-top: 14px;
+}
+.kg-managed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 16px;
+}
 @media (max-width: 850px) {
   .kb-head {
     gap: 12px;
   }
+  .kg-managed,
   .kb-layout,
   .knowledge-page .kg-bar {
     grid-template-columns: minmax(0, 1fr);

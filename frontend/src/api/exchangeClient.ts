@@ -265,12 +265,33 @@ export interface AidCheck {
 }
 
 export interface NextYear {
+  budget_year: number;
+  source_plan_id: number;
+  source_run_id: number;
+  source_revision: number;
+  preview_id: string;
+  based_on: number;
   income: { base: string; total: string; rows: Array<Increment & { added: string }> };
-  obligations: Array<{ code: string; title: string; amount: string }>;
+  obligations: Array<{ code: string; title: string; amount: string; owner: string }>;
   not_requested_again: string[];
   /** Принятые и не оплаченные требования о помощи */
   claims: string;
   balance: { missing: string[]; paid: string; tied: string; closing: string | null; opening: string | null };
+}
+
+export interface CarryoverDraft extends Pick<NextYear,
+  'budget_year' | 'source_plan_id' | 'source_run_id' | 'source_revision' | 'preview_id' | 'balance'> {
+  status: 'draft';
+  version: number;
+  created_at: string;
+  inputs: {
+    year: number;
+    income: NextYear['income'];
+    opening_balance: string | null;
+    reserve: { old_claims: string };
+    excluded_projects: string[];
+    obligations: Record<string, Omit<NextYear['obligations'][number], 'code'>>;
+  };
 }
 
 export interface SignedAllocation {
@@ -350,6 +371,8 @@ export interface Violation {
   gap?: string;
   project?: string;
   projects?: string[];
+  predecessor?: string;
+  available_from?: string;
   date?: string;
 }
 
@@ -369,6 +392,7 @@ export interface PortfolioVariant {
 
 export interface RunDetails extends RunSummary {
   details: {
+    allocation?: (Allocation & { rows: Array<{code: string; title: string; territory: string; amounts: Record<string, string>}> }) | null;
     status: string;
     effects?: Record<string, string>;
     common_limit: string;
@@ -382,6 +406,7 @@ export interface RunDetails extends RunSummary {
     payments?: { lines: PaymentLine[]; moved: string } | null;
   };
   snapshot: {
+    provenance?: { profile: string; scenarios: string[]; algorithm: string; data: string | null };
     scenarios?: Record<string, {limit:string}>;
     budget?: Record<string, BudgetRow> | null;
     fund?: FundResult | null;
@@ -390,7 +415,7 @@ export interface RunDetails extends RunSummary {
     /** Свободная касса при каждом сочетании разрешённых графиков. */
     schedules?: Array<{ left: Record<string, string> }>;
     debt?: DebtResult | null;
-    projects?: Record<string, { growth?: string }>;
+    projects?: Record<string, { growth?: string; expected?: Record<string, string> }>;
     goals: Record<string, { unit: string; base: string; minimum: string; target: string }>;
   };
 }
@@ -681,6 +706,9 @@ export interface IncomeData {
 }
 
 export interface ImportError {
+  owner?: string;
+  action?: string;
+  rule?: string;
   sheet: string;
   row: number | null;
   cell: string | null;
@@ -714,7 +742,7 @@ export interface PlanView {
   profile: string;
   name?: string;
   facts: AgencyFact[];
-  inputs?: { limits: string[]; projects?: Record<string, ProjectInput>; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: {
+  inputs?: { selected_scenarios?: string[]; goal_weights?: {version:number}; limits: string[]; projects?: Record<string, ProjectInput>; income?: IncomeData; subsidies?: Record<string, SubsidyTerms>; budget?: {
       policy: BudgetPolicy;
       obligations?: Record<string, Obligation>;
       debt?: LoanTerms;
@@ -831,16 +859,20 @@ export const exchangeApi = {
     request<{ token: string; user: SessionUser }>('/sessions', { method: 'POST', body: { login, password } }),
   me: (session?: string) => request<SessionUser>('/me', { session }),
   logout: (session?: string) => request<void>('/sessions/current', { method: 'DELETE', session }),
-  createPlan: (key: string, name?: string) =>
-    request<{ id: number; revision: number }>('/plans', { method: 'POST', body: { name }, key }),
-  startProcess: (planId: number, revision: number, knowledgeVersion: number, key: string) =>
+  createPlan: (key: string, name?: string, conditions?: {
+    profile: string; scenario_codes: string[]; weights_version?: number;
+  }) => request<{ id: number; revision: number }>('/plans', {
+    method: 'POST', body: { name, ...conditions }, key,
+  }),
+  startProcess: (planId: number, revision: number, knowledgeVersion: number, key: string,
+    profile = 'expanded_v2', scenarioCodes = ['S0', 'S1', 'S2', 'S3']) =>
     request<{ process_id: string }>(`/plans/${planId}/processes`, {
       method: 'POST',
       key,
       body: {
         revision,
-        profile: 'expanded_v2',
-        scenario_codes: ['S0', 'S1', 'S2', 'S3'],
+        profile,
+        scenario_codes: scenarioCodes,
         knowledge_version: knowledgeVersion,
       },
     }),
@@ -900,6 +932,16 @@ export const exchangeApi = {
     request<{ number: number }>(`/runs/${runId}/claims/${number}/payments`, { method: 'POST', body, key }),
   nextYear: (planId: number, increments: Increment[]) =>
     request<NextYear>(`/plans/${planId}/next-year`, { method: 'POST', body: { increments } }),
+  getCarryover: (planId: number, version?: number) =>
+    request<{ draft: CarryoverDraft | null }>(`/plans/${planId}/next-year/draft${version ? `?version=${version}` : ''}`),
+  saveCarryover: (draft: NextYear, key: string) =>
+    request<CarryoverDraft>(`/plans/${draft.source_plan_id}/next-year/draft`, {
+      method: 'POST', key, body: {
+        preview_id: draft.preview_id, based_on: draft.based_on,
+        increments: draft.income.rows.map(({ project, article, expected, included }) =>
+          ({ project, article, expected, included })),
+      },
+    }),
   compare: (planId: number, base?: number, other?: number) =>
     request<Comparison>(`/plans/${planId}/comparison${base && other ? `?base=${base}&other=${other}` : ''}`),
   getSensitivity: (runId: number) => request<Sensitivity>(`/runs/${runId}/sensitivity`),

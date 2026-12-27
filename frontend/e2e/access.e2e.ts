@@ -39,7 +39,14 @@ test('правительство утверждает изменение гра�
   await draft.getByLabel('Связь').selectOption('depends_on');
   await draft.getByLabel('Откуда').selectOption('project:A');
   await draft.getByLabel('Куда', { exact: true }).selectOption('project:C');
+  await draft.getByLabel('Где применяется').selectOption('NG');
+  await draft.getByLabel('Назначение').selectOption('process');
+  await draft.getByLabel('Первый день действия').fill('2027-01-01');
+  await draft.getByLabel('Первый день без связи').fill('2027-01-01');
+  await expect(draft.getByRole('button', { name: 'Добавить связь' })).toBeDisabled();
+  await draft.getByLabel('Первый день без связи').fill('2028-01-01');
   await draft.getByRole('button', { name: 'Добавить связь' }).click();
+  await expect(draft.getByText(/Только расчёт.*01.01.2027.*01.01.2028/)).toBeVisible();
   const basis = `Проверка в браузере ${Date.now()}`;
   await draft.getByLabel('Основание изменения').fill(basis);
   await draft.getByRole('button', { name: 'Проверить' }).click();

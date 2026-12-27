@@ -1,0 +1,110 @@
+{
+  "profile": "transport_v1",
+  "note": "Учебная поставка материала в мастерскую проекта В (C). Север отправляет, Юг принимает.",
+  "indicator": {
+    "code": "TR01",
+    "title": "Подтверждённые рейсы Север — Юг",
+    "goal": "Доступность перевозок",
+    "owner": "TRANSPORT",
+    "source": "Реестр согласованных рейсов, Север — Юг",
+    "territories": ["NORTH", "SOUTH"],
+    "unit": "trip",
+    "minimum": 10,
+    "period": "2027-04-01"
+  },
+  "edges": [
+    ["goal:ACCESS", "pursued_by", "program:DELIVERY"],
+    ["program:DELIVERY", "includes", "project:C"],
+    ["project:C", "changes", "kpi:TR01"],
+    ["kpi:TR01", "owned_by", "agency:TRANSPORT"],
+    ["kpi:TR01", "measured_in", "territory:NORTH"],
+    ["kpi:TR01", "measured_in", "territory:SOUTH"],
+    ["project:C", "requires", "resource:TRIPS"],
+    ["resource:TRIPS", "managed_by", "agency:TRANSPORT"],
+    ["resource:TRIPS", "located_in", "territory:SOUTH"]
+  ],
+  "grants": [
+    {
+      "sender": "TRANSPORT", "recipient": "NORTH", "type": "capacity.request",
+      "fields": ["project_code", "resource_code", "territory", "shortage", "unit", "needed_by"]
+    },
+    {
+      "sender": "NORTH", "recipient": "TRANSPORT", "type": "capacity.response",
+      "fields": ["project_code", "resource_code", "territory", "confirmed_total", "unit", "evidence_code"]
+    },
+    {
+      "sender": "TRANSPORT", "recipient": "EDU", "type": "readiness.decision",
+      "fields": ["project_code", "resource_code", "territory", "decision", "rule_code", "required", "confirmed"]
+    }
+  ],
+  "rules": [
+    {
+      "code": "MT01", "owner": "EDU", "trigger": "resource.check",
+      "all": [
+        {"op": "exists", "field": "transport_required"},
+        {"op": "gte", "left": "confirmed", "right": "required"}
+      ],
+      "then": [
+        {"action": "derive", "field": "readiness", "value": "unknown"},
+        {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE",
+         "payload": {"decision": "readiness", "required": null, "confirmed": null}}
+      ],
+      "explain": "Материала для мастерской хватает. По рейсам Север — Юг нужно разрешённое подтверждение."
+    },
+    {
+      "code": "MT02", "owner": "TRANSPORT", "trigger": "resource.check",
+      "all": [{"op": "exists", "field": "shortage"}],
+      "then": [{"action": "emit", "type": "capacity.request", "recipient_from": "supplier"}],
+      "explain": "Север, подтвердите дополнительные рейсы в Южный регион к $needed_by. Запрошено рейсов — $shortage."
+    },
+    {
+      "code": "MT03", "owner": "NORTH", "trigger": "evidence.recorded",
+      "all": [
+        {"op": "eq", "field": "resource_code", "value": "TRIPS"},
+        {"op": "exists", "field": "confirmed_total"}
+      ],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "sent"},
+        {"action": "emit", "type": "capacity.response", "recipient": "TRANSPORT", "valid_until": "evidence_valid_until"}
+      ],
+      "explain": "Север подтвердил общее число рейсов в Южный регион по документу $evidence_code — $confirmed_total."
+    },
+    {
+      "code": "MT04", "owner": "TRANSPORT", "trigger": "capacity.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_unit", "same_territory"],
+      "all": [{"op": "gte", "left": "confirmed_total", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "readiness", "value": "allowed"},
+        {"action": "derive", "field": "shortage", "value": 0},
+        {"action": "emit", "type": "readiness.decision", "recipient_from": "report_to",
+         "payload": {"decision": "readiness", "confirmed": "confirmed_total"}}
+      ],
+      "explain": "Север подтвердил $confirmed_total рейсов при потребности $required. Мастерская обеспечена транспортом."
+    },
+    {
+      "code": "MT05", "owner": "TRANSPORT", "trigger": "capacity.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_unit", "same_territory"],
+      "all": [{"op": "lt", "left": "confirmed_total", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "readiness", "value": "denied"},
+        {"action": "derive", "field": "shortage", "subtract": ["required", "confirmed_total"]},
+        {"action": "emit", "type": "readiness.decision", "recipient_from": "report_to",
+         "payload": {"decision": "readiness", "confirmed": "confirmed_total"}}
+      ],
+      "explain": "После ответа Севера не хватает рейсов — $shortage. Запуск мастерской заблокирован."
+    },
+    {
+      "code": "MT06", "owner": "EDU", "trigger": "readiness.decision",
+      "all": [
+        {"op": "eq", "field": "resource_code", "value": "TRIPS"},
+        {"op": "gte", "left": "confirmed", "right": "required"}
+      ],
+      "then": [
+        {"action": "derive", "field": "readiness", "from": "decision"},
+        {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE",
+         "payload": {"resource_code": "workshop_resource", "decision": "readiness", "required": null, "confirmed": null}}
+      ],
+      "explain": "Материалы для мастерской в наличии. Получено решение Минтранса по маршруту Север — Юг, правило $rule_code."
+    }
+  ]
+}

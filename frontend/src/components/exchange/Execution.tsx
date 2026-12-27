@@ -4,13 +4,11 @@ import {
   exchangeApi,
   type Deviation,
   type Execution,
-  type Increment,
   type Indicator,
-  type NextYear,
   type ProcessView,
   type SessionUser,
 } from '../../api/exchangeClient';
-import { useFormError, useSend } from '../../lib/actions';
+import { useSend } from '../../lib/actions';
 import { agencyName, dayText, signed } from '../../lib/exchange';
 import { moneyFromText } from '../../lib/facts';
 import { formatNumber, parseDecimal } from '../../lib/money';
@@ -21,6 +19,7 @@ import { planPath, seatPath } from '../../lib/workspace';
 import { DateField, NumberField, SelectField, TextField } from '../fields';
 import { Badge, Button, Card, CardHead, Icon } from '../ui';
 import { AidCard } from './Aid';
+import { NextYearCard } from './NextYear';
 import '../../review.css';
 
 const DEVIATIONS: Record<Deviation['status'], { label: string; tone: 'warning' | 'danger' | 'info' | 'success' | 'neutral' }> = {
@@ -111,7 +110,7 @@ export function ExecutionCards({ view, user, panel, allocation, open, ...shared 
       : 'Результаты вносят сами ведомства. Выберите ведомство в таблице, чтобы открыть его кабинет.',
     allocation: 'Роспись показывает, сколько денег выделено, кому и на какие сроки. Проведённые суммы видны в платежах.',
     aid: 'Здесь учитывают помощь при чрезвычайных ситуациях. Служба ЧС подаёт требование, Правительство разрешает выплату, Казначейство платит.',
-    next: 'Минфин может оценить остаток денег и обязательства, которые перейдут в следующий бюджет.',
+    next: 'Минфин переносит неоплаченные договоры и свободный остаток в проект следующего бюджета.',
   };
   const signed = view.status === 'signed';
   const archived = !data.active;
@@ -166,7 +165,7 @@ export function ExecutionCards({ view, user, panel, allocation, open, ...shared 
       {tab === 'payments' && data.payments && <Payments data={data} {...shared} onSaved={saved} />}
       {tab === 'allocation' && allocation}
       {tab === 'aid' && <AidCard processId={view.process_id} status={view.status} {...shared} />}
-      {tab === 'next' && <NextYearCard planId={view.plan_id} {...shared} />}
+      {tab === 'next' && <NextYearCard key={view.plan_id} planId={view.plan_id} {...shared} />}
     </div>
   );
 }
@@ -441,83 +440,6 @@ function Payments({ data, disabled, ...rest }: Shared & { data: Execution }) {
           </ul>
         </section>
       ) : null}
-    </Card>
-  );
-}
-
-const EMPTY = { project: '', article: '', expected: '', included: '' };
-
-/** Что переходит в следующий год: доходы, договоры и остаток. */
-function NextYearCard({ planId, disabled, onError }: Shared & { planId: number }) {
-  const [rows, setRows] = useState<Increment[]>([]);
-  const [form, setForm] = useState(EMPTY);
-  const [draft, setDraft] = useState<NextYear | null>(null);
-  const [busy, setBusy] = useState(false);
-  const failure = useFormError(onError);
-  const expected = moneyFromText(form.expected);
-  const included = form.included.trim() ? moneyFromText(form.included) : null;
-  const ready = form.project.trim() && form.article.trim() && expected && included !== undefined;
-
-  async function count(next: Increment[]): Promise<void> {
-    setBusy(true);
-    failure.clear();
-    try {
-      setDraft(await exchangeApi.nextYear(planId, next));
-      setRows(next);
-      setForm(EMPTY);
-    } catch (reason) {
-      failure.report(reason);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const edit = (field: keyof typeof EMPTY) => (value: string) => setForm((previous) => ({ ...previous, [field]: value }));
-  return (
-    <Card>
-      <CardHead
-        title="Перенос в следующий год"
-        subtitle="Предпросмотр без сохранения. В расчёт входит только прирост сверх базы."
-        actions={draft ? undefined : (
-          <Button variant="secondary" size="sm" disabled={disabled || busy} onClick={() => void count([])}>Посчитать перенос</Button>
-        )}
-      />
-      {draft ? (
-        <>
-          <ul className="kg-links exchange-goals">
-            <li>Доходы: {formatNumber(draft.income.base)} в базе, с приростом {formatNumber(draft.income.total)} млн.</li>
-            {draft.income.rows.map((row) => (
-              <li key={`${row.project}-${row.article}`}>
-                {row.project}, {row.article}: ожидается {formatNumber(row.expected)},{' '}
-                {row.included === null ? 'учтённая часть неизвестна' : `уже учтено ${formatNumber(row.included)}`}, добавлено {formatNumber(row.added)} млн.
-              </li>
-            ))}
-            {draft.obligations.map((row) => <li key={row.code}>Договор «{row.title}»: осталось заплатить {formatNumber(row.amount)} млн.</li>)}
-            {Number(draft.claims) ? <li>Непогашенные требования о помощи: {formatNumber(draft.claims)} млн, войдут в резерв следующего года.</li> : null}
-            <li>Заново не подают: {draft.not_requested_again.join(', ')}. Они уже в обязательствах.</li>
-            <li>
-              {draft.balance.closing === null
-                ? `Остаток на счетах не посчитан, нет сведений: ${draft.balance.missing.join(', ').toLowerCase()}.`
-                : `Остаток на счетах ${formatNumber(draft.balance.closing)} млн, свободно ${formatNumber(draft.balance.opening)}.`}
-            </li>
-          </ul>
-          <form className="exchange-riskform" onSubmit={(event) => {
-            event.preventDefault();
-            void count([...rows, { project: form.project.trim(), article: form.article.trim(), expected: expected!, included: included ?? null }]);
-          }}>
-            <div className="form-grid form-grid--4">
-              <TextField label="Проект" value={form.project} onValueChange={edit('project')} disabled={busy} required />
-              <TextField label="Статья дохода" value={form.article} onValueChange={edit('article')} disabled={busy} required hint="Например, T04" />
-              <NumberField label="Ожидаемый прирост" unit="млн" value={form.expected} onValueChange={edit('expected')} disabled={busy} required />
-              <NumberField label="Уже в базе" unit="млн" value={form.included} onValueChange={edit('included')} disabled={busy} hint="Пусто, если неизвестно" />
-            </div>
-            <div className="card-footer-actions">
-              <Button type="submit" disabled={disabled || busy || !ready}>{busy ? 'Считаем…' : 'Добавить прирост'}</Button>
-            </div>
-          </form>
-        </>
-      ) : null}
-      {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
     </Card>
   );
 }

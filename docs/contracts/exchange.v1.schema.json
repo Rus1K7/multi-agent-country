@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Нордгард · общий контракт расчёта и обмена, версия 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "messages", "graph", "fact", "state", "constraints", "results", "rejected"],
+  "properties": {
+    "$schema": {"const": "exchange.v1.schema.json"},
+    "version": {"const": "1.0"},
+    "messages": {
+      "type": "object",
+      "required": ["flow", "forbidden", "envelope", "payloads", "request", "waiting", "response", "allowed", "insufficient", "denied"],
+      "properties": {
+        "flow": {"const": "flow.json"}, "forbidden": {"const": "forbidden_event.json"},
+        "envelope": {"const": "event.schema.json"}, "payloads": {"const": "stage2.schema.json"}
+      },
+      "additionalProperties": {"$ref": "#/$defs/text"}
+    },
+    "graph": {"$ref": "#/$defs/graph"},
+    "fact": {"$ref": "#/$defs/fact"},
+    "state": {"$ref": "#/$defs/state"},
+    "constraints": {"type": "array", "items": {"$ref": "#/$defs/constraint"}},
+    "results": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/result"}},
+    "rejected": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "type", "sender", "recipient", "code"],
+      "properties": {
+        "kind": {"const": "rejected"}, "code": {"const": "forbidden_field"},
+        "type": {"$ref": "#/$defs/text"}, "sender": {"$ref": "#/$defs/text"}, "recipient": {"$ref": "#/$defs/text"}
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "decimal": {"type": "string", "pattern": "^-?[0-9]+([.][0-9]+)?$"},
+    "codes": {"type": "array", "items": {"$ref": "#/$defs/text"}, "uniqueItems": true},
+    "version": {"type": "integer", "minimum": 1},
+    "graph": {
+      "type": "object", "required": ["root", "version", "nodes", "edges", "complete"],
+      "properties": {
+        "root": {"$ref": "#/$defs/text"}, "version": {"$ref": "#/$defs/version"}, "complete": {"type": "boolean"},
+        "nodes": {"type": "array", "items": {
+          "type": "object", "required": ["id", "kind", "title", "attrs"],
+          "properties": {"id": {"$ref": "#/$defs/text"}, "kind": {"$ref": "#/$defs/text"},
+                         "title": {"$ref": "#/$defs/text"}, "attrs": {"type": "object"}}
+        }},
+        "edges": {"type": "array", "items": {
+          "type": "object", "required": ["id", "relation", "from", "to", "since", "title", "reverse_title", "note"],
+          "properties": {"id": {"$ref": "#/$defs/version"}, "relation": {"$ref": "#/$defs/text"},
+                         "from": {"$ref": "#/$defs/text"}, "to": {"$ref": "#/$defs/text"},
+                         "since": {"$ref": "#/$defs/version"}, "title": {"$ref": "#/$defs/text"},
+                         "reverse_title": {"$ref": "#/$defs/text"}, "note": {"type": ["null", "string"]}}
+        }}
+      }
+    },
+    "fact": {
+      "type": "object", "additionalProperties": false,
+      "required": ["object", "projects", "version", "title", "source", "values", "editable"],
+      "properties": {
+        "object": {"type": "string", "pattern": "^fact:"}, "projects": {"$ref": "#/$defs/codes"},
+        "version": {"$ref": "#/$defs/version"}, "title": {"$ref": "#/$defs/text"}, "source": {"$ref": "#/$defs/text"},
+        "values": {"type": "object", "additionalProperties": {"type": ["string", "number", "boolean", "null", "array"], "items": {"type": "string"}}},
+        "editable": {"type": "object", "additionalProperties": {"enum": ["count", "flag", "list", "money", "rate", "series", "scenarios", "day"]}}
+      }
+    },
+    "state": {
+      "type": "object", "additionalProperties": false,
+      "required": ["agency", "step", "projects", "sent", "received"],
+      "properties": {
+        "agency": {"$ref": "#/$defs/text"}, "step": {"type": "integer", "minimum": 0},
+        "sent": {"$ref": "#/$defs/codes"}, "received": {"$ref": "#/$defs/codes"},
+        "projects": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {
+          "type": "object", "required": ["value", "rule"],
+          "properties": {"value": {"type": ["string", "number", "boolean"]}, "rule": {"$ref": "#/$defs/text"}}
+        }}}
+      }
+    },
+    "constraint": {
+      "type": "object", "required": ["code", "unit", "rule"],
+      "properties": {
+        "code": {"$ref": "#/$defs/text"}, "unit": {"$ref": "#/$defs/text"}, "rule": {"$ref": "#/$defs/text"},
+        "projects": {"$ref": "#/$defs/codes"}, "scenarios": {"$ref": "#/$defs/codes"},
+        "required": {"$ref": "#/$defs/decimal"}, "available": {"$ref": "#/$defs/decimal"}, "gap": {"$ref": "#/$defs/decimal"}
+      }
+    },
+    "need": {
+      "type": "object", "required": ["kind", "subject"],
+      "properties": {"kind": {"$ref": "#/$defs/text"}, "subject": {"$ref": "#/$defs/text"}}
+    },
+    "decision": {
+      "allOf": [{"$ref": "#/$defs/need"}],
+      "required": ["decision", "decided_by", "chain", "paths"],
+      "properties": {"decision": {"$ref": "#/$defs/text"}, "decided_by": {"$ref": "#/$defs/text"},
+                     "chain": {"$ref": "#/$defs/codes"}, "paths": {"type": "array", "items": {"$ref": "#/$defs/codes"}}}
+    },
+    "result": {
+      "type": "object",
+      "required": ["number", "run_id", "result", "status", "chosen", "preliminary", "effect", "next_action", "pending", "waiting_for", "evidence"],
+      "properties": {
+        "number": {"$ref": "#/$defs/version"}, "run_id": {"$ref": "#/$defs/version"},
+        "status": {"$ref": "#/$defs/text"}, "result": {"$ref": "#/$defs/text"},
+        "chosen": {"$ref": "#/$defs/codes"}, "preliminary": {"type": "boolean"},
+        "effect": {"oneOf": [{"$ref": "#/$defs/decimal"}, {"type": "null"}]},
+        "next_action": {"$ref": "#/$defs/text"}, "pending": {"$ref": "#/$defs/codes"},
+        "waiting_for": {"type": "array", "items": {"$ref": "#/$defs/need"}},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/decision"}}
+      }
+    }
+  }
+}

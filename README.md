@@ -4,6 +4,8 @@
 
 [Состояние работ](docs/status.md) · [Опыты для показа](docs/scenarios.md) · [Техническое задание](docs/Nordgard_MAS_TZ.md) ([PDF](docs/Nordgard_MAS_TZ.pdf)) · [Контракт API](docs/contracts/README.md) · [Проверки приёмки](docs/acceptance/tests_86.csv)
 
+[Покрытие 86 проверок](docs/acceptance/coverage.md) · [Многолетний расчёт](docs/model-examples.md) · [Изменение правил](docs/knowledge.md) · [Опыт с транспортом](docs/transport.md)
+
 ## Запуск
 
 Нужен только Docker. Из корня проекта:
