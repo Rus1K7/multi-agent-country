@@ -4,12 +4,12 @@ import { DEMO_SEATS } from '../../lib/seats';
 import { useSeat } from '../../pages/SeatShell';
 import { Button, Icon } from '../ui';
 
-const approvers: Record<string, string> = {
-  control: 'kontrol',
-  government: 'pravo',
-  parliament: 'parlament',
-  signature: 'ministr',
-  financing: 'kazna',
+const approvers: Record<string, [string, string]> = {
+  control: ['kontrol', 'Перейти к проверке'],
+  government: ['pravo', 'Открыть Правительство'],
+  parliament: ['parlament', 'Открыть Парламент'],
+  signature: ['ministr', 'Перейти к подписи'],
+  financing: ['kazna', 'Открыть Казначейство'],
 };
 const stages = [
   ['edit', 'Подготовка'],
@@ -21,12 +21,9 @@ const stages = [
 export function activeStage(view: ProcessView) {
   if (view.status === 'superseded' || view.status === 'returned') return 'edit';
   if (view.status === 'execution') return 'execute';
-  if (
-    view.approval?.actions.length ||
-    ['government_approved', 'limits_approved', 'signed'].includes(view.status)
-  )
+  if (view.approval?.next || ['government_approved', 'limits_approved', 'signed'].includes(view.status))
     return 'approve';
-  if (view.status === 'review' && view.runs?.length) return 'result';
+  if (view.status === 'review') return 'result';
   return 'map';
 }
 export function Stages({
@@ -170,7 +167,7 @@ export function NextAction({
     title = answered ? 'Ваш ответ принят' : 'Ведомства собирают подтверждения';
     text = last?.waiting_for.length
       ? 'Осталось подтвердить — ' + last.waiting_for.map(needText).join(', ') + '.'
-      : 'Сейчас от вас не требуется действий. Доступные вашему ведомству сообщения показаны на карте.';
+      : 'Сейчас от вас не требуется действий. Переписку можно посмотреть в разделе «Ведомства» → «Мой журнал».';
   } else if (view.status === 'execution') {
     title = 'Финансирование открыто';
     text = 'Отчёты и фактические показатели собраны в разделе исполнения.';
@@ -190,10 +187,22 @@ export function NextAction({
         signed(last.effect) +
         ' млн.'
       : 'Ведомства закончили проверку. Теперь нужно получить решение.';
-    if (approvers[next.step])
+    const pending = before?.waiting_for.find((t) => t.kind === 'admission');
+    const result = last?.evidence.find((e) => e.kind === 'admission' && e.subject === pending?.subject);
+    if (pending && result && ['allowed', 'denied'].includes(result.decision)) {
+      text =
+        'Минздрав ' +
+        (result.decision === 'allowed' ? 'допустил' : 'не допустил') +
+        ' проект ' +
+        result.subject +
+        '. ' +
+        text;
+    }
+    const target = approvers[next.step];
+    if (target)
       action = (
-        <Button onClick={() => switchRole(approvers[next.step])}>
-          Перейти к проверке <Icon name="arrow" />
+        <Button onClick={() => switchRole(target[0])}>
+          {target[1]} <Icon name="arrow" />
         </Button>
       );
   } else {

@@ -11,7 +11,7 @@ test('обмен: новый факт меняет выбор, второй се
   await expect(runs.locator('.exchange-choice').first()).toHaveText('A');
 
   const health = await enter('minzdrav', `/exchange?process=${process}`);
-  await expect(card(health, 'Журнал обмена')).toContainText('Минздрав → Миннауки: запрос гарантии');
+  await expect(card(health, 'Журнал обмена').locator('.story-row').filter({hasText:'Минздрав → Миннауки'})).toContainText('запрос гарантии');
   await expect(health.getByText('Как менялся выбор')).toHaveCount(0);
 
   await confirmGuarantee(await enter('minnauki'), process);

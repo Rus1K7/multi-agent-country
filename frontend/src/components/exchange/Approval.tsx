@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   exchangeApi,
   type Allocation,
+  type RunSummary,
   type Approval,
   type ControlCheck,
   type SignedAllocation,
@@ -12,7 +13,7 @@ import { formatDateTime } from '../../lib/dates';
 import { STEPS, agencyName, choiceText, dayText, signed } from '../../lib/exchange';
 import { formatNumber } from '../../lib/money';
 import { SelectField, TextField } from '../fields';
-import { Badge, Button, Card, CardHead } from '../ui';
+import { Icon, Button, Card, CardHead } from '../ui';
 
 const DONE: Record<string, string> = {
   control: 'Подтвердить проверку',
@@ -26,12 +27,14 @@ const DONE: Record<string, string> = {
 export function ApprovalCard({
   approval,
   isControl,
+  run,
   disabled,
   onDecided,
   onError,
 }: {
   approval: Approval;
   isControl: boolean;
+  run?: RunSummary;
   disabled: boolean;
   onDecided: () => void;
   onError: (reason: unknown) => void;
@@ -40,6 +43,8 @@ export function ApprovalCard({
   const [returning, setReturning] = useState(false);
   const [sending, setSending] = useState(false);
   const [checks, setChecks] = useState<ControlCheck[] | null>(null);
+  const [checkError, setCheckError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const key = useActionKey();
   const failure = useFormError(onError);
   const mine = approval.actions.length > 0;
@@ -47,6 +52,7 @@ export function ApprovalCard({
 
   useEffect(() => {
     setChecks(null);
+    setCheckError(false);
     if (!isControl || !mine) return;
     let active = true;
     exchangeApi
@@ -55,12 +61,15 @@ export function ApprovalCard({
         if (active) setChecks(reply.checks);
       })
       .catch((error: unknown) => {
-        if (active) onError(error);
+        if (active) {
+          setCheckError(true);
+          onError(error);
+        }
       });
     return () => {
       active = false;
     };
-  }, [isControl, mine, runId, onError]);
+  }, [isControl, mine, runId, onError, attempt]);
 
   async function send(verdict: 'approved' | 'returned'): Promise<void> {
     setSending(true);
@@ -79,84 +88,193 @@ export function ApprovalCard({
     }
   }
 
-  const current = approval.decisions.filter((row) => row.current);
-  const stopped = current.some((row) => row.verdict === 'returned');
-  const shownChecks = checks ?? current.find((row) => row.step === 'control')?.checks ?? null;
-  const failed = checks?.some((row) => !row.ok) ?? false;
+  const current = approval.decisions.filter((d) => d.current);
+  const stopped = current.find((d) => d.verdict === 'returned');
+  const shown = mine && isControl ? checks : current.find((d) => d.step === 'control')?.checks;
+  const failures = shown?.filter((c) => !c.ok) ?? [];
+  const good = (shown?.length ?? 0) - failures.length;
+  const checking = mine && isControl;
+  const canApprove =
+    approval.actions.includes('approved') && (!checking || (!!checks?.length && !failures.length));
+  const next = approval.next?.step;
+  const destinations: Record<string, string> = {
+    control: 'После подтверждения план получит Правительство.',
+    government: 'Парламент получит бюджетные пределы на утверждение.',
+    parliament: 'Руководитель Минфина сможет подписать роспись.',
+    signature: 'Казначейство сможет открыть финансирование.',
+    financing: 'Ведомства смогут вносить фактические показатели и платежи.',
+  };
   return (
-    <Card>
+    <Card className="review-board">
       <CardHead
         title="Утверждение плана"
-        subtitle="Ступени идут по порядку. Возврат требует причины и новой версии плана."
-        actions={approval.protocol ? <Link to={`/protocol?run=${runId}`} className="text-link">Протокол</Link> : undefined}
+        actions={
+          approval.protocol ? (
+            <Link to={'/protocol?run=' + runId} className="text-link">
+              Протокол
+            </Link>
+          ) : undefined
+        }
       />
-      <ol className="exchange-steps">
-        {STEPS.map((step) => {
-          const row = current.find((item) => item.step === step.code);
-          const waiting = approval.next?.step === step.code;
-          return (
-            <li key={step.code}>
-              <Badge tone={row ? (row.verdict === 'approved' ? 'success' : 'warning') : waiting ? 'info' : 'neutral'}>
-                {row ? (row.verdict === 'approved' ? 'Принято' : 'Возврат') : waiting ? 'Ждём решения' : stopped ? 'Не дошло' : 'Впереди'}
-              </Badge>
-              <div>
-                <strong>{step.title}</strong>
-                <div className="muted-text">
-                  {row ? `${row.author}, ${formatDateTime(row.at)}` : agencyName(step.agency)}
-                  {row?.reason ? `. ${row.reason}` : ''}
-                </div>
+      {mine && next && (
+        <section aria-label="Ваше решение" className={'verdict ' + (failures.length ? 'bad' : '')}>
+          <div>
+            <h3>
+              {checking
+                ? !shown
+                  ? checkError
+                    ? 'Не удалось завершить сверку'
+                    : 'Идёт сверка расчёта'
+                  : !shown.length
+                    ? 'Нет результатов сверки'
+                    : failures.length
+                      ? 'Верните план на доработку'
+                      : 'Проверки пройдены. Можно подтвердить расчёт'
+                : DONE[next]}
+            </h3>
+            {checking && !!shown?.length && (
+              <p>
+                <b>
+                  Сошлось {good} из {shown.length}.
+                </b>{' '}
+                {failures.length
+                  ? 'Подтверждение заблокировано. Укажите Минфину, что нужно исправить.'
+                  : 'Вы подтверждаете корректность расчёта Минфина.'}
+              </p>
+            )}
+            {run && (
+              <p className="review-figures">
+                <b>{choiceText(run.chosen, run.volumes) || 'Без проектов'}</b>
+                {run.reserve != null && <> · На проекты {formatNumber(run.reserve)} млн</>}
+                {run.effect != null && (
+                  <>
+                    {' '}
+                    · Худший эффект {signed(run.effect)} млн ({run.worst_scenario})
+                  </>
+                )}
+              </p>
+            )}
+            {canApprove && <p>{destinations[next]}</p>}
+            {approval.actions.includes('returned') && (
+              <p>Если нашли ошибку, верните план с причиной. Минфину придётся подготовить новую версию.</p>
+            )}
+          </div>
+          {!returning ? (
+            <div className="verdict-buttons">
+              {approval.actions.includes('approved') && (
+                <Button disabled={disabled || sending || !canApprove} onClick={() => void send('approved')}>
+                  {sending ? 'Отправляем…' : DONE[next]}
+                </Button>
+              )}
+              {approval.actions.includes('returned') && (
+                <Button variant="secondary" disabled={sending || disabled} onClick={() => setReturning(true)}>
+                  Вернуть с причиной
+                </Button>
+              )}
+            </div>
+          ) : (
+            <form
+              className="return-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!disabled && !sending && reason.trim().length >= 3) void send('returned');
+              }}
+            >
+              <TextField
+                label="Причина возврата"
+                value={reason}
+                onValueChange={setReason}
+                disabled={sending}
+                required
+                hint="Её увидит Минфин. Причина останется в истории."
+              />
+              <div className="card-footer-actions">
+                <Button type="submit" disabled={disabled || sending || reason.trim().length < 3}>
+                  {sending ? 'Отправляем…' : 'Вернуть план'}
+                </Button>
+                <Button variant="ghost" onClick={() => setReturning(false)} disabled={sending}>
+                  Отмена
+                </Button>
               </div>
-            </li>
-          );
-        })}
-      </ol>
-      {shownChecks ? (
-        <details open={failed}>
-          <summary>
-            Сверка финконтроля: сошлось {shownChecks.filter((row) => row.ok).length} из {shownChecks.length}
-          </summary>
-          <ul className="exchange-decisions">
-            {shownChecks.map((row) => (
-              <li key={row.code}>
-                {row.ok ? 'Сошлось' : 'Не сошлось'}: {row.title}{row.note ? `. ${row.note}` : ''}
+            </form>
+          )}
+        </section>
+      )}
+      {failure.error && (
+        <p className="field-error" role="alert">
+          {failure.error}
+        </p>
+      )}
+      {checking && checkError && (
+        <p role="alert" className="field-error">
+          Сверка недоступна.{' '}
+          <Button variant="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+            Повторить сверку
+          </Button>
+        </p>
+      )}
+      {stopped && <p className="ng-action">План возвращён. {stopped.reason}</p>}
+      {!!shown?.length && (
+        <section className="review-checks" aria-label="Сверка финконтроля">
+          <h3>
+            Сверка финконтроля{' '}
+            <span>
+              {good} из {shown.length}
+            </span>
+          </h3>
+          <ul>
+            {[...failures, ...shown.filter((c) => c.ok)].map((c) => (
+              <li key={c.code} className={c.ok ? '' : 'bad'}>
+                <Icon name={c.ok ? 'check' : 'warning'} size={16} />
+                <div>
+                  <span className="visually-hidden">{c.ok ? 'Сошлось' : 'Ошибка'} </span>
+                  {c.title}
+                  {c.note && <small>{c.note}</small>}
+                </div>
               </li>
             ))}
           </ul>
-        </details>
-      ) : null}
-      {mine && approval.next ? (
-        returning ? (
-          <form
-            className="exchange-riskform"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void send('returned');
-            }}
-          >
-            <TextField label="Причина возврата" value={reason} onValueChange={setReason} disabled={sending} required
-              hint="Её увидит Минфин. Причина останется в истории." />
-            <div className="card-footer-actions">
-              <Button type="submit" disabled={disabled || sending || reason.trim().length < 3}>
-                {sending ? 'Отправляем…' : 'Вернуть план'}
-              </Button>
-              <Button variant="ghost" onClick={() => setReturning(false)} disabled={sending}>Отмена</Button>
-            </div>
-          </form>
-        ) : (
-          <div className="card-footer-actions">
-            <Button onClick={() => void send('approved')} disabled={disabled || sending || failed || (isControl && !checks)}>
-              {sending ? 'Отправляем…' : DONE[approval.next.step]}
-            </Button>
-            {approval.actions.includes('returned') ? (
-              <Button variant="secondary" onClick={() => setReturning(true)} disabled={disabled || sending}>
-                Вернуть с причиной
-              </Button>
-            ) : null}
-          </div>
-        )
-      ) : null}
-      {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
+        </section>
+      )}
+      <ApprovalRoute approval={approval} />
     </Card>
+  );
+}
+
+/** Очередь подписей отображается отдельно от переписки ведомств. */
+export function ApprovalRoute({ approval }: { approval?: Approval }) {
+  const current = approval?.decisions.filter((d) => d.current) ?? [];
+  const stopped = current.some((d) => d.verdict === 'returned');
+  return (
+    <ol className="review-route" aria-label="Порядок утверждения">
+      {STEPS.map((step, i) => {
+        const row = current.find((d) => d.step === step.code);
+        const now = approval?.next?.step === step.code;
+        return (
+          <li key={step.code} className={row ? row.verdict : now ? 'current' : ''}>
+            <strong>
+              {i + 1}. {step.code === 'signature' ? 'Руководитель Минфина' : agencyName(step.agency)}
+            </strong>
+            <small>
+              {row
+                ? row.verdict === 'approved'
+                  ? 'Принято'
+                  : 'Возврат'
+                : now
+                  ? 'Ждём решения'
+                  : stopped
+                    ? 'Остановлено'
+                    : ['Проверка', 'Согласование', 'Утверждение пределов', 'Подпись', 'Финансирование'][i]}
+            </small>
+            {row && (
+              <small>
+                {row.author} · {formatDateTime(row.at)} {row.reason}
+              </small>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -211,13 +329,23 @@ export function AllocationCard({
         title={isSigned ? 'Действующая роспись' : 'Проект росписи'}
         subtitle="Каждый разрез делит одну и ту же сумму, поэтому итоги разрезов между собой не складывают."
       />
-      <SelectField className="exchange-goals" label="Разрез" value={cut} onValueChange={(value) => setCut(value as keyof Allocation['cuts'])} options={CUTS} />
+      <SelectField
+        className="exchange-goals"
+        label="Разрез"
+        value={cut}
+        onValueChange={(value) => setCut(value as keyof Allocation['cuts'])}
+        options={CUTS}
+      />
       <div className="table-scroll exchange-table">
         <table className="data-table">
           <thead>
             <tr>
               <th scope="col">Млн и доля предела выплат</th>
-              {allocation.scenarios.map((code) => <th scope="col" key={code}>{code}</th>)}
+              {allocation.scenarios.map((code) => (
+                <th scope="col" key={code}>
+                  {code}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -234,7 +362,9 @@ export function AllocationCard({
             ))}
             <tr className="is-viewed">
               <th scope="row">Предел выплат</th>
-              {allocation.scenarios.map((code) => <td key={code}>{formatNumber(allocation.cap[code])}</td>)}
+              {allocation.scenarios.map((code) => (
+                <td key={code}>{formatNumber(allocation.cap[code])}</td>
+              ))}
             </tr>
           </tbody>
         </table>
@@ -243,9 +373,9 @@ export function AllocationCard({
         <ul className="kg-links">
           {history.map((item) => (
             <li key={item.id}>
-              {item.active ? 'Действует' : `Заменена ${formatDateTime(item.replaced_at!)}`}: версия {item.revision},{' '}
-              {choiceText(item.content.selected, item.content.volumes)}, эффект {signed(item.content.effect)} млн. Подпись:{' '}
-              {item.signed_by}, {formatDateTime(item.signed_at)}.
+              {item.active ? 'Действует' : `Заменена ${formatDateTime(item.replaced_at!)}`}: версия{' '}
+              {item.revision}, {choiceText(item.content.selected, item.content.volumes)}, эффект{' '}
+              {signed(item.content.effect)} млн. Подпись: {item.signed_by}, {formatDateTime(item.signed_at)}.
               {item.reasons.length ? ` Причина корректировки: ${item.reasons.join('; ')}.` : ''}
               {item.opened_at ? ` Финансирование открыто ${formatDateTime(item.opened_at)}.` : ''}{' '}
               <Link to={`/protocol?run=${item.run_id}`}>Протокол</Link>

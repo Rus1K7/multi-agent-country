@@ -114,8 +114,8 @@ export function AidCard({ processId, status, disabled, onSaved, onError }: Omit<
       {data.can === 'authorize' ? <AuthorityForm {...shared} claims={open.filter((row) => row.number)} /> : null}
       {data.can === 'pay' && open.length ? <PaymentForm {...shared} claims={open} /> : null}
       {data.payments.length ? (
-        <details>
-          <summary>Выплат: {data.payments.length}</summary>
+        <section className="report-group">
+          <h4>Выплаты · {data.payments.length}</h4>
           <ul className="exchange-decisions">
             {data.payments.map((row) => (
               <li key={row.id}>
@@ -124,7 +124,7 @@ export function AidCard({ processId, status, disabled, onSaved, onError }: Omit<
               </li>
             ))}
           </ul>
-        </details>
+        </section>
       ) : null}
     </Card>
   );

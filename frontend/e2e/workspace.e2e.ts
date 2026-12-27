@@ -1,45 +1,93 @@
 import { test, expect, startPlan, confirmGuarantee } from './seat';
 
-test('карта воспроизводит журнал своей роли, сохраняет фильтры и раскрывает основание', async ({ enter }) => {
+test('карта, журнал и переход на то же сообщение другого кабинета', async ({ enter }) => {
   const finance = await enter('minfin');
   const id = await startPlan(finance);
   await confirmGuarantee(await enter('minnauki'), id);
-  const health = await enter('minzdrav', '/exchange?process=' + id);
-  const map = health.getByRole('region', { name: 'Карта агентов' });
-  await expect(map.getByText('Решение о допуске', { exact: true })).toBeVisible();
-  await map.getByLabel('Участник обмена').selectOption('SCIENCE');
-  await expect(map.getByText('Правило H03')).toBeVisible();
-  await map.getByLabel('Проект на карте').selectOption('B');
-  await expect(map.getByLabel('Участник обмена')).toHaveValue('SCIENCE');
-  await expect(map.locator('.flow-letter')).toContainText('RES-7');
-  await map.getByLabel('Воспроизвести сообщения').click();
-  await map.getByLabel('Пауза').click();
-  await expect(map.getByLabel('Номер сообщения')).toHaveValue('1');
-  await map.getByLabel('Следующее сообщение').click();
-  await expect(map.getByLabel('Номер сообщения')).toHaveValue('2');
-  await map.getByText('К последнему').click();
-  await map.locator('summary').click();
-  await expect(map.locator('pre')).toContainText('guarantee.response');
-  await expect(health.locator('.exchange-choice')).toHaveCount(0);
+  await expect(finance.locator('.exchange-choice').first()).toHaveText('B + D');
+  await finance.getByRole('link', { name: 'Карта плана', exact: true }).click();
+  await finance.getByRole('button', { name: /Источники средств/ }).click();
+  const sources = finance.locator('.atlas-lanes a').filter({ hasText: 'Разрешение или отказ' });
+  await expect(sources.locator('b')).toHaveText('4');
+  await sources.click();
+  await expect(finance.locator('.story-row')).toHaveCount(4);
+  await expect(finance.locator('.story-list')).not.toContainText('к сроку');
+  await finance.getByRole('link', { name: 'Карта плана', exact: true }).click();
+  await finance
+    .locator('.atlas-branches')
+    .getByRole('button', { name: /Готовность/ })
+    .click();
+  await expect(finance.locator('.atlas-explain')).toContainText('C и D');
+  await finance.locator('.atlas-bookend').last().click();
+  await expect(finance.locator('.scenario-list button')).toHaveCount(4);
+  await expect(finance.locator('.scenario-list button[aria-pressed=true]')).toContainText('S3');
+  await finance.locator('.scenario-list button').first().click();
+  await expect(finance.locator('.scenario-detail')).toContainText('Базовый');
+  await finance.getByRole('button', { name: 'Решения ведомств' }).click();
+  await expect(finance.locator('.outcomes')).toContainText('H03');
 
-  // Между запросом и ответом бывает промежуточное «подтверждения пока нет».
-  await map.getByLabel('Перейти к сообщению').selectOption('0');
-  await expect(map.locator('pre')).toContainText('guarantee.request');
-  await map.getByRole('button', { name: 'Открыть у получателя' }).click();
+  const health = await enter('minzdrav', '/exchange?section=atlas&process=' + id);
+  await health.locator('.atlas-lanes a').filter({ hasText: 'Гарантия и документ' }).click();
+  const log = health.locator('.story-log');
+  await expect(log.getByLabel('Участник обмена')).toHaveValue('SCIENCE');
+  await expect(log.locator('.flow-letter')).toContainText('H03');
+  await log.getByLabel('Проект в журнале').selectOption('B');
+  await expect(log.getByLabel('Участник обмена')).toHaveValue('SCIENCE');
+  await log.getByLabel('Поиск по журналу').fill('RES-7');
+  await expect(log.locator('.flow-letter')).toContainText('RES-7');
+  await expect(log.locator('.story-row')).toHaveCount(1);
   const dialog = health.getByRole('dialog');
+  async function checkRecord(type: string) {
+    await log.getByRole('button', { name: 'Данные JSON' }).click();
+    await expect(dialog.locator('pre')).toContainText(type);
+    await health.keyboard.press('Escape');
+  }
+  await checkRecord('guarantee.response');
+  await expect(health.locator('.exchange-choice')).toHaveCount(0);
+  await log.getByLabel('Поиск по журналу').clear();
+  await log.getByRole('button', { name: /^Отправлено/ }).click();
+  await checkRecord('guarantee.request');
+  await log.getByRole('button', { name: 'Открыть у получателя' }).click();
   await expect(dialog.getByLabel('Логин')).toHaveValue('minnauki');
   await dialog.getByLabel('Пароль').fill(process.env.DEMO_PASSWORD!);
   await dialog.getByRole('button', { name: 'Войти' }).click();
   await expect(health.locator('.ng-account')).toContainText('minnauki');
-  await expect(map.locator('.flow-time')).toContainText('Получено');
-  await map.locator('summary').click();
-  await expect(map.locator('pre')).toContainText('guarantee.request');
-  await map.getByText('К последнему').click();
-  await map.getByRole('button', { name: 'Открыть у получателя' }).click();
+  await expect(log.locator('.flow-time')).toContainText('Получено');
+  await checkRecord('guarantee.request');
+  await log.locator('.story-row').filter({ hasText: 'RES-7' }).first().click();
+  await log.getByRole('button', { name: 'Открыть у получателя' }).click();
   await dialog.getByRole('button', { name: 'Открыть кабинет' }).click();
   await expect(health.locator('.ng-account')).toContainText('minzdrav');
-  await expect(map.getByText('Правило H03')).toBeVisible();
-  await expect(map.locator('.flow-letter')).toContainText('RES-7');
+  await expect(log.locator('.flow-letter')).toContainText('H03');
+  await expect(log.locator('.flow-letter')).toContainText('RES-7');
+});
+
+test('финконтроль видит сверку сразу, при расхождении доступен возврат с причиной', async ({ enter }) => {
+  const finance = await enter('minfin');
+  const id = await startPlan(finance);
+  await confirmGuarantee(await enter('minnauki'), id);
+  const control = await enter('kontrol', '/exchange?process=' + id);
+  const approve = control.getByRole('button', { name: 'Подтвердить проверку' });
+  await expect(control.locator('.review-checks li')).toHaveCount(18);
+  await expect(control.locator('.review-board details')).toHaveCount(0);
+  await expect(approve).toBeEnabled();
+  await expect(control.locator('.verdict')).toContainText('Правительство');
+  // Меняем одну проверку только в ответе для тестового браузера.
+  await control.route('**/runs/*/control', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    Object.assign(json.checks.at(-1), { ok: false, note: 'Тестовое расхождение' });
+    await route.fulfill({ response, json });
+  });
+  await control.reload();
+  await expect(control.locator('.review-checks li').first()).toContainText('Тестовое расхождение');
+  await expect(approve).toBeDisabled();
+  await control.getByRole('button', { name: 'Вернуть с причиной' }).click();
+  const send = control.getByRole('button', { name: 'Вернуть план' });
+  await expect(send).toBeDisabled();
+  await control.getByLabel('Причина возврата').fill('Проверьте сумму резерва');
+  await send.click();
+  await expect(finance.locator('.ng-action').first()).toContainText('Проверьте сумму резерва');
 });
 
 test('учебный режим переключает подтверждённые кабинеты и сохраняет согласование', async ({ enter }) => {
@@ -58,6 +106,8 @@ test('учебный режим переключает подтверждённ�
   await dialog.getByRole('button', { name: 'Открыть кабинет' }).click();
   await expect(page.getByLabel('Согласование', { exact: true })).toHaveValue(id);
   await expect(page.locator('.exchange-choice').first()).toHaveText('A');
+  await page.getByRole('link', { name: 'Ведомства', exact: true }).click();
+  await page.getByLabel('Участник обмена').selectOption('HEALTH');
   await expect(page.locator('.flow-letter')).toContainText('H04');
   await page.getByRole('button', { name: 'Выйти' }).click();
   await expect(page.getByRole('heading', { name: 'Вход для ведомств' })).toBeVisible();

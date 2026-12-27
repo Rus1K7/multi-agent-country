@@ -59,8 +59,8 @@ export function OtherTasks({
   const remaining = [...tasks].filter(([id]) => id !== current);
   if (!remaining.length) return null;
   return (
-    <details className="ng-reminders">
-      <summary>Ещё требуют ответа · {remaining.length}</summary>
+    <aside className="ng-reminders">
+      <b>Ещё требуют ответа · {remaining.length}</b>
       {remaining.map(([id, item]) => (
         <button type="button" key={id} onClick={() => onOpen(id)}>
           <b>{id}</b>
@@ -68,6 +68,6 @@ export function OtherTasks({
           <Icon name="arrow" size={16} />
         </button>
       ))}
-    </details>
+    </aside>
   );
 }

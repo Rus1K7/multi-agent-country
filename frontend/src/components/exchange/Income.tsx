@@ -272,13 +272,21 @@ function Scenarios({ scenarios }: { scenarios: Record<string, IncomeScenario> })
 }
 
 function CurrentIncome({ income }: { income: IncomeData }) {
+  const [registry, setRegistry] = useState(false);
   const total = income.scenarios.S0.income;
   return (
     <div className="exchange-income">
       <h3>Сейчас в плане</h3>
       <Scenarios scenarios={income.scenarios} />
-      <details>
-        <summary>Девять статей дохода, S0</summary>
+      <nav className="ng-subnav" aria-label="Разбивка доходов">
+        <button type="button" aria-current={!registry ? 'page' : undefined} onClick={() => setRegistry(false)}>
+          Статьи дохода в S0
+        </button>
+        <button type="button" aria-current={registry ? 'page' : undefined} onClick={() => setRegistry(true)}>
+          Реестр и график поступлений · {income.rows.length}
+        </button>
+      </nav>
+      <section className="report-group" hidden={registry}>
         <div className="table-scroll">
           <table className="data-table">
             <thead>
@@ -299,9 +307,8 @@ function CurrentIncome({ income }: { income: IncomeData }) {
             </tbody>
           </table>
         </div>
-      </details>
-      <details>
-        <summary>Строки реестра и график поступлений: {income.rows.length}</summary>
+      </section>
+      <section className="report-group" hidden={!registry}>
         <div className="table-scroll exchange-table">
           <table className="data-table">
             <thead>
@@ -331,7 +338,7 @@ function CurrentIncome({ income }: { income: IncomeData }) {
             </tbody>
           </table>
         </div>
-      </details>
+      </section>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   exchangeApi,
   type JournalEntry,
@@ -26,7 +26,9 @@ import { Subsidies } from '../components/exchange/Subsidies';
 import { TaskCard } from '../components/exchange/TaskCard';
 import { PlanLibrary } from '../components/exchange/PlanLibrary';
 import { OtherTasks } from '../components/exchange/OtherTasks';
-import { AgentMap } from '../components/exchange/AgentMap';
+import { ExchangeLog, Conclusions } from '../components/exchange/ExchangeLog';
+import { PlanMap } from '../components/exchange/PlanMap';
+import { ScenarioIntro, Scenarios, Evidence } from '../components/exchange/Scenarios';
 import { Welcome, NextAction, Stages, activeStage, AgencyIndex } from '../components/exchange/PlanGuide';
 import { Badge, Button, Card, CardHead, Icon, InfoNote, PageHeader } from '../components/ui';
 import { formatDateTime } from '../lib/dates';
@@ -34,26 +36,18 @@ import { knowledgeApi } from '../api/knowledgeClient';
 import { messageOf, useActionKey } from '../lib/actions';
 import {
   FINISHED,
-  NEEDS,
   STATUSES,
   agencyName,
   boundText,
   choiceText,
-  conclusionText,
-  describeEntry,
   describeGap,
   describeSubsidy,
   describeViolation,
-  fieldLabel,
-  fieldValue,
-  isProject,
   messageName,
   needText,
   runLabel,
   signed,
-  subjectName,
 } from '../lib/exchange';
-import { pathText } from '../lib/knowledge';
 import { formatNumber } from '../lib/money';
 import { ApiError } from '../types';
 import { useSeat } from './SeatShell';
@@ -145,8 +139,10 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
         if (!active) return;
         setProcesses(items);
         setOffline(false);
-        if (!selected && !library && !draft && items[0])
-          open(items.find((row) => row.process_id === focus)?.process_id ?? items[0].process_id);
+        if (!selected && !library && !draft && items[0]) {
+          const candidate = focus ? items.find((row) => row.process_id === focus) : items[0];
+          if (candidate) open(candidate.process_id);
+        }
       } catch (reason) {
         if (active) report(reason);
       }
@@ -253,7 +249,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   const edit = params.get('edit') || 'projects';
   const agencyPage = section === 'agencies';
   const planPage = section === 'plans';
-  const inbox = !planPage && !agencyPage;
+  const atlas = section === 'atlas';
+  const inbox = !planPage && !agencyPage && !atlas;
   const canEdit = canStart || isAgency;
   const switchPage = (target: string, tab?: string) => {
     const q = new URLSearchParams();
@@ -263,9 +260,14 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     setParams(q);
   };
   const openStage = (next: string) => switchPage('plans', next);
-  const workTitle = agencyPage ? 'Ведомства' : planPage ? 'Бюджетные планы' : 'Мои задачи';
-  const map = view && <AgentMap key={view.process_id} view={view} entries={journal} />;
-  const log = view && (journal.length > 0 || canEdit) && <Journal entries={journal} />;
+  const workTitle = atlas
+    ? 'Карта плана'
+    : agencyPage
+      ? 'Ведомства'
+      : planPage
+        ? 'Бюджетные планы'
+        : 'Мои задачи';
+  const log = view && <ExchangeLog key={view.process_id} view={view} entries={journal} />;
   const asks = view && (
     <>
       {view.tasks.map((task) => (
@@ -285,6 +287,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   );
   const approval = view?.approval && (
     <ApprovalCard
+      key={view.approval.run_id}
+      run={view.runs?.at(-1)}
       approval={view.approval}
       isControl={user.agency === 'CONTROL'}
       disabled={offline || view.busy}
@@ -323,7 +327,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     ['subsidies', 'Субсидии', <Subsidies {...editors} />],
   ] as const;
   const tabs = [
-    ['map', 'Карта обмена'],
+    ['map', 'Мой журнал'],
     ['directory', 'Все ведомства'],
     ...(canEdit ? [['risks', 'Риски']] : []),
     ...(isAgency ? [['facts', 'Сведения']] : []),
@@ -371,6 +375,12 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             {!library && canStart && view && revised && (
               <Button onClick={() => void start(view.plan_id)} disabled={starting || offline}>
                 Согласовать новую версию плана
+              </Button>
+            )}
+            {inbox && (
+              <Button variant="secondary" onClick={() => switchPage('atlas')}>
+                <Icon name="flag" size={16} />
+                Карта плана
               </Button>
             )}
             {canStart && view && inbox && primary}
@@ -452,6 +462,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           )}
         </div>
       )}
+      {atlas && <PlanMap key={view?.process_id ?? 'empty'} view={view} entries={journal} />}
       {agencyPage && (
         <>
           <nav className="ng-subnav" aria-label="Ведомства и сведения">
@@ -474,7 +485,6 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           {panel === 'map' &&
             (view ? (
               <>
-                {map}
                 {log}
                 <Conclusions view={view} />
               </>
@@ -483,13 +493,16 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             ))}
         </>
       )}
-      {inbox && processes?.length === 0 && (
+      {inbox && focus && !selected && processes && !processes.some((r) => r.process_id === focus) && (
+        <InfoNote title="Это согласование пока недоступно в выбранном кабинете">
+          Если ведомство получит запрос, страница обновится автоматически. Можно сменить роль или выбрать
+          другое согласование.
+        </InfoNote>
+      )}
+      {inbox && processes?.length === 0 && !focus && (
         <Welcome user={user} disabled={offline || starting} start={() => void start()} />
       )}
-      {inbox && !canStart && selected && processes && processes.length > 1 && (
-        <OtherTasks items={processes} current={selected} onOpen={open} />
-      )}
-      {view && !library && !agencyPage && (
+      {view && !library && !agencyPage && !atlas && (
         <div key={view.process_id}>
           <Stages view={view} open={openStage} selected={inbox ? '' : stage} />
           {inbox && (
@@ -497,11 +510,13 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               <NextAction user={user} view={view} open={openStage} />
               {asks}
               {view.approval?.actions.length ? approval : null}
+              {!canStart && selected && processes && processes.length > 1 && (
+                <OtherTasks items={processes} current={selected} onOpen={open} />
+              )}
               {performing && user.agency !== 'FINANCE' && execution}
-              {map}
               {runs}
               {view.approval?.actions.length ? null : approval}
-              {log}
+              {!runs && journal.length > 0 && log}
             </>
           )}
           {planPage && stage === 'edit' && (
@@ -523,19 +538,22 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           {planPage && stage === 'map' && (
             <>
               {asks}
-              {map}
               {log}
               <Conclusions view={view} />
             </>
           )}
           {planPage && stage === 'result' && (
             <>
-              {runs ??
-                empty(
-                  ['FINANCE', 'CONTROL'].includes(user.agency)
-                    ? 'Расчёт появится после обработки запросов.'
-                    : 'Сводный расчёт доступен участникам бюджетного процесса. Выводы вашего агента находятся в разделе согласования.',
-                )}
+              {runs ?? (
+                <Card>
+                  <ScenarioIntro />
+                  <p>
+                    {['FINANCE', 'CONTROL'].includes(user.agency)
+                      ? 'Числа появятся после расчёта.'
+                      : 'Сводный расчёт доступен участникам бюджетного процесса. Выводы вашего агента находятся в разделе согласования.'}
+                  </p>
+                </Card>
+              )}
               {['FINANCE', 'CONTROL'].includes(user.agency) && view.runs?.length ? (
                 <>
                   <ComparisonCard
@@ -598,6 +616,8 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   );
 }
 
+type ResultTab = 'scenarios' | 'evidence' | 'variants';
+
 function Runs({
   runs,
   view,
@@ -606,33 +626,45 @@ function Runs({
 }: {
   runs: RunSummary[];
   view: ProcessView;
-  /** Подробный расчёт открыт Минфину и финконтролю. */
   detailed: boolean;
   onError: (reason: unknown) => void;
 }) {
-  const [details, setDetails] = useState<RunDetails | null>(null);
-  const [opened, setOpened] = useState<number | null>(null);
-
-  async function toggle(runId: number): Promise<void> {
-    if (opened === runId) {
-      setOpened(null);
-      return;
-    }
-    setOpened(runId);
-    setDetails(null);
-    try {
-      setDetails(await exchangeApi.getRun(runId));
-    } catch (reason) {
-      setOpened(null);
-      onError(reason);
-    }
-  }
-
+  const [active, setActive] = useState<{ id: number; tab: ResultTab }>();
+  const selected = runs.find((r) => r.run_id === active?.id) ?? runs.at(-1)!;
+  const tab = active?.tab ?? (detailed ? 'scenarios' : 'evidence');
+  const [data, setData] = useState<RunDetails | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const id = selected.run_id;
+  const details = data?.run_id === id ? data : null;
+  useEffect(() => {
+    if (!detailed) return;
+    let current = true;
+    setFailed(false);
+    exchangeApi
+      .getRun(id)
+      .then((r) => {
+        if (current) setData(r);
+      })
+      .catch((e) => {
+        if (current) {
+          setFailed(true);
+          onError(e);
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [id, detailed, onError, retry]);
   return (
-    <Card>
+    <Card className="story-runs">
       <CardHead
         title="Как менялся выбор"
-        subtitle="Каждый расчёт хранится отдельно. Новый ответ ведомства не меняет прежний результат."
+        subtitle={
+          runs.length > 1
+            ? 'Сначала показан последний расчёт. Выберите предыдущий, чтобы сравнить условия и решения.'
+            : 'Сравните, как меняется результат в разных экономических условиях.'
+        }
       />
       <div className="exchange-runs">
         {[...runs].reverse().map((run, index) => {
@@ -641,7 +673,7 @@ function Runs({
           return (
             <article
               key={run.run_id}
-              className={`exchange-run ${run.preliminary || run.gap || !current ? 'is-muted' : ''}`}
+              className={'exchange-run ' + (run.run_id === id ? 'run-picked' : 'is-muted')}
             >
               <div className="exchange-run-head">
                 <span className="muted-text">Расчёт № {run.number}</span>
@@ -651,60 +683,73 @@ function Runs({
                 {choiceText(run.chosen, run.volumes) ||
                   (run.gap ? 'Отбор остановлен' : 'Нет допустимого набора')}
               </strong>
-              {run.effect ? (
+              {run.effect != null && (
                 <p>
                   Худший эффект {signed(run.effect)} млн в сценарии {run.worst_scenario}. На проекты нужно{' '}
                   {formatNumber(run.reserve)} млн и {formatNumber(run.hours)} ч.
                 </p>
-              ) : null}
-              {run.gap ? <p>{describeGap(run.gap)}</p> : null}
-              {boundText(run) ? <p>{boundText(run)}</p> : null}
-              {run.waiting_for.length ? <p>Ждём: {run.waiting_for.map(needText).join(', ')}.</p> : null}
-              {run.subsidies?.map((subsidy) => (
-                <p key={subsidy.code}>{describeSubsidy(subsidy)}</p>
+              )}
+              {run.gap && <p>{describeGap(run.gap)}</p>}
+              {boundText(run) && <p>{boundText(run)}</p>}
+              {!!run.waiting_for.length && (
+                <p>
+                  {current ? 'Ждём подтверждения' : 'Тогда ждали подтверждения'} —{' '}
+                  {run.waiting_for.map(needText).join(', ')}.
+                </p>
+              )}
+              {run.subsidies?.map((s) => (
+                <p key={s.code}>{describeSubsidy(s)}</p>
               ))}
-              {run.evidence.length ? (
-                <details>
-                  <summary>Решения ведомств: {run.evidence.length}</summary>
-                  <ul className="exchange-decisions">
-                    {run.evidence.map((item) => (
-                      <li key={`${item.kind}-${item.subject}`}>
-                        {subjectName(item.subject)}, {NEEDS[item.kind] ?? item.kind}:{' '}
-                        {conclusionText(item.kind, item.decision)}
-                        {' · '}
-                        <Link to={`/knowledge?rule=${item.decided_by}&at=${view.started_at.slice(0, 10)}`}>
-                          правило {item.decided_by}
-                        </Link>
-                        {item.paths.map((path) => (
-                          <div key={path.join()} className="muted-text">
-                            <Link
-                              to={`/knowledge?path=${encodeURIComponent(path.join(','))}&version=${view.knowledge_version}`}
-                            >
-                              почему спросили
-                            </Link>
-                            : {pathText(path)}
-                          </div>
-                        ))}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ) : null}
-              {detailed ? (
+              {runs.length > 1 && (
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => void toggle(run.run_id)}
-                  aria-expanded={opened === run.run_id}
+                  disabled={id === run.run_id}
+                  onClick={() => setActive({ id: run.run_id, tab })}
                 >
-                  {opened === run.run_id ? 'Скрыть наборы' : 'Все наборы и причины'}
+                  {id === run.run_id ? 'Выбран для просмотра' : 'Посмотреть расчёт'}
                 </Button>
-              ) : null}
+              )}
             </article>
           );
         })}
       </div>
-      {opened !== null && details ? <Variants run={details} /> : null}
+      <nav className="ng-subnav result-tabs" aria-label="Данные расчёта">
+        {(
+          [
+            ['scenarios', 'Сценарии'],
+            ['evidence', 'Решения ведомств'],
+            ['variants', 'Все наборы и причины'],
+          ] as const
+        ).map(
+          ([key, title]) =>
+            (detailed || key === 'evidence') && (
+              <button
+                key={key}
+                type="button"
+                aria-current={tab === key ? 'page' : undefined}
+                onClick={() => setActive({ id, tab: key })}
+              >
+                {title}
+              </button>
+            ),
+        )}
+      </nav>
+      {tab === 'evidence' ? (
+        <Evidence run={selected} view={view} />
+      ) : details ? (
+        tab === 'variants' ? (
+          <Variants run={details} />
+        ) : (
+          <Scenarios key={id} run={details} />
+        )
+      ) : failed ? (
+        <Button variant="secondary" onClick={() => setRetry((r) => r + 1)}>
+          Загрузить расчёт снова
+        </Button>
+      ) : (
+        <p role="status">Загружаем условия расчёта…</p>
+      )}
     </Card>
   );
 }
@@ -887,80 +932,5 @@ function Variants({ run }: { run: RunDetails }) {
         </table>
       </div>
     </section>
-  );
-}
-
-function Conclusions({ view }: { view: ProcessView }) {
-  const projects = Object.entries(view.conclusions);
-  if (projects.length === 0) return null;
-  return (
-    <Card>
-      <CardHead
-        title="Выводы вашего агента"
-        subtitle="Получены по правилам ведомства из действующих сведений."
-      />
-      {projects.map(([code, fields]) => (
-        <dl className="exchange-facts" key={code}>
-          <div>
-            <dt>{isProject(code) ? 'Проект' : 'Предмет'}</dt>
-            <dd>{subjectName(code)}</dd>
-          </div>
-          {Object.entries(fields).map(([name, row]) => (
-            <div key={name}>
-              <dt>{fieldLabel(name)}</dt>
-              <dd>
-                {conclusionText(name, row.value)} <span className="muted-text">правило {row.rule}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ))}
-    </Card>
-  );
-}
-
-function Journal({ entries }: { entries: JournalEntry[] }) {
-  return (
-    <Card>
-      <CardHead
-        title="Журнал обмена"
-        subtitle="Только сообщения вашего ведомства и сработавшие у вас правила."
-      />
-      <details className="ng-log">
-        <summary>Показать записи ({entries.length})</summary>
-        <ol className="exchange-journal">
-          {entries.map((entry) => {
-            const { title, text, tone } = describeEntry(entry);
-            const payload = Object.entries(entry.payload ?? {});
-            return (
-              <li key={entry.cursor} className={`exchange-entry exchange-entry--${tone}`}>
-                <time dateTime={entry.at}>{new Date(entry.at).toLocaleTimeString('ru-RU')}</time>
-                <div>
-                  <strong>{title}</strong>
-                  {text ? <p>{text}</p> : null}
-                  {payload.length ? (
-                    <details>
-                      <summary>Что передано</summary>
-                      <dl className="exchange-facts">
-                        {payload.map(([name, value]) => (
-                          <div key={name}>
-                            <dt>
-                              {name === 'project_code' && !isProject(String(value))
-                                ? 'Предмет'
-                                : fieldLabel(name)}
-                            </dt>
-                            <dd>{fieldValue(value)}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </details>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </details>
-    </Card>
   );
 }

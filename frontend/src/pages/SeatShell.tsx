@@ -29,6 +29,7 @@ interface Account {
 
 const navigation = [
   ['tasks', 'Мои задачи', 'grid'],
+  ['atlas', 'Карта плана', 'flag'],
   ['plans', 'Бюджетные планы', 'wallet'],
   ['agencies', 'Ведомства', 'layers'],
   ['knowledge', 'База знаний', 'document'],
@@ -42,7 +43,7 @@ export function SeatShell() {
   const navigate = useNavigate();
   const loc = useLocation();
   const params = new URLSearchParams(loc.search);
-  const process = params.get('process');
+  const process = params.get('process') ?? params.get('focus');
   const current =
     loc.pathname === '/knowledge'
       ? 'knowledge'
@@ -116,7 +117,7 @@ export function SeatShell() {
     if (section === 'knowledge') return '/knowledge';
     const q = new URLSearchParams();
     if (section !== 'tasks') q.set('section', section);
-    if (last.current) q.set('process', last.current);
+    if (last.current) q.set(params.has('focus') ? 'focus' : 'process', last.current);
     return '/exchange' + (q.size ? '?' + q : '');
   }
 
@@ -344,25 +345,22 @@ function LoginForm({
           <Icon name="arrow" />
         </Button>
       </form>
-      <details className="ng-directory">
-        <summary>Все ведомства и логины</summary>
-        <div>
+      <label className="ng-directory">
+        Все ведомства
+        <select
+          className="input"
+          value={ROLES.some(([id]) => id === name) ? name : ''}
+          onChange={(event) => choose(event.target.value)}
+          disabled={busy}
+        >
+          <option value="">Выберите кабинет</option>
           {ROLES.map(([id, title]) => (
-            <button
-              type="button"
-              key={id}
-              disabled={busy || active === id}
-              onClick={(e) => {
-                choose(id);
-                e.currentTarget.closest('details')!.open = false;
-              }}
-            >
-              {title}
-              <code>{id}</code>
-            </button>
+            <option key={id} disabled={active === id} value={id}>
+              {title} · {id}
+            </option>
           ))}
-        </div>
-      </details>
+        </select>
+      </label>
       {!sessions && (
         <Link to="/overview" aria-label="Рабочее место Минфина первой версии" className="ng-legacy-link">
           <Icon name="external" size={16} />

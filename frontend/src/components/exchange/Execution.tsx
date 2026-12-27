@@ -297,8 +297,8 @@ function Payments({ data, disabled, ...rest }: Shared & { data: Execution }) {
         </form>
       ) : null}
       {payments.entries.length ? (
-        <details>
-          <summary>Записей: {payments.entries.length}</summary>
+        <section className="report-group">
+          <h4>Записи о платежах · {payments.entries.length}</h4>
           <ul className="exchange-decisions">
             {payments.entries.map((row) => (
               <li key={row.id}>
@@ -306,7 +306,7 @@ function Payments({ data, disabled, ...rest }: Shared & { data: Execution }) {
               </li>
             ))}
           </ul>
-        </details>
+        </section>
       ) : null}
     </Card>
   );

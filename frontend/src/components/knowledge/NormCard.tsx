@@ -90,15 +90,15 @@ export function NormCard({
       </div>
       {current ? <Edition edition={current} /> : <p>На {formatDate(norm.at)} норма ещё не вступила в силу.</p>}
       {upcoming.map((edition) => (
-        <details key={edition.version}>
-          <summary>Редакция {edition.version} вступит в силу {formatDate(edition.effective_from)}</summary>
+        <section key={edition.version} className="report-group">
+          <h4>Редакция {edition.version} вступит в силу {formatDate(edition.effective_from)}</h4>
           <Edition edition={edition} />
-        </details>
+        </section>
       ))}
-      <details>
-        <summary>Правила по этой норме: {norm.rules.length}</summary>
+      <section className="report-group">
+        <h4>Правила по этой норме · {norm.rules.length}</h4>
         {norm.rules.map((rule) => <RuleText key={rule.code} rule={rule} />)}
-      </details>
+      </section>
       {canEdit && current ? (
         editing ? (
           <EditionForm

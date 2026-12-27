@@ -370,6 +370,7 @@ export interface PortfolioVariant {
 export interface RunDetails extends RunSummary {
   details: {
     status: string;
+    effects?: Record<string, string>;
     common_limit: string;
     available_hours: number;
     selected: string[];
@@ -381,6 +382,7 @@ export interface RunDetails extends RunSummary {
     payments?: { lines: PaymentLine[]; moved: string } | null;
   };
   snapshot: {
+    scenarios?: Record<string, {limit:string}>;
     budget?: Record<string, BudgetRow> | null;
     fund?: FundResult | null;
     reserve?: ReserveResult | null;

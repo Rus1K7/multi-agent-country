@@ -126,8 +126,8 @@ export function ComparisonCard({ planId, refresh, onError }: Shared & { planId: 
           </table>
         </div>
       ) : <p className="muted-text">Условия расчёта совпадают.</p>}
-      <details>
-        <summary>По сценариям и балансу</summary>
+      <section className="report-group">
+        <h4>Как изменились сценарии и баланс</h4>
         <div className="table-scroll exchange-goals">
           <table className="data-table">
             <thead>
@@ -163,7 +163,7 @@ export function ComparisonCard({ planId, refresh, onError }: Shared & { planId: 
             ? <li>В одной из версий ещё не было баланса, сверить его нельзя.</li>
             : balance.every((row) => row.ok) ? <li>Баланс обеих версий сошёлся{moved.length ? '' : ', лимиты прежние'}.</li> : null}
         </ul>
-      </details>
+      </section>
       {balance.some((row) => row.ok === false) ? (
         <InfoNote tone="danger" title="Баланс не сошёлся">
           Сценарии: {balance.filter((row) => row.ok === false).map((row) => row.scenario).join(', ')}. Сверьте строки лимита.
