@@ -7,6 +7,9 @@ import { Button, Card, CardHead, Icon } from '../components/ui';
 import { messageOf } from '../lib/actions';
 import { ApiError } from '../types';
 
+/** Свой каталог есть у четырёх отраслей, Минфин видит согласованные паспорта. */
+const CATALOG_SEATS = ['HEALTH', 'SCIENCE', 'EDU', 'LABOUR', 'FINANCE'];
+
 interface Seat {
   user: SessionUser;
   /** Сессия закончилась: данные ведомства убираются с экрана. */
@@ -99,6 +102,12 @@ export function SeatShell() {
                 <Icon name="layers" size={17} />
                 <span>База знаний</span>
               </NavLink>
+              {CATALOG_SEATS.includes(user.agency) ? (
+                <NavLink to="/indicators" className={({ isActive }) => `tab ${isActive ? 'is-active' : ''}`}>
+                  <Icon name="document" size={17} />
+                  <span>Показатели</span>
+                </NavLink>
+              ) : null}
             </div>
           </div>
         </nav>

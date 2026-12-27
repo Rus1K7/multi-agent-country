@@ -138,6 +138,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
     if (!selected) return;
     let active = true;
     let timer = 0;
+    let hidden = false;
     const load = async (): Promise<void> => {
       let pause = SLOW;
       try {
@@ -148,6 +149,10 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
         // Ответ по прежнему процессу на экран не попадает.
         if (!active) return;
         after.current = page.next;
+        if (hidden) {
+          hidden = false;
+          setError(null);
+        }
         setView(next);
         if (page.items.length) setJournal((previous) => [...previous, ...page.items]);
         setUpdatedAt(new Date().toISOString());
@@ -158,7 +163,13 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
       } catch (reason) {
         if (!active) return;
         report(reason);
-        if (reason instanceof ApiError && reason.status === 404) return;
+        if (reason instanceof ApiError && reason.status === 404) {
+          // Запрос ведомству мог ещё не дойти, а права могли отозвать. Чужое с экрана убираем и спрашиваем дальше.
+          setView(null);
+          setJournal([]);
+          after.current = null;
+          hidden = true;
+        }
       }
       timer = window.setTimeout(() => void load(), pause);
     };

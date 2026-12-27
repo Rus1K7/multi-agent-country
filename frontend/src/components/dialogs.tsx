@@ -154,7 +154,7 @@ function ModeDialogContent() {
           </div>
           <p className="field-hint">
             Путь /api добавляется автоматически. Сервер должен реализовывать контракт из
-            docs/backend.md и разрешать CORS для этого адреса.
+            docs/API.md и разрешать CORS для этого адреса.
           </p>
           {signedIn ? (
             <p className="field-hint">Вход выполнен: {user.name}.</p>

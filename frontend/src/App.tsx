@@ -8,6 +8,7 @@ import ResultPage from './pages/ResultPage';
 import HistoryPage from './pages/HistoryPage';
 import ChecksPage from './pages/ChecksPage';
 import ExchangePage from './pages/ExchangePage';
+import IndicatorsPage from './pages/IndicatorsPage';
 import KnowledgePage from './pages/KnowledgePage';
 import ProtocolPage from './pages/ProtocolPage';
 import { SeatShell } from './pages/SeatShell';
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="exchange" element={<ExchangePage />} />
         <Route path="knowledge" element={<KnowledgePage />} />
         <Route path="protocol" element={<ProtocolPage />} />
+        <Route path="indicators" element={<IndicatorsPage />} />
       </Route>
       <Route
         element={
