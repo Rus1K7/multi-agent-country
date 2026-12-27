@@ -1,4 +1,5 @@
 """API версии 2: вход, планы expanded_v2 и согласование между ведомствами."""
+from datetime import date
 from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from urllib.parse import unquote
@@ -9,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from ..adapters.income_import import MAX_FILE
 from ..errors import ApiError
-from ..services import (approval_service, auth_service, income_service, knowledge_service, process_service,
+from ..services import (approval_service, auth_service, execution_service, income_service, knowledge_service, process_service,
                         risk_service)
 
 router = APIRouter(prefix="/v2")
@@ -36,6 +37,8 @@ class Change(Body):
 
 class PlanChanges(Body):
     revision: int
+    # Обязательна, если роспись плана уже подписана.
+    reason: Optional[str] = Field(default=None, max_length=500)
     changes: List[Change] = Field(min_length=1, max_length=50)
 
 
@@ -56,6 +59,46 @@ class Answer(Body):
 class Decision(Body):
     verdict: Literal["approved", "returned"]
     reason: Optional[str] = Field(default=None, max_length=500)
+
+
+Document = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
+Amount = Annotated[str, Field(pattern=r"^\d{1,12}(\.\d{1,6})?$")]
+
+
+class NewFact(Body):
+    goal: str
+    period: str
+    value: int = Field(ge=0, le=10 ** 12, strict=True)
+    evidence_code: Document
+    corrects: Optional[int] = None
+
+
+class NewPayment(Body):
+    kind: Literal["payment", "flow"] = "payment"
+    code: str
+    due: Literal["2027-03-31", "2027-06-30", "2027-12-31"]
+    amount: Amount
+    paid_on: date
+    evidence_code: Document
+    corrects: Optional[int] = None
+
+
+class Explanation(Body):
+    reason: Annotated[str, Field(min_length=3, max_length=500, pattern=r"\S")]
+    measure: Annotated[str, Field(min_length=3, max_length=500, pattern=r"\S")]
+    responsible: Document
+    due_on: date
+
+
+class Increment(Body):
+    project: Document
+    article: Document
+    expected: Amount
+    included: Optional[Amount] = None
+
+
+class NextYear(Body):
+    increments: List[Increment] = Field(default=[], max_length=100)
 
 
 class Publish(Body):
@@ -196,6 +239,31 @@ def decide(run_id: int, body: Decision, user: User, response: Response, key: Key
 @router.get("/plans/{plan_id}/allocations", tags=["v2: утверждение"])
 def list_allocations(plan_id: int, user: User):
     return approval_service.list_allocations(user, plan_id)
+
+
+@router.get("/processes/{process_id}/execution", tags=["v2: исполнение"])
+def get_execution(process_id: str, user: User):
+    return execution_service.get_execution(user, process_id)
+
+
+@router.post("/runs/{run_id}/facts", status_code=201, tags=["v2: исполнение"])
+def record_fact(run_id: int, body: NewFact, user: User, response: Response, key: Key = None):
+    return _reply(response, execution_service.record_fact(user, key, run_id, body.model_dump(mode="json")))
+
+
+@router.post("/runs/{run_id}/payments", status_code=201, tags=["v2: исполнение"])
+def record_payment(run_id: int, body: NewPayment, user: User, response: Response, key: Key = None):
+    return _reply(response, execution_service.record_payment(user, key, run_id, body.model_dump(mode="json")))
+
+
+@router.post("/deviations/{deviation_id}/answers", status_code=201, tags=["v2: исполнение"])
+def explain_deviation(deviation_id: int, body: Explanation, user: User, response: Response, key: Key = None):
+    return _reply(response, execution_service.answer(user, key, deviation_id, body.model_dump(mode="json")))
+
+
+@router.post("/plans/{plan_id}/next-year", tags=["v2: исполнение"])
+def next_year(plan_id: int, body: NextYear, user: User):
+    return execution_service.next_year(user, plan_id, body.model_dump())
 
 
 @router.get("/risks", tags=["v2: риски"])

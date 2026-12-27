@@ -359,5 +359,17 @@
       "actors": ["ROUTER"]
     },
     {"from": "kpi:RATE", "relation": "owned_by", "to": "agency:BANK", "since": 1, "actors": ["ROUTER"]}
-  ]
+  ],
+  "indicators": {
+    "health": {
+      "code": "HEALTH01",
+      "title": "Наблюдение после выписки",
+      "owner": "HEALTH",
+      "unit": "пациентов",
+      "scale": 100
+    },
+    "science": {"code": "SCIENCE01", "title": "Действующие внедрения", "owner": "SCIENCE", "unit": "внедрений", "scale": 1},
+    "education": {"code": "EDU01", "title": "Сдавшие экзамен", "owner": "EDU", "unit": "человек", "scale": 1},
+    "jobs": {"code": "LABOUR01", "title": "Работающие 90 дней", "owner": "LABOUR", "unit": "человек", "scale": 1}
+  }
 }

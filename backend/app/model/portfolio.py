@@ -98,7 +98,7 @@ def _portfolio(s, codes):
     pending += unconfirmed  # суммы вне отбора, которые ещё не подтверждены
     pending += ["+".join(pair) for pair, code in conflicts.items() if code == "pair_unknown"]
     choice = _Choice(projects, goals, joint, conflicts, ways, free, common, limits, codes,
-                     s.get("payments"))
+                     s.get("payments"), s.get("committed") or [])
     variants, candidates, open_bounds = [], [], []
     for size in range(len(projects) + 1):
         for group in combinations(projects, size):
@@ -179,11 +179,12 @@ def _whole(x):
 class _Choice:
     """Лучший объём каждого набора. Неделимый проект берётся целиком."""
 
-    def __init__(self, projects, goals, joint, conflicts, ways, free, common, limits, codes, payments):
+    def __init__(self, projects, goals, joint, conflicts, ways, free, common, limits, codes, payments,
+                 committed):
         self.projects, self.goals, self.joint, self.conflicts = projects, goals, joint, conflicts
         self.ways, self.free, self.common, self.limits, self.codes = ways, free, common, limits, codes
         self.weights, self.budget = _weights(goals), Budget(SEARCH_LIMIT)
-        self.shift = _shift(payments)
+        self.shift, self.committed = _shift(payments), committed
 
     def best(self, group):
         """(план, ключ, граница): ключ None — набор недопустим, граница None — ответ доказан."""
@@ -304,6 +305,7 @@ class _Choice:
                                   "permission", project=k))
             if p["missing"]:
                 found.append(_row("estimate_unknown", "permission", project=k))
+        found += [_row("committed", "permission", project=k) for k in self.committed if k not in group]
         return found + [_row(code, "permission", projects=list(pair))
                         for pair, code in self.conflicts.items() if set(pair) <= set(group)]
 

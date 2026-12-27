@@ -76,7 +76,8 @@ def publish(user, key, import_id, body):
         if current and current["import_id"] == import_id:
             return 200, {"id": plan["id"], "revision": plan["revision"], "changed": False}
         inputs = apply_income(plan["inputs"], row["data"], import_id)
-        revision = new_revision(conn, plan, inputs, plan["facts"], [{"import_id": import_id}], user)
+        revision = new_revision(conn, plan, inputs, plan["facts"], [{"import_id": import_id}], user,
+                                f"Загружена книга доходов № {import_id}")
         imports_dao.mark_published(conn, import_id, revision)
         return 200, {"id": plan["id"], "revision": revision, "changed": True}
     return idempotent(user, key, f"imports.publish:{import_id}", body, work)

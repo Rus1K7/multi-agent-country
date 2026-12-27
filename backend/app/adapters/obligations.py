@@ -49,9 +49,23 @@ def annual(row):
     return Fraction(row["quantity"]) * Fraction(row["tariff"]) + Fraction(row["fixed"])
 
 
-def choices(register, source):
-    """Разрешённые виды каждой строки источника. Первый вид — заявка ведомства."""
-    return [_ways(code, row) for code, row in sorted(register.items()) if row["source"] == source]
+def choices(register, source, executed=None):
+    """Разрешённые виды каждой строки источника. Первый вид — заявка ведомства.
+
+    executed — уже оплаченное по срокам: сдвинуть его нельзя."""
+    return [_kept(_ways(code, row), (executed or {}).get(code)) for code, row in sorted(register.items())
+            if row["source"] == source]
+
+
+def _kept(ways, paid):
+    if not paid:
+        return ways
+    done = _dates(paid)
+    fits = [way._replace(low=[max(a, b) for a, b in zip(way.low, done)]) for way in ways
+            if all(b <= c for b, c in zip(done, way.high))]
+    fits = [way for way in fits if sum(way.low) <= way.total]
+    # Если новый договор противоречит оплаченному, об этом скажет проверка финконтроля.
+    return fits or ways
 
 
 def _ways(code, row):

@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "rules": [
     {
       "code": "H01",
@@ -1293,6 +1293,58 @@
       "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
       "math_ref": "(1), (ДГ2)",
       "tests": ["A04", "A05", "M19"]
+    },
+    {
+      "code": "D01",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "monitor_goals",
+      "level": "obligation",
+      "trigger": "fact.recorded",
+      "all": [{"op": "lt", "left": "value", "right": "guaranteed"}, {"op": "lt", "left": "value", "right": "forecast"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["forecast", "value"]},
+        {"action": "derive", "field": "below", "subtract": ["guaranteed", "value"]},
+        {"action": "derive", "field": "level", "value": "below_guarantee"}
+      ],
+      "explain": "Факт $value ниже прогноза $forecast на $shortage и ниже гарантии $guaranteed на $below ($unit). Нужны причина, мера, ответственный и срок.",
+      "basis_code": "NG-MON-01",
+      "basis": "Факт ниже прогноза или гарантии требует причины, меры и срока.",
+      "math_ref": "(20)",
+      "tests": ["M28"]
+    },
+    {
+      "code": "D02",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "monitor_goals",
+      "level": "obligation",
+      "trigger": "fact.recorded",
+      "all": [{"op": "gte", "left": "value", "right": "guaranteed"}, {"op": "lt", "left": "value", "right": "forecast"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["forecast", "value"]},
+        {"action": "derive", "field": "level", "value": "below_forecast"}
+      ],
+      "explain": "Гарантия $guaranteed выполнена, но факт $value ниже прогноза $forecast на $shortage ($unit). Нужны причина и мера: прогноз мог быть завышен.",
+      "basis_code": "NG-MON-01",
+      "basis": "Факт ниже прогноза или гарантии требует причины, меры и срока.",
+      "math_ref": "(20)",
+      "tests": ["M28"]
+    },
+    {
+      "code": "D03",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "monitor_goals",
+      "level": "obligation",
+      "trigger": "fact.recorded",
+      "all": [{"op": "gte", "left": "value", "right": "forecast"}],
+      "then": [{"action": "derive", "field": "level", "value": "met"}],
+      "explain": "Факт $value не ниже прогноза $forecast ($unit).",
+      "basis_code": "NG-MON-01",
+      "basis": "Факт ниже прогноза или гарантии требует причины, меры и срока.",
+      "math_ref": "(20)",
+      "tests": ["M28"]
     }
   ]
 }

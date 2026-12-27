@@ -133,6 +133,12 @@ def _sign(conn, cur, process, number, run_id, run, user):
                     "allocation": run["details"]["allocation"]}), user["id"]))
 
 
+def has_active(conn, plan_id):
+    with conn.cursor() as cur:
+        cur.execute("SELECT 1 FROM allocations WHERE plan_id = %s AND replaced_at IS NULL", (plan_id,))
+        return cur.fetchone() is not None
+
+
 def _decisions(conn, number):
     with cursor(conn) as cur:
         cur.execute("SELECT d.run_id, d.step, d.verdict, d.reason, d.checks, d.created_at, u.name AS author "
@@ -182,5 +188,12 @@ def list_allocations(user, plan_id):
                     "a.opened_at, o.name AS opened_by, a.replaced_at FROM allocations a "
                     "JOIN users s ON s.id = a.signed_by LEFT JOIN users o ON o.id = a.opened_by "
                     "WHERE a.plan_id = %s ORDER BY a.id DESC", (plan_id,))
-        return {"items": [{**row, "process_id": processes_dao.public_id(row["process_id"]),
-                           "active": row["replaced_at"] is None} for row in cur.fetchall()]}
+        rows = cur.fetchall()
+        cur.execute("SELECT revision, reason FROM plan_revisions WHERE plan_id = %s AND reason IS NOT NULL "
+                    "ORDER BY revision", (plan_id,))
+        reasons = cur.fetchall()
+    return {"items": [{
+        **row, "process_id": processes_dao.public_id(row["process_id"]), "active": row["replaced_at"] is None,
+        # Почему план корректировали после прежней подписи.
+        "reasons": [r["reason"] for r in reasons if (older["revision"] if older else 0) < r["revision"]
+                    <= row["revision"]]} for row, older in zip(rows, [*rows[1:], None])]}

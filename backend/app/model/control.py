@@ -27,7 +27,7 @@ def verify(snapshot, result, allocation):
         add("allocation", "Роспись составлена", False, "Повторите расчёт: росписи у него нет.")
         return checks
 
-    codes, chosen = list(result["limits"]), result["selected"]
+    codes, chosen, rows = list(result["limits"]), result["selected"], allocation["rows"]
     projects = {k: snapshot["projects"][k] for k in chosen}
     share = {k: F((result.get("volumes") or {}).get(k, {}).get("share_pct", 100)) / 100 for k in chosen}
     cost = sum((share[k] * max(F(p["cost"][c]) for c in codes) for k, p in projects.items()), F(0))
@@ -69,11 +69,22 @@ def verify(snapshot, result, allocation):
                 late.append(day)
     add("cash", "Касса к каждому сроку", not late, f"Не хватает денег к {', '.join(sorted(set(late)))}.")
 
+    # Что уже оплачено по прежней росписи, новая обязана вместить к тем же срокам.
+    lost = []
+    for code, paid in (snapshot.get("executed") or {}).items():
+        row = next((r for r in rows if r["code"] == code), {"periods": {}})
+        for day in paid:
+            done = sum((F(x) for d, x in paid.items() if d <= day), F(0))
+            fits = min((sum((F(x[c]) for d, x in row["periods"].items() if d <= day and d[0] == "2"), F(0))
+                        for c in codes))
+            if done > fits and code not in lost:
+                lost.append(code)
+    add("executed", "Оплаченное сохранено", not lost, f"Новая роспись не вмещает уже оплаченное: {', '.join(lost)}.")
+
     manual = [c for c in codes if F(snapshot["budget"][c]["manual"])]
     moved = [day for day, row in calendar.items() if F(row["manual"])]
     add("sources", "Лимиты следуют из баланса", not manual and not moved,
         "Лимит или касса исправлены вручную. Утвердить можно только план, который следует из источников.")
-    rows = allocation["rows"]
     add("owners", "У каждой суммы один владелец и одна статья",
         all(row["owner"] and row["article"] for row in rows) and len({r["code"] for r in rows}) == len(rows),
         "Есть строка без владельца, без статьи или с повторным кодом.")

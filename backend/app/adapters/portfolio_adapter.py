@@ -223,7 +223,7 @@ def _strictest(*decisions):
 def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, *,
                              readiness=None, sources=None, conflicts=None, supply=None,
                              accepted=None, subsidies=None, fund=None, emergency=None,
-                             cash=None, rate=None):
+                             cash=None, rate=None, executed=None):
     """Решения ведомств переводятся в ограничения модели.
 
     admissions — допуск с гарантией: {"B": {"decision": "allowed", "guaranteed": 9000}}.
@@ -234,6 +234,7 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, 
     вычитается из лимита один раз, до отбора проектов.
     fund и emergency — отчёты управляющего фондом и службы ЧС, cash — ответы Казначейства о
     целевых деньгах по срокам, rate — решение ЦБ о ставке. Без них берётся плановый баланс.
+    executed — что уже оплачено по прежней росписи: {"B": {"2027-06-30": "28.35"}}.
     scale переводит людей в единицу модели (сотни пациентов)."""
     admissions, readiness, supply = admissions or {}, readiness or {}, supply or {}
     if conflicts is None:
@@ -273,8 +274,11 @@ def build_portfolio_snapshot(inputs, admissions=None, goal="health", scale=100, 
     funded = [_subsidy(code, terms, (subsidies or {}).get(code, {}))
               for code, terms in sorted(inputs.get("subsidies", {}).items())]
     federal = sum((Fraction(s["federal"]) for s in funded), Fraction(0))
-    alpha = _alpha(inputs, fund, emergency, cash, rate, federal)
+    alpha = _alpha(inputs, fund, emergency, cash, rate, federal, executed or {})
     return {
+        # Начатый проект из новой версии не выпадает: пересчитывается только свободная часть.
+        "executed": executed or {},
+        "committed": sorted(set(executed or {}) & set(projects)),
         "scenarios": {code: {"limit": limit} for code, limit in alpha["limits"].items()},
         "budget": alpha["budget"],
         "fund": alpha["fund"],
@@ -323,7 +327,7 @@ def contract_needs(inputs):
     return {day: text(x) for day, x in zip(DATES, needs(lines, 3))}
 
 
-def _alpha(inputs, fund, emergency, cash, rate, federal):
+def _alpha(inputs, fund, emergency, cash, rate, federal, executed):
     """Лимиты проектов и касса по срокам: (Б1), (К1), (1).
 
     Лимит, заданный вручную, остаётся в силе: расхождение с балансом показано строкой manual."""
@@ -345,8 +349,8 @@ def _alpha(inputs, fund, emergency, cash, rate, federal):
     aid = Fraction(extra["amount"]) if extra else Fraction(0)
 
     register = budget["obligations"]
-    contracts = [ways[0] for ways in obligations.choices(register, CONTRACTS)]
-    options = [list(lines) for lines in product(*obligations.choices(register, GENERAL))]
+    contracts = [ways[0] for ways in obligations.choices(register, CONTRACTS, executed)]
+    options = [list(lines) for lines in product(*obligations.choices(register, GENERAL, executed))]
     general = options[0]  # графики по заявкам ведомств
     tied, silent = _tied(budget["cash"], cash)
     due, latest = needs(contracts, 3), needs(general, 3)
@@ -424,7 +428,7 @@ def _alpha(inputs, fund, emergency, cash, rate, federal):
                 incomes={c: Fraction(plan["scenarios"][c]["income"]) for c in limits},
                 share=Fraction(budget["debt"]["service_pct"]) / 100)]},
         # Касса строк реестра до проектов, нарастающим итогом, и сами строки.
-        "payments": _payments(inputs, register, tied, [
+        "payments": _payments(inputs, register, executed, tied, [
             worst[day] + latest[t] for t, day in enumerate(DATES)]),
         # Свободная касса при каждом сочетании разрешённых графиков.
         "schedules": [] if len(options) == 1 else [
@@ -487,11 +491,11 @@ def _early_income(inputs, budget):
     return [Fraction(budget["cash"]["income"][day]) for day in DATES[:2]]
 
 
-def _payments(inputs, register, tied, general):
+def _payments(inputs, register, executed, tied, general):
     def lines(source):
         return [{"code": ways[0].code, "total": text(ways[0].total), "wish": list(map(text, ways[0].wish)),
                  "ways": [{"low": list(map(text, way.low)), "high": list(map(text, way.high))}
-                          for way in ways]} for ways in obligations.choices(register, source)]
+                          for way in ways]} for ways in obligations.choices(register, source, executed)]
     free = lines(GENERAL)
     return {
         # Зависит ли график от выбранных проектов.

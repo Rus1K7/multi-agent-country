@@ -84,21 +84,25 @@ def load_plan(conn, plan_id, lock=False):
         return {**plan, **content}
 
 
-def _store_revision(conn, plan_id, revision, inputs, facts, changes, user):
+def _store_revision(conn, plan_id, revision, inputs, facts, changes, user, reason=None):
     with conn.cursor() as cur:
         cur.execute("INSERT INTO plan_revisions (plan_id, revision, profile, inputs, facts, changes, "
-                    "author_id) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                    "author_id, reason) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
                     (plan_id, revision, PROFILE, Json(inputs), Json(facts), Json(changes),
-                     user["id"]))
+                     user["id"], reason))
 
 
-def new_revision(conn, plan, inputs, facts, changes, user):
-    """Следующая версия плана. Процессы прежней останавливаются, их расчёты остаются."""
+def new_revision(conn, plan, inputs, facts, changes, user, reason=None):
+    """Следующая версия плана. Процессы прежней останавливаются, их расчёты остаются.
+
+    Подписанный план корректирует только Минфин с причиной; ведомство обновляет свои сведения."""
+    if reason is None and user["agency"] == COORDINATOR and approval_service.has_active(conn, plan["id"]):
+        raise ApiError(422, "reason_required", "reason", "План утверждён. Укажите причину корректировки.")
     revision = plan["revision"] + 1
     with conn.cursor() as cur:
         cur.execute("UPDATE plans SET revision = %s, updated_at = now() WHERE id = %s",
                     (revision, plan["id"]))
-    _store_revision(conn, plan["id"], revision, inputs, facts, changes, user)
+    _store_revision(conn, plan["id"], revision, inputs, facts, changes, user, reason)
     for number in processes_dao.active_for_plan(conn, plan["id"]):
         process = processes_dao.load(conn, number, lock=True)
         process.supersede()
@@ -159,9 +163,13 @@ def change_plan(user, key, plan_id, body):
                 facts = change_facts(facts, body["changes"], user["agency"])
         except ChangeError as exc:
             raise ApiError(422, "invalid_change", exc.field, exc.message) from None
-        revision = new_revision(conn, plan, inputs, facts, body["changes"], user)
+        revision = new_revision(conn, plan, inputs, facts, body["changes"], user, _reason(body))
         return 200, {"id": plan_id, "revision": revision}
     return idempotent(user, key, f"plans.change:{plan_id}", body, work)
+
+
+def _reason(body):
+    return (body.get("reason") or "").strip() or None
 
 
 # ----- процессы -----

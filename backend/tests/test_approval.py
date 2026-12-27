@@ -70,14 +70,14 @@ def test_m26_whole_way_from_return_to_execution(seats):
     assert item["content"]["allocation"]["totals"]["S0"] == "10000"
     history = finance.get(f"/processes/{fixed}")["approval"]["decisions"]
     assert [row["step"] for row in history] == ["control", "government", "parliament", "signature", "financing"]
-    assert len(history[0]["checks"]) == 16 and all(row["ok"] for row in history[0]["checks"])
+    assert len(history[0]["checks"]) == 17 and all(row["ok"] for row in history[0]["checks"])
 
 
 def test_new_signed_plan_replaces_the_previous_one(seats):
     plan_id, first, run_id = _plan(seats)
     _pass(seats, run_id, *ORDER)
     finance = seats["FINANCE"]
-    finance.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
+    finance.send(f"/plans/{plan_id}", {"revision": 1, "reason": "Пересмотрена экономия", "changes": [
         {"object": "project:D", "field": "savings", "value": "1"}]}, 200, "PATCH")
     # Подписанная роспись действует, пока не подписана следующая.
     assert finance.get(f"/processes/{first}")["status"] == "execution"
@@ -89,10 +89,10 @@ def test_new_signed_plan_replaces_the_previous_one(seats):
     assert finance.get(f"/processes/{first}")["status"] == "superseded"
 
 
-@pytest.mark.parametrize("name", ["FINANCE", "HEALTH", "FUND", "BANK"])
-def test_others_cannot_decide(seats, name):
+def test_others_cannot_decide(seats):
     _, _, run_id = _plan(seats)
-    assert _no(seats, name, run_id, 403) == "forbidden"
+    for name in ("FINANCE", "HEALTH", "FUND", "BANK"):
+        assert _no(seats, name, run_id, 403) == "forbidden"
 
 
 def test_one_person_prepares_and_another_signs(seats):
@@ -191,19 +191,19 @@ def test_decision_is_taken_once(seats):
     assert sql("SELECT count(*) FROM decisions WHERE run_id = %s", run_id) == [(2,)]
 
 
-@pytest.mark.parametrize("query", [
-    "UPDATE decisions SET reason = 'иначе' WHERE run_id = %s",
-    "DELETE FROM decisions WHERE run_id = %s",
-    "UPDATE allocations SET content = '{}' WHERE run_id = %s",
-    "UPDATE allocations SET signed_at = now() + interval '1 day' WHERE run_id = %s",
-    "UPDATE allocations SET opened_at = NULL WHERE run_id = %s",
-    "DELETE FROM allocations WHERE run_id = %s",
-    "UPDATE process_runs SET run = '{}' WHERE id = %s"])
-def test_approved_history_is_locked_in_the_database(seats, query):
+def test_approved_history_is_locked_in_the_database(seats):
     _, _, run_id = _plan(seats)
     _pass(seats, run_id, *ORDER)
-    with pytest.raises(psycopg2.errors.RaiseException):
-        sql(query, run_id)
+    for query in (
+            "UPDATE decisions SET reason = 'иначе' WHERE run_id = %s",
+            "DELETE FROM decisions WHERE run_id = %s",
+            "UPDATE allocations SET content = '{}' WHERE run_id = %s",
+            "UPDATE allocations SET signed_at = now() + interval '1 day' WHERE run_id = %s",
+            "UPDATE allocations SET opened_at = NULL WHERE run_id = %s",
+            "DELETE FROM allocations WHERE run_id = %s",
+            "UPDATE process_runs SET run = '{}' WHERE id = %s"):
+        with pytest.raises(psycopg2.errors.RaiseException):
+            sql(query, run_id)
 
 
 def test_unknown_run_and_wrong_body(seats):

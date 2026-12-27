@@ -5,7 +5,7 @@
 ни в журнал, ни в ответ.
 """
 from datetime import date, datetime, timezone
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Literal, Optional, Union
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
@@ -315,6 +315,17 @@ class CashCheck(Topic):
     required: Money
 
 
+class FactRecorded(Strict):
+    """Факт против прогноза подписанной версии, в натуральных единицах."""
+    indicator_code: Text
+    unit: Text
+    period: Text
+    value: Count
+    forecast: Union[Count, Money]
+    guaranteed: Union[Count, Money]
+    minimum: Union[Count, Money]
+
+
 class EvidenceRecorded(Strict):
     project_code: Text
     other_project: Optional[Text] = None
@@ -398,13 +409,14 @@ PAYLOADS = {
     "emergency.check": MoneyCheck,
     "cash.check": CashCheck,
     "rate.check": MoneyCheck,
+    "fact.recorded": FactRecorded,
     "process.started": ProcessStarted,
     "risk.detected": RiskDetected,
     "evidence.recorded": EvidenceRecorded,
 }
 INTERNAL = {"process.started", "project.submitted", "risk.detected", "resource.check",
             "overlap.suspected", "supply.check", "acceptance.check", "subsidy.check",
-            "fund.check", "emergency.check", "cash.check", "rate.check",
+            "fund.check", "emergency.check", "cash.check", "rate.check", "fact.recorded",
             "evidence.recorded"}
 REQUESTS = set(ANSWERS)
 FINAL_REPLIES = {"guarantee.response", "source.decision", "overlap.response", "supply.response",

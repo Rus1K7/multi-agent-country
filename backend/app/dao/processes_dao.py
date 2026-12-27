@@ -3,7 +3,7 @@ from psycopg2.extras import Json
 
 from ..adapters.portfolio_adapter import with_budget
 from ..agents.process import Process, load as load_data
-from . import knowledge_dao
+from . import execution_dao, knowledge_dao
 from .database import cursor
 
 ACTIVE = ("created", "collecting", "waiting", "calculating", "review")
@@ -29,7 +29,8 @@ def create(conn, plan, scenario_codes, knowledge_version, user_id):
         number = cur.fetchone()[0]
         # Процесс хранит свою копию связей: публикация новой версии его не изменит.
         setup = {**load_data(plan["profile"]), "facts": plan["facts"],
-                 "edges": knowledge_dao.edges(conn, knowledge_version, routed=True)}
+                 "edges": knowledge_dao.edges(conn, knowledge_version, routed=True),
+                 "executed": execution_dao.paid(conn, plan["id"])}
         process = Process(public_id(number), plan["id"], plan["revision"], setup=setup,
                           scenario_codes=scenario_codes, knowledge_version=knowledge_version,
                           inputs=plan["inputs"], auto=False)

@@ -439,7 +439,7 @@ class Process:
             cash = {answer["date"]: answer for answer in answers}
         snapshot = build_portfolio_snapshot(
             self.inputs, admissions, fund=reports.get("fund"), emergency=reports.get("reserve"),
-            cash=cash, rate=reports.get("rate"),
+            cash=cash, rate=reports.get("rate"), executed=self.setup.get("executed"),
             accepted=accepted, supply=decisions.get("supply"),
             subsidies={code: {"decision": value, "regional": regional[code]}
                        for code, value in decisions.get("cofinancing", {}).items()},
