@@ -462,6 +462,13 @@ def _coupons(inputs, plan, debt, report):
         for code, stress in planned.items()}
 
 
+def loans(inputs):
+    """{проект: (процент по кредиту подрядчика, прирост цены при другом проценте)}."""
+    return {code: (Fraction(terms["index_pct"]),
+                   lambda pct, terms=terms: _growth({**terms, "index_pct": pct}))
+            for code, terms in ((inputs.get("budget") or {}).get("credit") or {}).items()}
+
+
 def _growth(terms):
     if terms is None:
         return Fraction(0)

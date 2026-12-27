@@ -231,6 +231,20 @@ def run_ids(conn, number):
         return dict(cur.fetchall())
 
 
+def versions(conn, plan_id):
+    """Версии плана от первой к последней и последний расчёт каждой. Без расчёта run_id пустой."""
+    with cursor(conn) as cur:
+        cur.execute(
+            """SELECT r.revision, r.reason, r.changes, r.created_at, u.name AS author, u.agency_code AS agency,
+                      p.id AS process_id, p.status, last.id AS run_id, last.run
+               FROM plan_revisions r LEFT JOIN users u ON u.id = r.author_id
+               LEFT JOIN processes p ON p.plan_id = r.plan_id AND p.revision = r.revision
+               LEFT JOIN LATERAL (SELECT id, run FROM process_runs WHERE process_id = p.id
+                                  ORDER BY number DESC LIMIT 1) last ON true
+               WHERE r.plan_id = %s ORDER BY r.revision""", (plan_id,))
+        return cur.fetchall()
+
+
 def get_run(conn, run_id):
     with cursor(conn) as cur:
         cur.execute("SELECT id, process_id, run, created_at FROM process_runs WHERE id = %s",

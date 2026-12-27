@@ -10,8 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from ..adapters.income_import import MAX_FILE
 from ..errors import ApiError
-from ..services import (approval_service, auth_service, execution_service, income_service, knowledge_service, process_service,
-                        risk_service)
+from ..services import (approval_service, auth_service, comparison_service, execution_service, income_service,
+                        knowledge_service, process_service, risk_service)
 
 router = APIRouter(prefix="/v2")
 
@@ -239,6 +239,16 @@ def decide(run_id: int, body: Decision, user: User, response: Response, key: Key
 @router.get("/plans/{plan_id}/allocations", tags=["v2: утверждение"])
 def list_allocations(plan_id: int, user: User):
     return approval_service.list_allocations(user, plan_id)
+
+
+@router.get("/plans/{plan_id}/comparison", tags=["v2: сравнение"])
+def compare_versions(plan_id: int, user: User, base: Optional[int] = None, other: Optional[int] = None):
+    return comparison_service.compare_versions(user, plan_id, base, other)
+
+
+@router.get("/runs/{run_id}/sensitivity", tags=["v2: сравнение"])
+def get_sensitivity(run_id: int, user: User):
+    return comparison_service.get_sensitivity(user, run_id)
 
 
 @router.get("/processes/{process_id}/execution", tags=["v2: исполнение"])
