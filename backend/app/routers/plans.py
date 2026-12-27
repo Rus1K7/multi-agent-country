@@ -1,11 +1,12 @@
 from typing import Any, Dict
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Depends
 
 from ..schemas import CreatePlanRequest, RunRequest
 from ..services import plan_service, run_service
+from .access import finance_desk
 
-router = APIRouter(prefix="/plans", tags=["plans"])
+router = APIRouter(prefix="/plans", tags=["plans"], dependencies=[Depends(finance_desk)])
 
 
 @router.get("")

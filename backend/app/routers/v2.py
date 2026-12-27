@@ -4,7 +4,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from urllib.parse import unquote
 
-from fastapi import APIRouter, Depends, Header, Request, Response
+from fastapi import APIRouter, Header, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
@@ -13,6 +13,7 @@ from ..adapters.protocol import to_csv
 from ..errors import ApiError
 from ..services import (aid_service, approval_service, auth_service, comparison_service, execution_service, income_service,
                         knowledge_service, process_service, protocol_service, risk_service)
+from .access import User
 
 router = APIRouter(prefix="/v2")
 
@@ -168,14 +169,6 @@ class RiskBody(Body):
     risk: Dict[str, Any] = Field(max_length=40)
 
 
-def current_user(authorization: Annotated[Optional[str], Header()] = None):
-    scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not token:
-        raise ApiError(401, "unauthorized", None, "Войдите в систему.")
-    return auth_service.authenticate(token)
-
-
-User = Annotated[dict, Depends(current_user)]
 Key = Annotated[Optional[str], Header(alias="Idempotency-Key")]
 
 

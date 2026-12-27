@@ -216,9 +216,32 @@ def test_forbidden_field_is_refused_and_not_stored(seats):
 
 def test_old_routes_do_not_open_new_plans(seats):
     plan_id, _ = _start(seats)
-    assert client.get(f"/api/plans/{plan_id}").status_code == 404
-    assert plan_id not in [p["id"] for p in client.get("/api/plans").json()["items"]]
-    assert client.get(f"/api/plans/{plan_id}/runs").status_code == 404
+    headers = seats["FINANCE"].headers
+    assert client.get(f"/api/plans/{plan_id}", headers=headers).status_code == 404
+    assert plan_id not in [p["id"] for p in client.get("/api/plans", headers=headers).json()["items"]]
+    assert client.get(f"/api/plans/{plan_id}/runs", headers=headers).status_code == 404
+
+
+@pytest.mark.parametrize("method, path", [
+    ("GET", "/plans"), ("POST", "/plans"), ("GET", "/plans/{plan}"), ("PUT", "/plans/{plan}"),
+    ("GET", "/plans/{plan}/runs"), ("POST", "/plans/{plan}/runs"), ("GET", "/runs/{run}"),
+    ("POST", "/runs/{run}/copy"), ("POST", "/runs/{run}/facts")])
+def test_m25_old_routes_are_for_finance_only(seats, method, path):
+    """Запуск, копия, история и снимки первой версии: без входа 401, чужому ведомству и на запись руководителю 403."""
+    headers = seats["FINANCE"].headers
+    plan = client.post("/api/plans", json={"year": 2027, "example": "budget"}, headers=headers).json()
+    run = client.post(f"/api/plans/{plan['id']}/runs", json={"revision": 1, "scenario_codes": ["S1"]},
+                      headers=headers).json()
+    url = "/api" + path.format(plan=plan["id"], run=run["run_id"])
+    body = None if method == "GET" else {}
+    assert client.request(method, url, json=body).status_code == 401
+    assert client.request(method, url, json=body, headers={"Authorization": "Bearer чужой".encode()}).status_code == 401
+    for name in ("HEALTH", "CONTROL", "TREASURY", "GOVERNMENT"):
+        reply = client.request(method, url, json=body, headers=seats[name].headers)
+        assert reply.status_code == 403 and set(reply.json()) == {"code", "field", "message", "request_id"}
+    head = client.request(method, url, json=body, headers=seats["HEAD"].headers).status_code
+    assert head == 200 if method == "GET" else head == 403
+    assert client.request(method, url, json=body, headers=headers).status_code not in (401, 403)
 
 
 # ----- повторы и версии (M35, M36) -----

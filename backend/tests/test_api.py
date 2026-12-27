@@ -1,17 +1,27 @@
 """Интеграционные проверки API с PostgreSQL (нужен запущенный сервис db)."""
 import copy
 import threading
+import uuid
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.dao import health
 from app.main import app
-from app.services import run_service
+from app.services import auth_service, run_service
 
 pytestmark = pytest.mark.skipif(not health(), reason="PostgreSQL недоступна (docker compose up -d db)")
 
 client = TestClient(app)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def signed_in():
+    """Старые маршруты открыты только Минфину."""
+    password = uuid.uuid4().hex
+    auth_service.ensure_demo_users(password)
+    reply = client.post("/api/v2/sessions", json={"login": "minfin", "password": password})
+    client.headers["Authorization"] = f"Bearer {reply.json()['token']}"
 
 
 def _create(name, example="budget", year=2027):
