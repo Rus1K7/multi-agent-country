@@ -6,12 +6,12 @@ from ..adapters.income_import import (REGISTER, BookError, apply_income, compare
 from ..dao import imports_dao
 from ..dao.database import connection, snapshot
 from ..errors import ApiError
-from .process_service import finance_only, idempotent, load_plan, new_revision, same_revision
+from .process_service import finance_editor, finance_only, idempotent, load_plan, new_revision, same_revision
 
 
 def upload(user, key, plan_id, file_name, content):
     """Проверить книгу и сохранить отчёт. План при этом не меняется."""
-    finance_only(user)
+    finance_editor(user)
     try:
         report = read_book(content)
     except BookError as exc:
@@ -63,7 +63,7 @@ def list_imports(user, plan_id):
 
 def publish(user, key, import_id, body):
     """Вся партия становится новой версией плана либо не меняется ничего."""
-    finance_only(user)
+    finance_editor(user)
 
     def work(conn):
         row = _found(conn, import_id)

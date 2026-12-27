@@ -27,6 +27,12 @@
   "credit": {
     "D": {"base": "40", "agreed_pct": "8", "index_pct": "8", "pass_pct": "100", "from": "2027-01-01"}
   },
+  "projects": {
+    "A": {"owner": "HEALTH", "article": "FGU", "territory": "NG", "program": "OBSERVE"},
+    "B": {"owner": "SCIENCE", "article": "GIR", "territory": "NG", "program": "SYSTEMS"},
+    "C": {"owner": "EDU", "article": "FGU", "territory": "NG", "program": "SKILLS"},
+    "D": {"owner": "LABOUR", "article": "FGU", "territory": "NG", "program": "JOBS"}
+  },
   "obligations": {
     "OB-1": {
       "title": "Услуги по договору № 1", "agency": "FINANCE", "basis": "Договор № 1", "source": "CONTRACTS",

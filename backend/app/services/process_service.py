@@ -10,16 +10,18 @@ from psycopg2.extras import Json
 from ..adapters.portfolio_adapter import ChangeError, apply_changes, plan_inputs, with_budget
 from ..agents.contract import ANSWERS
 from ..agents.facts import change_facts, own_facts, with_defaults
-from ..agents.process import ProcessError, load
+from ..agents.process import APPROVAL, ProcessError, load
 from ..dao import knowledge_dao, processes_dao
 from ..dao.database import connection, cursor, snapshot
 from ..errors import ApiError
+from . import approval_service
 
 log = logging.getLogger("nordgard.worker")
 PROFILE = "expanded_v2"
 COORDINATOR = "FINANCE"
 MAX_ATTEMPTS = 5
-ERRORS = {"unknown_request": 404, "revision_conflict": 409, "invalid_fact": 422}
+ERRORS = {"unknown_request": 404, "revision_conflict": 409, "on_approval": 409, "invalid_fact": 422}
+APPROVERS = ("CONTROL", "GOVERNMENT", "PARLIAMENT")
 
 
 # ----- повтор запроса -----
@@ -55,6 +57,13 @@ def idempotent(user, key, action, body, work):
 def finance_only(user):
     if user["agency"] != COORDINATOR:
         raise ApiError(403, "forbidden", None, "Это действие доступно только Минфину.")
+
+
+def finance_editor(user):
+    """Готовит план один человек, подписывает другой."""
+    finance_only(user)
+    if user["role"] != "officer":
+        raise ApiError(403, "forbidden", None, "План готовит сотрудник Минфина, руководитель его подписывает.")
 
 
 # ----- планы -----
@@ -123,7 +132,7 @@ def get_plan(user, plan_id):
 
 
 def create_plan(user, key, body):
-    finance_only(user)
+    finance_editor(user)
 
     def work(conn):
         with conn.cursor() as cur:
@@ -144,6 +153,7 @@ def change_plan(user, key, plan_id, body):
         inputs, facts = plan["inputs"], plan["facts"]
         try:
             if user["agency"] == COORDINATOR:
+                finance_editor(user)
                 inputs = apply_changes(inputs, body["changes"])
             else:
                 facts = change_facts(facts, body["changes"], user["agency"])
@@ -157,7 +167,7 @@ def change_plan(user, key, plan_id, body):
 # ----- процессы -----
 
 def start(user, key, plan_id, body):
-    finance_only(user)
+    finance_editor(user)
 
     def work(conn):
         plan = load_plan(conn, plan_id, lock=True)
@@ -175,7 +185,8 @@ def start(user, key, plan_id, body):
                                            body["knowledge_version"], user["id"])
         except UniqueViolation:
             raise ApiError(409, "process_exists", None,
-                           "По этой версии плана согласование уже идёт.") from None
+                           "Согласование по этой версии плана уже есть. Чтобы начать новое, "
+                           "измените план.") from None
         process.start()
         processes_dao.save(conn, process)
         return 202, {"process_id": process.id, "status": process.status,
@@ -204,15 +215,19 @@ def _visible_process(conn, user, process_id, lock=False):
     """Процесс или 404. О чужом процессе не сообщаем, что он есть."""
     number = processes_dao.number_of(process_id)
     process = processes_dao.load(conn, number, lock) if number else None
-    if process is None or not (user["agency"] == process.coordinator or any(
-            user["agency"] in (e["sender"], e["recipient"]) for e in process.events)):
+    if process is None or not (
+            user["agency"] == process.coordinator
+            or any(user["agency"] in (e["sender"], e["recipient"]) for e in process.events)
+            or (user["agency"] in APPROVERS and number in {
+                r["id"] for r in processes_dao.visible(conn, user["agency"], False, True)})):
         raise ApiError(404, "not_found", None, "Процесс не найден.")
     return process
 
 
 def list_processes(user):
     with connection() as conn:
-        rows = processes_dao.visible(conn, user["agency"], user["agency"] == COORDINATOR)
+        rows = processes_dao.visible(conn, user["agency"], user["agency"] == COORDINATOR,
+                                     user["agency"] in APPROVERS)
     return {"items": [{
         "process_id": processes_dao.public_id(r["id"]), "status": r["status"],
         "updated_at": r["updated_at"], "revision": r["revision"],
@@ -225,6 +240,8 @@ def get_process(user, process_id):
     with snapshot() as conn:
         process = _visible_process(conn, user, process_id)
         ids = processes_dao.run_ids(conn, processes_dao.number_of(process.id))
+        approval = approval_service.state(conn, process, user) if (
+            user["agency"] in approval_service.READERS) else None
     view = process.view(user["agency"])
     asked = {e["event_id"]: e for e in view["events"]}
     shown = {
@@ -239,7 +256,7 @@ def get_process(user, process_id):
                   for task in view["tasks"]],
     }
     # Отвеченный вопрос можно исправить, пока согласование не закончено.
-    if process.status not in ("superseded", "failed"):
+    if process.status not in ("superseded", "failed", *APPROVAL):
         shown["answered"] = [
             {"request_id": e["event_id"], "type": e["type"], "sender": e["sender"], "escalated": False,
              **e["payload"]} for e in view["events"]
@@ -247,6 +264,14 @@ def get_process(user, process_id):
             and e["event_id"] not in view["tasks"]]
     if "runs" in view:
         shown["runs"] = [_run_summary(run, ids[run["run_id"]]) for run in view["runs"]]
+    if approval:
+        shown["approval"] = approval
+        final = process.runs[-1]
+        if user["agency"] in APPROVERS:
+            shown["runs"] = [_run_summary(final, ids[final["run_id"]])]
+        # Казначейство получает роспись только после подписи.
+        if user["agency"] != "TREASURY" or process.status in ("signed", "execution"):
+            shown["allocation"] = final["details"].get("allocation")
     return shown
 
 
@@ -279,7 +304,8 @@ def get_events(user, process_id, after):
 
 
 def get_run(user, run_id):
-    finance_only(user)
+    if user["agency"] != "CONTROL":  # финконтроль читает доказательства в пределах мандата
+        finance_only(user)
     with connection() as conn:
         row = processes_dao.get_run(conn, run_id)
     if row is None:

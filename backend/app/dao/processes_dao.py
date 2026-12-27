@@ -1,11 +1,15 @@
 """DAO процессов: восстановить Process, сохранить изменения, взять сообщение из очереди."""
 from psycopg2.extras import Json
 
+from ..adapters.portfolio_adapter import with_budget
 from ..agents.process import Process, load as load_data
 from . import knowledge_dao
 from .database import cursor
 
 ACTIVE = ("created", "collecting", "waiting", "calculating", "review")
+# Новая версия плана останавливает и то, что ещё не подписано.
+UNSIGNED = (*ACTIVE, "government_approved", "limits_approved")
+ON_APPROVAL = ("review", "government_approved", "limits_approved", "signed", "execution", "returned")
 LEASE_SECONDS = 30
 
 
@@ -56,7 +60,10 @@ def load(conn, number, lock=False):
 
         process = Process(public_id(number), row["plan_id"], row["revision"],
                           scenario_codes=row["scenario_codes"],
-                          knowledge_version=row["knowledge_version"], inputs=row["inputs"],
+                          knowledge_version=row["knowledge_version"],
+                          # Те же входы, с которыми процесс создан: без этого план прежней
+                          # версии потерял бы баланс при первом чтении.
+                          inputs=with_budget(row["inputs"]),
                           auto=False, **row["config"])
         state = row["cursor"]
         process.status, process.reason = row["status"], row["reason"]
@@ -183,19 +190,21 @@ def overdue(conn):
 def active_for_plan(conn, plan_id):
     with conn.cursor() as cur:
         cur.execute("SELECT id FROM processes WHERE plan_id = %s AND status = ANY(%s) ORDER BY id",
-                    (plan_id, list(ACTIVE)))
+                    (plan_id, list(UNSIGNED)))
         return [row[0] for row in cur.fetchall()]
 
 
-def visible(conn, agency, coordinator):
-    """Координатор видит все процессы, остальные — где они сторона обмена."""
+def visible(conn, agency, coordinator, approver=False):
+    """Координатор видит все процессы, утверждающие — дошедшие до проверки, остальные — свои."""
     with cursor(conn) as cur:
         cur.execute(
             """SELECT p.id, p.plan_id, p.revision, p.status, p.updated_at, plans.name
                FROM processes p JOIN plans ON plans.id = p.plan_id
                WHERE %s OR EXISTS (SELECT 1 FROM process_events e WHERE e.process_id = p.id
                                    AND %s IN (e.sender, e.recipient))
-               ORDER BY p.id DESC LIMIT 50""", (coordinator, agency))
+                     OR (%s AND (p.status = ANY(%s)
+                                 OR EXISTS (SELECT 1 FROM decisions d WHERE d.process_id = p.id)))
+               ORDER BY p.id DESC LIMIT 50""", (coordinator, agency, approver, list(ON_APPROVAL)))
         return cur.fetchall()
 
 

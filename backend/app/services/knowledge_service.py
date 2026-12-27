@@ -7,7 +7,7 @@ from ..agents.process import load
 from ..dao import knowledge_dao
 from ..dao.database import connection, snapshot
 from ..errors import ApiError
-from .process_service import finance_only, idempotent
+from .process_service import finance_editor, finance_only, idempotent
 
 ROUTER = "ROUTER"
 MAX_DEPTH = 3
@@ -75,7 +75,7 @@ def _code(node):
 
 def create_draft(user, key, body):
     """Проверить изменения и показать последствия. Действующая версия не меняется."""
-    finance_only(user)
+    finance_editor(user)
 
     def work(conn):
         latest = knowledge_dao.latest(conn)
@@ -111,7 +111,7 @@ def _change(change):
 
 def publish(user, key, draft_id):
     """Новая версия графа. Начатые согласования остаются на своей версии."""
-    finance_only(user)
+    finance_editor(user)
 
     def work(conn):
         knowledge_dao.lock_versions(conn)
@@ -177,7 +177,7 @@ def rule(user, code, at=None):
 
 def add_norm_version(user, key, code, body):
     """Новая редакция вступает в силу только в будущем: прежние решения не меняют причину."""
-    finance_only(user)
+    finance_editor(user)
 
     def work(conn):
         known = knowledge_dao.norm_versions(conn, code)

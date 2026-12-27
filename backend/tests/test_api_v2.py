@@ -54,7 +54,8 @@ class Seat:
 def seats():
     password = uuid.uuid4().hex
     auth_service.ensure_demo_users(password)
-    return {agency: Seat(login, password) for login, _, agency in auth_service.DEMO_USERS}
+    return {agency if (agency, role) != ("FINANCE", "signatory") else "HEAD": Seat(login, password)
+            for login, _, agency, role in auth_service.DEMO_USERS}
 
 
 START = {"revision": 1, "profile": "expanded_v2", "scenario_codes": ["S0", "S1", "S2", "S3"],
@@ -646,6 +647,10 @@ def test_plan_saved_before_the_balance_still_works(seats):
     assert finance.get(f"/plans/{plan_id}")["inputs"]["budget"]["policy"]["fund"]["approved"] == "20"
     process_id = _start_plan(seats, plan_id, 1)
     assert _chosen(seats, process_id)[-1] == (["B", "D"], "17.50", False)
+    # Сведения фонда и ЦБ не только запрошены, но и учтены в расчёте.
+    run = finance.get(f"/processes/{process_id}")["runs"][-1]
+    details = finance.get(f"/runs/{run['run_id']}")["snapshot"]
+    assert details["fund"]["decision"] == "allowed" and details["budget"]["S0"]["cap"] == "10000"
 
 
 def test_a09_gap_stops_the_choice(seats):
@@ -849,7 +854,7 @@ def test_m38_old_database_keeps_its_data():
         assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies",
                              "005_imports", "006_knowledge",
                              "007_regions", "008_alpha", "009_cash",
-                             "010_rate"]
+                             "010_rate", "011_approval"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
-        assert sql("SELECT count(*) FROM agencies") == [(12,)]
+        assert sql("SELECT count(*) FROM agencies") == [(15,)]

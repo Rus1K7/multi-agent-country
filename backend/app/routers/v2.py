@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from ..adapters.income_import import MAX_FILE
 from ..errors import ApiError
-from ..services import (auth_service, income_service, knowledge_service, process_service,
+from ..services import (approval_service, auth_service, income_service, knowledge_service, process_service,
                         risk_service)
 
 router = APIRouter(prefix="/v2")
@@ -51,6 +51,11 @@ class Answer(Body):
     reply_to: str
     # Состав зависит от запроса, его проверяет контракт агентов (contract.ANSWERS).
     fact: Dict[str, Any] = Field(max_length=20)
+
+
+class Decision(Body):
+    verdict: Literal["approved", "returned"]
+    reason: Optional[str] = Field(default=None, max_length=500)
 
 
 class Publish(Body):
@@ -176,6 +181,21 @@ def respond(process_id: str, body: Answer, user: User, response: Response, key: 
 @router.get("/runs/{run_id}", tags=["v2: согласование"])
 def get_run(run_id: int, user: User):
     return process_service.get_run(user, run_id)
+
+
+@router.get("/runs/{run_id}/control", tags=["v2: утверждение"])
+def get_checks(run_id: int, user: User):
+    return approval_service.get_checks(user, run_id)
+
+
+@router.post("/runs/{run_id}/decisions", status_code=201, tags=["v2: утверждение"])
+def decide(run_id: int, body: Decision, user: User, response: Response, key: Key = None):
+    return _reply(response, approval_service.decide(user, key, run_id, body.model_dump()))
+
+
+@router.get("/plans/{plan_id}/allocations", tags=["v2: утверждение"])
+def list_allocations(plan_id: int, user: User):
+    return approval_service.list_allocations(user, plan_id)
 
 
 @router.get("/risks", tags=["v2: риски"])

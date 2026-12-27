@@ -74,7 +74,8 @@ def fresh(seats):  # noqa: F811
         migrate()
         password = uuid.uuid4().hex
         auth_service.ensure_demo_users(password)
-        yield {agency: Seat(login, password) for login, _, agency in auth_service.DEMO_USERS}
+        yield {agency: Seat(login, password) for login, _, agency, role in auth_service.DEMO_USERS
+               if role == "officer"}
 
 
 def _draft(seat, changes, based_on=None, status=201):

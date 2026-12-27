@@ -8,6 +8,7 @@ from ..model.portfolio import text
 
 DATES = ("2027-03-31", "2027-06-30", "2027-12-31")
 CONTRACTS, GENERAL = "CONTRACTS", "GENERAL"
+TERRITORIES = ("NG", "NORTH", "SOUTH")
 MAX_LINES = 50
 MAX_WAYS = 64  # сочетаний разрешённых графиков на весь реестр
 CODE = re.compile(r"[A-Z]{1,4}-[A-Z0-9]{1,10}")
@@ -79,13 +80,15 @@ def _dates(values):
 
 
 def _check(row, agencies):
-    if not isinstance(row, dict) or set(row) != FIELDS:
+    if not isinstance(row, dict) or set(row) - {"territory"} != FIELDS:
         raise ObligationError("Заполните название, владельца, основание, источник, сумму и график.")
     for name in ("title", "basis"):
         if not isinstance(row[name], str) or not 0 < len(row[name].strip()) <= 200:
             raise ObligationError("Укажите название и основание платежа.")
     if row["agency"] not in agencies:
         raise ObligationError("Неизвестный владелец строки.")
+    if row.get("territory", "NG") not in TERRITORIES:
+        raise ObligationError("Неизвестная территория.")
     if row["source"] not in (CONTRACTS, GENERAL):
         raise ObligationError("Источник: целевые деньги или общая касса.")
     if not all(_money(row[name]) for name in ("quantity", "tariff", "fixed")):

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from ..adapters.allocation import allocation
 from ..adapters.portfolio_adapter import (build_portfolio_snapshot, contract_needs, payment_plan,
                                           plan_inputs)
 from ..model.portfolio import calculate
@@ -31,6 +32,7 @@ MAX_DELIVERIES = 200  # предел сообщений в ответ на од�
 # Условия баланса: вид решения -> объект графа и вопрос тому, кто за него отвечает.
 BALANCE = {"rate": ("kpi:RATE", "rate.check"), "fund": ("source:FUND", "fund.check"),
            "reserve": ("source:RESERVE", "emergency.check")}
+APPROVAL = ("government_approved", "limits_approved", "signed", "execution", "returned")
 ACTIVE = ("collecting", "waiting", "calculating", "review")
 
 
@@ -161,6 +163,9 @@ class Process:
         # Чужому ведомству не сообщаем даже о существовании запроса.
         if request is None or request["recipient"] != agency:
             raise ProcessError("unknown_request", "reply_to", "Такого запроса к вашему ведомству нет.")
+        if self.status in APPROVAL:
+            raise ProcessError("on_approval", None, "План уже на утверждении. Исправить ответ можно "
+                               "после возврата, в новой версии.")
         if self.status not in ACTIVE or answer.revision != self.revision:
             self._log("stale", type="evidence.recorded", reply_to=answer.reply_to)
             raise ProcessError("revision_conflict", "revision",
@@ -209,6 +214,16 @@ class Process:
                 wait["escalated"] = True
                 self._log("escalated", request, to=request["recipient"], reason="no_response")
         return self._settle()
+
+    def decide(self, status, reason, **entry):
+        """Решение людей. Проверку прав и порядка делает approval_service."""
+        self.status, self.reason = status, reason
+        self.waits.clear()
+        self._log("decision", recipient=self.coordinator, reason=reason, **entry)
+
+    def rebuild(self):
+        """Снимок входов отбора по тем же сведениям, без записи."""
+        return self._inputs()[0]
 
     def supersede(self):
         """План изменён: процесс прежней ревизии больше ничего не решает."""
@@ -387,8 +402,8 @@ class Process:
 
     # ----- отбор -----
 
-    def _calculate(self):
-        self.status = "calculating"
+    def _inputs(self):
+        """(снимок, основания, чего ждём) по текущим ответам ведомств."""
         known = self.states[self.coordinator]["projects"]
         # Вид решения -> предмет -> решение. Нет ответа — «unknown», а не согласие.
         decisions, evidence, waiting_for = {}, [], []
@@ -433,9 +448,15 @@ class Process:
             **self.setup["guarantee"])
         if snapshot["reserve"] and snapshot["reserve"]["basis"] == "needs_approval":
             waiting_for.append({"kind": "reserve_approval", "subject": "RESERVE"})
+        return snapshot, evidence, waiting_for
+
+    def _calculate(self):
+        self.status = "calculating"
+        snapshot, evidence, waiting_for = self._inputs()
         result = calculate(copy.deepcopy(snapshot), self.scenario_codes)
         if "gap" not in result and result["status"] != "invalid_input":
             result["payments"] = payment_plan(self.inputs, snapshot, result)
+            result["allocation"] = allocation(self.inputs, snapshot, result)
         preliminary = result["status"] == "insufficient_data"
         self.status = {"insufficient_data": "waiting", "invalid_input": "failed"}.get(
             result["status"], "review")

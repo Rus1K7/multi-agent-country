@@ -8,18 +8,22 @@ from ..errors import ApiError
 
 SESSION_HOURS = 8
 DEMO_USERS = (
-    ("minfin", "Сотрудник Минфина", "FINANCE"),
-    ("minzdrav", "Сотрудник Минздрава", "HEALTH"),
-    ("minnauki", "Сотрудник Миннауки", "SCIENCE"),
-    ("minobr", "Сотрудник Минобра", "EDU"),
-    ("mintrud", "Сотрудник Минтруда", "LABOUR"),
-    ("kazna", "Сотрудник Казначейства", "TREASURY"),
-    ("sud", "Сотрудник Судебного департамента", "COURTS"),
-    ("sever", "Сотрудник Администрации Севера", "NORTH"),
-    ("yug", "Сотрудник Администрации Юга", "SOUTH"),
-    ("fond", "Управляющий инвестиционным фондом", "FUND"),
-    ("mchs", "Сотрудник Службы ЧС", "EMERGENCY"),
-    ("cb", "Сотрудник Центрального банка", "BANK"),
+    ("minfin", "Сотрудник Минфина", "FINANCE", "officer"),
+    ("minzdrav", "Сотрудник Минздрава", "HEALTH", "officer"),
+    ("minnauki", "Сотрудник Миннауки", "SCIENCE", "officer"),
+    ("minobr", "Сотрудник Минобра", "EDU", "officer"),
+    ("mintrud", "Сотрудник Минтруда", "LABOUR", "officer"),
+    ("kazna", "Сотрудник Казначейства", "TREASURY", "officer"),
+    ("sud", "Сотрудник Судебного департамента", "COURTS", "officer"),
+    ("sever", "Сотрудник Администрации Севера", "NORTH", "officer"),
+    ("yug", "Сотрудник Администрации Юга", "SOUTH", "officer"),
+    ("fond", "Управляющий инвестиционным фондом", "FUND", "officer"),
+    ("mchs", "Сотрудник Службы ЧС", "EMERGENCY", "officer"),
+    ("cb", "Сотрудник Центрального банка", "BANK", "officer"),
+    ("kontrol", "Финансовый контролёр", "CONTROL", "officer"),
+    ("pravo", "Уполномоченный Правительства", "GOVERNMENT", "signatory"),
+    ("parlament", "Уполномоченный Парламента", "PARLIAMENT", "signatory"),
+    ("ministr", "Руководитель Минфина", "FINANCE", "signatory"),
 )
 
 
@@ -46,13 +50,13 @@ _NOBODY = hash_password(secrets.token_hex(16))
 
 
 def ensure_demo_users(password):
-    """Учебные входы для ведомств и регионов. Без DEMO_PASSWORD не создаются."""
+    """Учебные входы для ведомств, регионов и тех, кто утверждает план. Без DEMO_PASSWORD не создаются."""
     with connection() as conn, conn.cursor() as cur:
-        for login, name, agency in DEMO_USERS:
+        for login, name, agency, role in DEMO_USERS:
             cur.execute(
-                """INSERT INTO users (login, name, agency_code, password_hash) VALUES (%s,%s,%s,%s)
+                """INSERT INTO users (login, name, agency_code, role, password_hash) VALUES (%s,%s,%s,%s,%s)
                    ON CONFLICT (login) DO UPDATE SET password_hash = EXCLUDED.password_hash""",
-                (login, name, agency, hash_password(password)))
+                (login, name, agency, role, hash_password(password)))
 
 
 def login(name, password):
@@ -90,7 +94,14 @@ def logout(user):
 
 
 def describe(user):
-    finance = user["agency"] == "FINANCE"
     return {**{k: user[k] for k in ("name", "login", "role", "agency", "agency_name")},
-            "actions": ["create_plan", "edit_plan", "start_process"] if finance
-            else ["respond", "edit_facts"]}
+            "actions": _actions(user)}
+
+
+def _actions(user):
+    """Что предлагает экран. Каждое действие сервер проверяет ещё раз."""
+    if user["agency"] == "FINANCE":
+        return ["create_plan", "edit_plan", "start_process"] if user["role"] == "officer" else ["approve"]
+    if user["agency"] in ("CONTROL", "GOVERNMENT", "PARLIAMENT"):
+        return ["approve"]
+    return ["respond", "edit_facts"] + (["approve"] if user["agency"] == "TREASURY" else [])
