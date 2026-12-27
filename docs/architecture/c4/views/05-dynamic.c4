@@ -1,0 +1,206 @@
+views '03 · C4 – динамика' {
+  // =====================================================================
+  // Dynamic. Ключевая цепочка сценария 9 000 (для показа)
+  // =====================================================================
+  dynamic view dynamic-approval {
+    title 'Dynamic · Согласование 9 000 – ключевая цепочка'
+    order 1
+    variant diagram
+    description '''
+      **Сценарий согласования: гарантия Миннауки 9 000 → выбор B + D.**
+
+      Вход: план Минфина (ревизия 7, профиль `expanded_v2`, сценарии S0–S3,
+      версия графа знаний 5). До подтверждения гарантии проект B не допущен:
+      предварительный расчёт выбирает A (+10, `preliminary=true`). После
+      подтверждения 9 000 с кодом RES-7 правило S01 возвращает гарантию,
+      H03 допускает B, а пересчёт выбирает B + D (+17,50). Допустимы 4 набора
+      из 16; A остаётся в истории. При 8 999 B не допускается и остаётся A.
+
+      Это поток ключевых шагов для показа. Полная временная последовательность
+      с ролями HEALTH → SCIENCE → FINANCE, очередью `deliveries` и записью в
+      PostgreSQL – в [[view:dynamic-approval-detail|Dynamic · полная цепочка]];
+      механизм – [[view:c3-agents|C3 · Multi-agent]].
+    '''
+    routing ortho
+    autoLayout LeftRight 200 160
+
+    include
+      minfin,
+      minnauki,
+      nordgard.web,
+      nordgard.backend.apiV2,
+      nordgard.backend.agents.processEngine,
+      nordgard.backend.betaPortfolio
+
+    minfin -> nordgard.web 'Запускает согласование'
+
+    nordgard.web -> nordgard.backend.apiV2 'POST /processes'
+
+    nordgard.backend.apiV2 -> nordgard.backend.agents.processEngine 'start()'
+
+    nordgard.backend.agents.processEngine -> nordgard.backend.betaPortfolio 'A, +10 (preliminary)' {
+      notes '''
+        Первый run: A, эффект +10,00, preliminary=true. B ждёт гарантию.
+      '''
+    }
+
+    minnauki -> nordgard.web '9 000, RES-7'
+
+    nordgard.web -> nordgard.backend.apiV2 'POST /responses'
+
+    nordgard.backend.apiV2 -> nordgard.backend.agents.processEngine 'respond()'
+
+    nordgard.backend.agents.processEngine -> nordgard.backend.betaPortfolio 'B + D, +17,50' {
+      notes '''
+        HEALTH (H02) запросил гарантию у SCIENCE; S01 подтвердил 9 000 и RES-7,
+        H03 допустил B, F01 включил пересчёт. Допустимы 4 набора из 16; выбран
+        B + D: 102,90; 145 часов; худший сценарий S3; июнь 51,45.
+      '''
+    }
+
+    nordgard.backend.apiV2 -> nordgard.web 'review: B + D, +17,50'
+
+    nordgard.web -> minfin 'B + D, +17,50'
+  }
+
+  // =====================================================================
+  // Dynamic. Сценарий согласования: гарантия Миннауки 9 000
+  // =====================================================================
+  dynamic view dynamic-approval-detail {
+    title 'Dynamic · Согласование 9 000 – полная цепочка'
+    order 2
+    variant sequence
+    description '''
+      **Сценарий согласования: гарантия Миннауки 9 000 → выбор B + D.**
+
+      Показана ключевая цепочка демонстрационного сценария. Вход: план `minfin`
+      (ревизия 7, профиль `expanded_v2`, сценарии S0–S3, версия графа 5).
+      Остальные запросы ведомствам идут параллельно и на схеме не показаны.
+
+      До подтверждения гарантии проект B не допущен: предварительный расчёт
+      выбирает A (+10, `preliminary=true`). После подтверждения Миннауки
+      9 000 с кодом RES-7 правило S01 возвращает гарантию, H03 допускает B,
+      а расчёт выбирает B + D (+17,50). Допустимы 4 набора из 16; A остаётся
+      в истории. При 8 999 B не допускается и остаётся A.
+
+      Сообщения между агентами идут через `Process` и очередь `deliveries`
+      в PostgreSQL; `Worker` разбирает очередь, вызывая `step()` по одному
+      сообщению. На схеме это показано переходами через `Process`/БД,
+      без сетевых вызовов между агентами.
+
+      Это полная цепочка для детального разбора. Ключевая схема для показа –
+      [[view:dynamic-approval|Dynamic · ключевая цепочка]]; механизм –
+      [[view:c3-agents|C3 · Multi-agent]], [[view:c4-code-process|C4 Code · Process]].
+    '''
+
+    minfin -> nordgard.web 'Запускает согласование' {
+      technology 'UI'
+    }
+
+    nordgard.web -> nordgard.backend.apiV2 'POST /api/v2/plans/{id}/processes' {
+      technology 'HTTP/JSON через nginx; Bearer; Idempotency-Key'
+    }
+
+    nordgard.backend.apiV2 -> nordgard.backend.agents.processEngine 'start(): ревизия, S0–S3, knowledge v5' {
+      technology 'processService → Process.start()'
+      notes '''
+        `Process.start()` создаёт первичные запросы по графу и ставит события
+        в `deliveries`; `Worker` разбирает очередь. Первый расчёт выполняется
+        после опустошения очереди.
+      '''
+    }
+
+    nordgard.backend.agents.processEngine -> nordgard.db 'processes, process_events, deliveries' {
+      technology 'SQL, processes_dao'
+    }
+
+    nordgard.backend.agents.processEngine -> nordgard.backend.agents.agentHealth 'risk.detected: OUTAGE → project B' {
+      technology 'через deliveries / Worker'
+      notes '''
+        HEALTH применяет H01–H02: охват 8 000 < минимума 9 000, гарантия
+        неизвестна. B не допускается до подтверждения резерва.
+      '''
+    }
+
+    nordgard.backend.agents.agentHealth -> nordgard.backend.agents.agentScience 'guarantee.request: B, 9000, deadline' {
+      technology 'через Process / БД'
+    }
+
+    nordgard.backend.agents.agentScience -> nordgard.backend.agents.agentHealth 'guarantee.unknown: ожидание факта' {
+      technology 'через Process / БД'
+    }
+
+    nordgard.backend.agents.processEngine -> nordgard.backend.betaPortfolio 'предварительный расчёт: A, +10' {
+      technology 'calculate(); run waiting/preliminary'
+      notes '''
+        В выдержке/тесте первый run: `A`, эффект +10,00, `preliminary=true`.
+        В отборе участвуют только подтверждённые варианты.
+      '''
+    }
+
+    minnauki -> nordgard.web 'Подтверждает 9 000 и RES-7' {
+      technology 'UI, задача Миннауки'
+    }
+
+    nordgard.web -> nordgard.backend.apiV2 'POST /api/v2/processes/{id}/responses' {
+      technology 'HTTP/JSON через nginx; Bearer; Idempotency-Key'
+    }
+
+    nordgard.backend.apiV2 -> nordgard.backend.agents.processEngine 'respond(): факт reserve v2, evidence.recorded' {
+      technology 'processService → Process.respond()'
+    }
+
+    nordgard.backend.agents.processEngine -> nordgard.db 'process_facts, deliveries' {
+      technology 'SQL, processes_dao'
+    }
+
+    nordgard.backend.agents.processEngine -> nordgard.backend.agents.agentScience 'evidence.recorded' {
+      technology 'через deliveries / Worker'
+    }
+
+    nordgard.backend.agents.agentScience -> nordgard.backend.agents.agentHealth 'guarantee.response: 9000, RES-7' {
+      technology 'S01; через Process / БД'
+      notes '''
+        S01: подтверждённая мощность 9 000 ≥ минимума 9 000, RES-7 действует.
+        H03 допускает медицинский допуск B.
+      '''
+    }
+
+    nordgard.backend.agents.agentHealth -> nordgard.backend.agents.agentFinance 'admission.decision: allowed, H03' {
+      technology 'через Process / БД'
+    }
+
+    nordgard.backend.agents.agentFinance -> nordgard.backend.agents.processEngine 'F01: recalculate' {
+      technology 'через Process / БД'
+    }
+
+    nordgard.backend.agents.processEngine -> nordgard.backend.betaPortfolio 'calculate(snapshot): 16 наборов → B + D, +17,50' {
+      technology 'portfolio.calculate()'
+      notes '''
+        Допустимы A, B, BC, BD; выбран B + D. Стоимость 102,90; 145 часов;
+        худший сценарий S3; июнь 51,45. A + C не хватает 0,20 млн.
+        При 8 999 B не допускается и остаётся A.
+      '''
+    }
+
+    nordgard.backend.agents.processEngine -> nordgard.db 'process_runs: run #2, review; B + D, +17,50' {
+      technology 'SQL, processes_dao'
+      notes '''
+        Первый run A остаётся в истории; второй run – review, не preliminary.
+        Роспись, evidence и версии сохраняются в снимке.
+      '''
+    }
+
+    nordgard.web -> nordgard.backend.apiV2 'GET /api/v2/processes/{id} (poll ~0,7 с)' {
+      technology 'HTTP/JSON через nginx'
+    }
+
+    nordgard.backend.apiV2 -> nordgard.web 'статус review; run B + D, +17,50' {
+      technology 'HTTP/JSON'
+    }
+
+    nordgard.web -> minfin 'Показывает B + D, +17,50; A – в истории' {
+      technology 'UI'
+    }
+  }
+}

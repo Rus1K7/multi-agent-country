@@ -2,7 +2,7 @@
 
 Учебное веб-приложение для планирования бюджета Нордгарда. Ведомства запрашивают друг у друга сведения и сами решают вопросы своей отрасли. Минфин по этим решениям сводит бюджет и выбирает проекты. Дальше план проходит утверждение, подпись и исполнение. Видно, почему выбран этот набор, на какой норме основано решение и кто его принял.
 
-[Состояние работ](docs/status.md) · [Опыты для показа](docs/scenarios.md) · [Техническое задание](docs/Nordgard_MAS_TZ.md) ([PDF](docs/Nordgard_MAS_TZ.pdf)) · [Контракт API](docs/contracts/README.md) · [Проверки приёмки](docs/acceptance/tests_86.csv)
+[Состояние работ](docs/status.md) · [Архитектура C4](docs/architecture/c4/README.md) · [Опыты для показа](docs/scenarios.md) · [Техническое задание](docs/Nordgard_MAS_TZ.md) ([PDF](docs/Nordgard_MAS_TZ.pdf)) · [Контракт API](docs/contracts/README.md) · [Проверки приёмки](docs/acceptance/tests_86.csv)
 
 ## Запуск
 

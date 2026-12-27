@@ -1,0 +1,56 @@
+views '05 · C4 – Code' {
+  // =====================================================================
+  // C4 Code. Process – ключевые методы и вызовы
+  // =====================================================================
+  view c4-code-process {
+    title 'C4 Code · Process – ключевые вызовы'
+    order 1
+    description '''
+      **C4 Code (упрощённо): `backend/app/agents/process.py`.**
+
+      Показаны ключевые методы `Process` и внешние вызовы, объясняющие один шаг
+      согласования и момент пересчёта. Это не полный граф вызовов.
+
+      `start()` и `respond()` вызывает `processService`; оба метода вызывают
+      `_settle()`. При `auto=True` `_settle()` крутит очередь циклом
+      `while self.auto and self.queue: step()`. На сервере `auto=False`, поэтому
+      `_settle()` сразу возвращает управление, а очередь разбирает `Worker`:
+      `process_service.process_one()` загружает процесс и вызывает `step()` на
+      одну доставку. `step()` извлекает одно сообщение, вызывает `_deliver()`;
+      когда очередь пуста и установлен `recalculate`, `step()` вызывает
+      `_calculate()`. `_deliver()` проверяет препятствия и вызывает `handle()`;
+      `_calculate()` запускает `portfolio.calculate()`.
+
+      Для читаемости опущены: `_inputs()` и `portfolioAdapter` (сборка снимка),
+      `payment_plan()`/`allocation()`, а также сохранение run/evidence в DAO.
+      Они показаны на [[view:c3-agents-detail|C3 · Multi-agent – детализация]],
+      [[view:c3-model|C3 · Calculation model]] и [[view:c3-data|C3 · Backend – данные]].
+    '''
+    routing ortho
+    include
+      nordgard.backend.agents.processEngine.processStart,
+      nordgard.backend.agents.processEngine.processRespond,
+      nordgard.backend.agents.processEngine.processStep,
+      nordgard.backend.agents.processEngine.processDeliver,
+      nordgard.backend.agents.processEngine.processSettle,
+      nordgard.backend.agents.processEngine.processCalculate
+    include
+      nordgard.backend.services.processService,
+      nordgard.backend.agents.worker,
+      nordgard.backend.agents.handler,
+      nordgard.backend.model.betaPortfolio
+    exclude * -> *
+    include nordgard.backend.services.processService -> nordgard.backend.agents.processEngine.processStart
+    include nordgard.backend.services.processService -> nordgard.backend.agents.processEngine.processRespond
+    include nordgard.backend.services.processService -> nordgard.backend.agents.worker
+    include nordgard.backend.agents.worker -> nordgard.backend.agents.processEngine.processStep
+    include nordgard.backend.agents.processEngine.processStart -> nordgard.backend.agents.processEngine.processSettle
+    include nordgard.backend.agents.processEngine.processRespond -> nordgard.backend.agents.processEngine.processSettle
+    include nordgard.backend.agents.processEngine.processSettle -> nordgard.backend.agents.processEngine.processStep
+    include nordgard.backend.agents.processEngine.processStep -> nordgard.backend.agents.processEngine.processDeliver
+    include nordgard.backend.agents.processEngine.processStep -> nordgard.backend.agents.processEngine.processCalculate
+    include nordgard.backend.agents.processEngine.processDeliver -> nordgard.backend.agents.handler
+    include nordgard.backend.agents.processEngine.processCalculate -> nordgard.backend.model.betaPortfolio
+    autoLayout LeftRight 150 120
+  }
+}

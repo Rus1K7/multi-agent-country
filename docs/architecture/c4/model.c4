@@ -1,0 +1,822 @@
+// Единая C4-модель проекта «Нордгард».
+// Источник истины – код проекта (ветка feature/agents-health, коммит db963c1).
+// В модели различаются C4-контейнеры (SPA, nginx, FastAPI, PostgreSQL)
+// и Docker-контейнеры Compose (frontend, backend, db) – см. deployment.c4.
+
+model {
+  // =====================================================================
+  // Акторы (C1)
+  // =====================================================================
+  minfin = actor 'Сотрудник Минфина' {
+    summary 'Готовит план и запускает согласование.'
+    description '''
+      Готовит план, меняет условия, запускает согласование и смотрит расчёты.
+      Логин `minfin` (FINANCE, officer). Руководитель Минфина (`ministr`) входит
+      в группу утверждающих.
+    '''
+  }
+
+  minzdrav = actor 'Сотрудник Минздрава' {
+
+    summary 'Медицинский допуск, показатели, риски и факты.'
+    description 'Подтверждает медицинский допуск, ведёт показатели и риски, вносит факты. Логин `minzdrav`.'
+  }
+
+  minnauki = actor 'Сотрудник Миннауки' {
+
+    summary 'Гарантия 9 000, приёмка и готовность.'
+    description 'Подтверждает гарантию резерва (9 000 наблюдений), приёмку внедрения и готовность. Логин `minnauki`.'
+  }
+
+  minobr = actor 'Сотрудник Минобра' {
+
+    summary 'Готовность, пересечение групп и поставка.'
+    description 'Подтверждает готовность, пересечение групп и срок поставки. Логин `minobr`.'
+  }
+
+  mintrud = actor 'Сотрудник Минтруда' {
+
+    summary 'Готовность, общая группа и занятость.'
+    description 'Подтверждает готовность, общую группу и прогноз занятости. Логин `mintrud`.'
+  }
+
+  treasury = actor 'Сотрудник Казначейства' {
+
+    summary 'Касса, источники и платежи.'
+    description 'Проверяет источники и кассу, открывает финансирование, платит. Логин `kazna`.'
+  }
+
+  dataProviders = actor 'Поставщики сведений' {
+
+    summary 'Суды, регионы, фонд, ЧС и ЦБ – сведения.'
+    description '''
+      Суды, регионы Север и Юг, Инвестиционный фонд, Служба ЧС и Центральный банк:
+      отвечают на запросы сведений. Логины `sud`, `sever`, `yug`, `fond`, `mchs`, `cb`.
+    '''
+  }
+
+  approvers = actor 'Утверждающие' {
+
+    summary 'Финконтроль, Правительство, Парламент, министр.'
+    description '''
+      Финконтроль, Правительство, Парламент и руководитель Минфина:
+      проходят пять ступеней утверждения. Логины `kontrol`, `pravo`, `parlament`, `ministr`.
+    '''
+  }
+
+  agencies = actor 'Отраслевые ведомства' {
+    summary 'Минздрав, Миннауки, Минобр и Минтруд.'
+    description '''
+      Агрегированная роль четырёх отраслевых министерств в C1: Минздрав,
+      Миннауки, Минобр и Минтруд. В сценарии согласования и в модели они
+      представлены отдельными акторами minzdrav, minnauki, minobr, mintrud.
+    '''
+  }
+
+  // =====================================================================
+  // Система и контейнеры (C1/C2)
+  // =====================================================================
+  nordgard = system 'Нордгард' {
+    summary 'Учебная система бюджета и согласования решений.'
+    description '''
+      Учебная многоагентная система стратегического планирования и управления
+      бюджетом вымышленного государства. Проводит решение от заявок ведомств
+      до утверждения, исполнения и протокола; объясняет выбор.
+
+      Внешних систем и сетевых ИИ-сервисов нет. В локальном режиме рабочее место
+      Минфина считает 10 учебных примеров в браузере и хранит данные в `localStorage`,
+      не обращаясь к API; остальные разделы требуют сервер.
+    '''
+
+    // -----------------------------------------------------------------
+    // Веб-интерфейс: React SPA исполняется в браузере пользователя
+    // -----------------------------------------------------------------
+    web = webapp 'Веб-интерфейс (SPA)' {
+      technology 'React 19, TS, Vite 7; HashRouter'
+      summary 'Два рабочих места и локальный режим.'
+      description '''
+        Одно SPA с двумя независимыми рабочими местами:
+        • Минфин первой версии – 7 экранов, режимы `server` и `examples`;
+        • кабинет ведомства – обмен агентов, база знаний, показатели и протокол.
+        В локальном режиме `examples` расчёт выполняет TypeScript-движок в браузере,
+        а данные хранятся в `localStorage`; серверный режим получает числа и состояние
+        только из API. Маршрут по умолчанию `/` ведёт на `/exchange`.
+      '''
+
+      router = uiComponent 'Маршрутизация (HashRouter)' {
+
+        summary 'Маршруты /overview…/checks и /exchange…/protocol.'
+        technology 'react-router-dom 7'
+        description 'Маршруты /overview…/checks и /exchange…/protocol; два независимых контура оболочек.'
+      }
+
+      financeShell = uiComponent 'Оболочка Минфина (Layout)' {
+
+        summary 'Шапка, вкладки, режим, сохранение и расчёт.'
+        technology 'React 19, AppContext'
+        description 'Шапка, вкладки, выбор примеров и планов, индикатор режима, сохранение и расчёт. Является оболочкой рабочего места первой версии.'
+      }
+
+      seatShell = uiComponent 'Оболочка ведомства (SeatShell)' {
+
+        summary 'Вход, сессия вкладки и вкладки ведомства.'
+        technology 'React 19, sessionStorage'
+        description 'Вход по логину и паролю, сессия своей вкладки, шапка ведомства и вкладки «Обмен агентов», «База знаний», «Показатели».'
+      }
+
+      financePages = pageGroup 'Экраны Минфина (7)' {
+
+        summary 'Обзор, Бюджет, Обязательства, Заявки, Результат, История, Проверки.'
+        description 'Обзор, Бюджет, Обязательства, Заявки, Результат, История и Проверки ТЗ. Работают через AppContext; в режиме examples используют локальный движок.'
+
+        overviewPage = uiComponent 'Обзор' { description 'Сводка последнего расчёта, ставка сценария, сравнение «Было / Стало». Маршрут /overview.' }
+        budgetPage = uiComponent 'Бюджет' { description 'Сценарии S1–S4, доходы, долг, фонды, резерв; редактор условий. Маршрут /budget.' }
+        obligationsPage = uiComponent 'Обязательства' { description 'Реестр обязательств, мощность, кассовый календарь и гибкие графики. Маршрут /obligations.' }
+        applicationsPage = uiComponent 'Заявки' { description 'Заявки, общая услуга территории, задача и карточка проекта. Маршрут /applications.' }
+        resultPage = uiComponent 'Результат' { description 'Рекомендация, варианты, причины отказа, распределение и факты. Маршрут /result.' }
+        historyPage = uiComponent 'История' { description 'История запусков, сравнение двух расчётов, задачи и факты. Маршрут /history.' }
+        checksPage = uiComponent 'Проверки ТЗ' { description 'Прогон 10 контрольных кейсов локального движка. Всегда проверяет TypeScript-движок, даже в server-режиме. Маршрут /checks.' }
+      }
+
+      seatPages = pageGroup 'Экраны ведомств (4)' {
+
+        summary 'Обмен, База знаний, Показатели, Протокол.'
+        description 'Обмен агентов, База знаний, Показатели и Протокол. Всегда работают с сервером и требуют входа ведомства.'
+
+        exchangePage = uiComponent 'Обмен агентов' { description 'Процесс согласования: задачи, ответы, утверждение, роспись, исполнение, ЧС, сравнение, пороги, журнал. Маршрут /exchange.' }
+        knowledgePage = uiComponent 'База знаний' { description 'Граф знаний, карточки правил и норм, черновики изменений и публикация. Маршрут /knowledge.' }
+        indicatorsPage = uiComponent 'Показатели' { description 'Каталог 80 показателей, план/факт, паспорта и значения; вкладка видна только каталоговым ведомствам. Маршрут /indicators.' }
+        protocolPage = uiComponent 'Протокол' { description 'Печатная форма и CSV протокола решения по правам текущей роли. Маршрут /protocol.' }
+      }
+
+      appContext = stateComponent 'AppContext – состояние Минфина' {
+
+        summary 'План, запуски, режим, ошибки и действия Минфина.'
+        technology 'React Context + reducer-подобные действия'
+        description 'План, ревизия, запуски, активный сценарий, режим, ошибки, подтверждения и все действия: сохранить, рассчитать, загрузить кейс, копировать. Хранит только состояние текущего рабочего места.'
+      }
+
+      session = stateComponent 'Сессия ведомства' {
+
+        summary 'Bearer-токен в sessionStorage, своя сессия вкладки.'
+        technology 'sessionStorage: nordgard.v2.token'
+        description 'Bearer-токен v2, общий для v1/v2 в пределах вкладки. У каждой вкладки своя сессия; автосинхронизации между вкладками нет.'
+      }
+
+      serverClient = clientComponent 'ServerClient – API v1' {
+
+        summary 'API v1: /api/plans, /api/runs, факты.'
+        technology 'fetch, HTTP/JSON'
+        description 'Клиент первой версии: /api/plans, /api/plans/{id}/runs, /api/runs, факты. Нормализует ответы и ошибки 409/422; используется только в server-режиме Минфина.'
+        icon bootstrap:terminal
+      }
+
+      examplesClient = localComponent 'ExamplesClient – локальные примеры' {
+
+        summary '10 кейсов и история в localStorage.'
+        technology 'TypeScript, localStorage'
+        description 'Локальный API-клиент: 10 кейсов, планы, запуски, история и факты в localStorage. Заменяет сервер в режиме examples.'
+        icon bootstrap:calculator
+      }
+
+      exchangeClient = clientComponent 'exchangeApi – API v2' {
+
+        summary 'API v2: сессии, процессы, утверждение, исполнение, протокол.'
+        technology 'fetch, HTTP/JSON, Bearer, Idempotency-Key'
+        description 'Основной клиент v2: сессии, планы, процессы, ответы, запуски, утверждение, исполнение, ЧС, сравнение, протокол, импорт доходов. Опрос активного процесса – 0,7 с, остальных – 3 с.'
+        icon tech:open-api
+      }
+
+      knowledgeClient = clientComponent 'knowledgeApi – база знаний' {
+
+        summary 'Граф, нормы, правила и черновики.'
+        technology 'fetch, HTTP/JSON, Bearer'
+        description 'Версии и обход графа, карточки правил и норм, черновики и публикация изменений.'
+        icon bootstrap:book
+      }
+
+      catalogClient = clientComponent 'catalogApi – справочники и показатели' {
+
+        summary 'Справочники, показатели и паспорта.'
+        technology 'fetch, HTTP/JSON, Bearer'
+        description 'Справочники, каталог 80 показателей, паспорта и ряды значений.'
+        icon bootstrap:table
+      }
+
+      localEngine = localComponent 'Локальный движок модели' {
+
+        summary 'TypeScript-расчёт 10 контрольных кейсов.'
+        technology 'TypeScript, точные вычисления'
+        description 'calcRun / calcCash / calcScenarioResult – отдельная браузерная реализация расчёта для режима examples и экрана «Проверки ТЗ». Не используется в server-режиме.'
+        icon bootstrap:calculator
+      }
+
+      localData = dataComponent 'Учебные кейсы и правила' {
+
+        summary 'Кейсы, бюджет, кассовый фрагмент и правила.'
+        description '10 контрольных сценариев, учебный бюджет и кассовый фрагмент, правила и основания проверок. Исходники: src/data/*.ts, frontend_examples.json.'
+        icon bootstrap:file-earmark-text
+      }
+
+      localStorage = browserStorage 'localStorage браузера' {
+
+        summary 'Режим, адрес API, планы и история примеров.'
+        technology 'Web Storage API'
+        description 'Ключи: nordgard.mode, nordgard.apiUrl, nordgard.examples.v1, nordgard.lastPlanId.*. Хранит локальные планы, историю, факты, режим и выбранный план.'
+        icon bootstrap:hdd
+      }
+
+      sharedUi = uiComponent 'Общие UI-компоненты' {
+
+        summary 'ui, fields, dialogs, charts и таблицы фактов.'
+        description 'ui.tsx, fields.tsx, dialogs.tsx, charts.tsx, FactDialog, FactsTable, ObligationDialog, RuleDialog: формы, диалоги, таблицы, графики.'
+      }
+
+      exchangeUi = uiComponent 'UI обмена' {
+
+        summary 'Approval, Execution, Aid, Comparison, Budget, Debt и другие карточки.'
+        description 'components/exchange: Approval, Execution, Aid, Comparison, Budget, Debt, Cash, Income, Obligations, Projects, Risks, Subsidies, AgencyFacts, TaskCard.'
+      }
+
+      knowledgeUi = uiComponent 'UI базы знаний' {
+
+        summary 'GraphView, NormCard, DraftCard, ReviewCard.'
+        description 'components/knowledge: GraphView, NormCard, DraftCard, ReviewCard.'
+      }
+    }
+
+    // -----------------------------------------------------------------
+    // nginx: отдельный C4-контейнер и Docker-сервис frontend
+    // -----------------------------------------------------------------
+    edge = webserver 'Веб-сервер (nginx)' {
+      summary 'Статика SPA и прокси /api.'
+      technology 'nginx:stable-alpine'
+      description '''
+        Отдаёт статическую сборку React SPA и проксирует `/api/` на `http://backend:8000`
+        по Docker DNS. Благодаря этому интерфейс и API находятся на одном origin.
+        В режиме разработки статику отдаёт Vite, а nginx не используется.
+      '''
+      icon tech:nginx
+    }
+
+    // -----------------------------------------------------------------
+    // API Backend: один процесс Uvicorn/FastAPI + фоновый поток Worker
+    // -----------------------------------------------------------------
+    backend = apiserver 'API-сервер (FastAPI)' {
+      summary 'API, сервисы, агенты, модель, DAO и Worker.'
+      technology 'Python 3.11, FastAPI, Uvicorn'
+      description '''
+        Модульный монолит: REST API v1 и v2, аутентификация, доменные сервисы,
+        агентный runtime, математическая модель, адаптеры и DAO. Фоновый Worker –
+        поток внутри того же процесса, а очередь сообщений – таблица `deliveries`
+        в PostgreSQL. Микросервисов, брокера и внешних ИИ-вызовов нет.
+      '''
+
+      apiV2 = apiComponent 'REST API v2' {
+
+        summary '52 маршрута /api/v2: планы, процессы, утверждение, исполнение, знания.'
+        technology 'FastAPI, Pydantic, Bearer, Idempotency-Key'
+        description '52 маршрута /api/v2: сессии, планы, процессы, ответы, расчёты, утверждение, исполнение, помощь при ЧС, сравнение, протокол, импорт доходов, справочники, граф знаний, риски.'
+        icon bootstrap:braces
+      }
+
+      apiV1 = apiComponent 'REST API v1 (legacy)' {
+
+        summary '10 маршрутов /api: планы, запуски и факты первой версии.'
+        technology 'FastAPI, Pydantic, Bearer'
+        description '10 маршрутов /api: health, планы, запуски, факты первой версии. Только FINANCE; планы portfolio через него не видны. Обслуживает рабочее место Минфина первой версии.'
+        icon bootstrap:terminal
+      }
+
+      auth = securityComponent 'Вход, сессии и проверка прав' {
+
+        summary 'Bearer-сессии, роли и проверки прав.'
+        technology 'scrypt, opaque Bearer, SHA-256, sessions'
+        description 'Демо-пользователи, пароли scrypt, непрозрачные токены, SHA-256 в БД, сессия 8 часов, роли officer/signatory. Права проверяются в сервисах по агентству, роли, владению и ступени утверждения; RLS нет.'
+        icon bootstrap:shield-lock
+      }
+
+      services = serviceGroup 'Сервисный слой' {
+
+        summary '8 групп; 13 сервисных модулей, auth – отдельно.'
+        description 'Python-модули, вызываемые напрямую из API и Worker. 13 сервисных модулей сгруппированы в 8 компонентов; 14-й модуль, auth_service, представлен отдельным компонентом аутентификации. Сетевых интерфейсов у сервисов нет.'
+
+        planningService = serviceComponent 'Сервисы планирования v1' {
+
+          summary 'Планы, запуски и факты v1.'
+          description 'plan_service, run_service, fact_service: планы, расчёты и факты первой версии; вызов legacy-модели и DAO.'
+          icon bootstrap:calendar-check
+        }
+
+        processService = serviceComponent 'Сервис согласования v2' {
+
+          summary 'Ревизии, процессы, ответы и идемпотентность v2.'
+          description 'process_service (без Worker): планы expanded_v2, ревизии, запуск и ответы процесса, Idempotency-Key, видимость, подготовка входов; возвращает 202 и создаёт доставки.'
+          icon bootstrap:arrow-repeat
+        }
+
+        approvalService = serviceComponent 'Сервис утверждения' {
+
+          summary 'Пять ступеней, решения и роспись.'
+          description 'approval_service: пять ступеней, очередь решений, независимая сверка, подпись росписи и открытие финансирования.'
+          icon bootstrap:check2-circle
+        }
+
+        executionService = serviceComponent 'Сервис исполнения' {
+
+          summary 'Факты, отклонения, платежи и следующий год.'
+          description 'execution_service: факты владельцев показателей, отклонения, платежи Казначейства, корректировки и следующий год.'
+          icon bootstrap:clipboard-check
+        }
+
+        aidService = serviceComponent 'Сервис помощи при ЧС' {
+
+          summary 'Требования, разрешения и выплаты при ЧС.'
+          description 'aid_service: требования Службы ЧС, разрешения Правительства, выплаты Казначейства, лимиты источников и кассы.'
+          icon bootstrap:life-preserver
+        }
+
+        knowledgeService = serviceComponent 'Сервисы знаний и рисков' {
+
+          summary 'Граф, нормы, риски и черновики.'
+          description 'knowledge_service и risk_service: граф и нормы, черновики, публикация, реестр рисков и его сводка для Минфина.'
+          icon bootstrap:diagram-3
+        }
+
+        analyticsService = serviceComponent 'Сервисы сравнения и протокола' {
+
+          summary 'Сравнение, пороги и протокол.'
+          description 'comparison_service и protocol_service: сравнение ревизий/расчётов, пороги смены выбора, сборка протокола CSV/JSON по правам.'
+          icon bootstrap:bar-chart-line
+        }
+
+        dataService = serviceComponent 'Сервисы доходов и каталога' {
+
+          summary 'Импорт доходов и каталог показателей.'
+          description 'income_service и catalog_service: импорт и публикация книги доходов, 80 показателей, паспорта и ряды значений.'
+          icon bootstrap:file-earmark-spreadsheet
+        }
+      }
+
+      agents = agentGroup 'Многоагентная подсистема' {
+
+        summary 'Process + Worker, правила, граф и политика; 12 ролей.'
+        description '''
+          Локальная объяснимая продукционная система: 12 агентных ролей,
+          71 правило и 33 разрешения. Общий `Process` и `handle()` обслуживают
+          все ведомства; сообщения идут через очередь PostgreSQL `deliveries`.
+          Это не LLM-агенты и не отдельные сервисы. Детализация – в C3 Multi-agent.
+        '''
+
+        processEngine = agentComponent 'Process – оркестратор процесса' {
+
+          summary 'Оркестратор процесса: события, очередь, ожидания, runs.'
+          technology 'Python, конечный автомат'
+          description 'agents/process.py: состояния, required, waits, события, журнал, runs, evidence; маршрутизация вопросов по графу, повторный запуск расчёта и цепочка causation.'
+          icon bootstrap:diagram-2
+
+          // -----------------------------------------------------------------
+          // C4 Code: методы Process. Используются только в отдельном представлении.
+          // -----------------------------------------------------------------
+          processStart = codeComponent 'Process.start()' {
+            description 'agents/process.py: старт процесса, первичные запросы по графу, постановка событий в очередь; вызывает _settle().'
+          }
+          processRespond = codeComponent 'Process.respond()' {
+            description 'agents/process.py: валидация ответа, добавление process_facts и evidence.recorded; вызывает _settle().'
+          }
+          processStep = codeComponent 'Process.step()' {
+            description 'agents/process.py: доставка одного события, при опустевшей очереди – пересчёт.'
+          }
+          processDeliver = codeComponent 'Process._deliver()' {
+            description 'agents/process.py: проверка препятствий, вызов handle(), запись state/events/журнала и исходящих сообщений.'
+          }
+          processSettle = codeComponent 'Process._settle()' {
+            description 'agents/process.py: при auto=True разбирает очередь циклом step(); при auto=False (сервер) очередь разбирает Worker, вызывая step().'
+          }
+          processInputs = codeComponent 'Process._inputs()' {
+            description 'agents/process.py: собирает решения, evidence, waiting_for и снимок через build_portfolio_snapshot().'
+          }
+          processCalculate = codeComponent 'Process._calculate()' {
+            description 'agents/process.py: portfolio.calculate(), payment_plan() и allocation(); сохраняет run, snapshot, evidence и версии.'
+          }
+        }
+
+        worker = agentComponent 'Worker – фоновый исполнитель' {
+
+          summary 'Поток в процессе FastAPI: lease доставок и шаг Process.'
+          technology 'threading.Thread в процессе FastAPI'
+          description 'services/process_service.py: аренда доставок на 30 с, FOR UPDATE SKIP LOCKED, один шаг Process, сохранение состояния и run; запускается в lifespan. Отдельного контейнера или брокера нет.'
+          icon bootstrap:clock-history
+        }
+
+        handler = agentComponent 'handle() – обработчик агента' {
+
+          summary 'Чистый переход агента: derived, outgoing, объяснения.'
+          technology 'чистая Python-функция'
+          description 'agents/handler.py: новый state, derived, explanations, outgoing, skipped, recalculate; без сети, БД и часов. Роль агента задаётся кодом агентства и его фактами.'
+          icon bootstrap:gear
+        }
+
+        rulesEngine = agentComponent 'Движок продукционных правил' {
+
+          summary 'Прямой вывод по 71 правилу; конфликты и объяснения.'
+          technology 'прямой вывод, 71 правило'
+          description 'agents/rules.py и data/rules.json: уровни obligation → evidence → preference, guard-проверки, конфликты RuleConflict, шаблонные объяснения; действия только derive/emit/recalculate.'
+          icon bootstrap:journal-text
+        }
+
+        knowledgeRouter = agentComponent 'Маршрутизация по графу знаний' {
+
+          summary 'Маршрутизация вопросов по графу знаний.'
+          technology 'Knowledge, граф PostgreSQL'
+          description 'agents/knowledge.py: affected, resources, sources, supplies, deliveries, controllers, holders, shared_groups; обход с проверкой version, actors и since/until.'
+          icon bootstrap:share
+        }
+
+        policyMatrix = agentComponent 'Матрица разрешений обмена' {
+
+          summary '33 разрешения: кто, кому, что и до какого срока.'
+          technology 'policies.json, 33 grant'
+          description 'agents/policy.py: проверка sender, recipient, type, purpose, территории, полей и срока; без разрешения событие отклоняется до доставки.'
+          icon bootstrap:shield-check
+        }
+
+        eventContract = agentComponent 'Контракт событий' {
+
+          summary 'Pydantic-конверт события, версии и reply_to.'
+          technology 'Pydantic; docs/contracts/*.json'
+          description 'agents/contract.py: Envelope, PAYLOADS, ANSWERS, REPLIES, check_event; schema_version 1.0, версии правил/политик/фактов, reply_to и causation_id.'
+          icon bootstrap:file-earmark-code
+        }
+
+        planFactEditor = agentComponent 'Редактор фактов плана' {
+
+          summary 'Собственные факты и правки ведомства.'
+          technology 'agents/facts.py'
+          description 'Видимость собственных сведений, допустимые правки и версии фактов в plan_revisions.facts; значение null означает «сведений нет», а не ноль.'
+          icon bootstrap:clipboard-data
+        }
+
+        riskMatrix = agentComponent 'Матрица рисков 3×3' {
+
+          summary 'Оценка риска 3×3 для risk_service.'
+          technology 'agents/risks.py'
+          description 'Вероятность × важность, класс, балл и реакция; используется risk_service. В экономический расчёт и маршрутизацию Process напрямую не входит.'
+          icon bootstrap:exclamation-triangle
+        }
+
+        graphPublicationGuard = agentComponent 'Проверка графа до публикации' {
+
+          summary 'Проверка черновика графа перед публикацией.'
+          technology 'agents/graph_check.py'
+          description 'Проверка типов связей, дублей, самоссылок, циклов depends_on и ответственного; вызывается knowledge_service перед публикацией.'
+          icon bootstrap:patch-check
+        }
+
+        agencyRoles = roleGroup 'Агентные роли (12)' {
+
+          summary '12 кодов агентств; общий handler и правила.'
+          description '''
+          12 кодов агентств в expanded_v2: HEALTH, SCIENCE, EDU, LABOUR, TREASURY,
+          FINANCE, COURTS, NORTH, SOUTH, FUND, EMERGENCY, BANK. Отдельных классов
+          агентов нет: поведение задают факты, правила и матрица разрешений.
+        '''
+
+          agentHealth = agentRole 'Агент Минздрава (HEALTH)' {
+
+            summary 'Меддопуск B; H01–H06.'
+
+            description 'Медицинский допуск проекта Б; правила H01–H06; запрашивает гарантию у Миннауки.'
+
+          }
+          agentScience = agentRole 'Агент Миннауки (SCIENCE)' {
+            summary 'Гарантия 9 000; S01–S04.'
+            description 'Гарантия резерва и приёмка внедрения; правила S01–S04.'
+          }
+          agentEdu = agentRole 'Агент Минобра (EDU)' {
+            summary 'Готовность и поставка; E01–E09.'
+            description 'Готовность, пересечение групп, поставка и приёмка; правила E01–E09, C01–C03.'
+          }
+          agentLabour = agentRole 'Агент Минтруда (LABOUR)' {
+            summary 'Группа и занятость; L01–L03.'
+            description 'Готовность, общая группа и прогноз занятости; правила L01–L03, C01–C03.'
+          }
+          agentTreasury = agentRole 'Агент Казначейства (TREASURY)' {
+            summary 'Касса и платежи; K01–K11.'
+            description 'Источники, софинансирование, касса и платежи; правила K01–K11.'
+          }
+          agentFinance = agentRole 'Агент Минфина (FINANCE)' {
+            summary 'Координатор и пересчёт; F00–F13.'
+            description 'Координатор: собирает решения, запускает пересчёт; правила F00–F13.'
+          }
+          agentCourts = agentRole 'Агент судов (COURTS)' {
+            summary 'Споры о поставках; J01.'
+            description 'Сводка споров о поставках для Минобра; правило J01.'
+          }
+          agentNorth = agentRole 'Агент Севера (NORTH)' {
+            summary 'Север: поставка и субсидия; G01–G04.'
+            description 'Срок поставки и региональная часть субсидии; правила G01–G04.'
+          }
+          agentSouth = agentRole 'Агент Юга (SOUTH)' {
+            summary 'Юг: поставка и субсидия; G01–G04.'
+            description 'Срок поставки и региональная часть субсидии; правила G01–G04.'
+          }
+          agentFund = agentRole 'Агент Инвестфонда (FUND)' {
+            summary 'Капитал и казна; I01–I04.'
+            description 'Сохранность капитала и переводы в казну; правила I01–I04.'
+          }
+          agentEmergency = agentRole 'Агент Службы ЧС (EMERGENCY)' {
+            summary 'ЧС: потери и требования; N01–N03.'
+            description 'История потерь, старые требования, занятые часы; правила N01–N03.'
+          }
+          agentBank = agentRole 'Агент Центробанка (BANK)' {
+            summary 'Ставка и решение ЦБ; V01–V06.'
+            description 'Действующая ставка и опубликованное решение; правила V01–V06.'
+          }
+        }
+
+        agentData = dataComponent 'Данные правил, политик и профиля' {
+
+          summary 'rules.json, policies.json, expanded_v2.json.'
+          description 'agents/data/rules.json (71 правило, version 8), policies.json (33 разрешения, version 8), expanded_v2.json (12 агентств, 22 сведения, 34 ребра, риск OUTAGE). Копируются в processes.config при старте.'
+          icon bootstrap:boxes
+        }
+      }
+
+      model = modelGroup 'Математическая модель' {
+
+        summary 'Два контура: legacy v1 и актуальный v2 (Альфа + Бета).'
+        description '''
+          Два расчётных контура: legacy v1 (`nordgard_model.py`) для старого API
+          и актуальный v2 (`portfolio_adapter._alpha` + `portfolio.py`) для агентного
+          согласования. Модель – чистые функции без БД и сети; точные Decimal/Fraction.
+        '''
+
+        legacyModel = modelComponent 'Модель v1: Альфа/Бета' {
+
+          summary 'Бюджет, касса и перебор проектов v1.'
+          description 'nordgard_model.py: годовой бюджет, касса, перебор проектов. Используется /api/plans, /api/runs и импортом доходов; algorithm_version = nordgard_model.py.'
+          icon bootstrap:calculator
+        }
+
+        alphaV2 = modelComponent 'Альфа v2: лимиты, фонд, касса, долг' {
+
+          summary 'Фонд, резерв, касса, долг и лимиты v2.'
+          description 'portfolio_adapter._alpha + model/alpha.py, cash.py, debt.py: фонд, резерв ЧС, касса, проценты, пределы долга, субсидия; готовит лимиты и допуски для отбора.'
+          icon bootstrap:calculator
+        }
+
+        betaPortfolio = modelComponent 'Бета: отбор портфеля' {
+
+          summary 'Отбор портфеля: перебор, объёмы, касса, доказательство.'
+          description 'portfolio.py + search.py + effect.py: полный перебор наборов (до 16), доказательный поиск объёмов (4 000 коробок), касса, часы, гарантии, совместимость; возвращает варианты, причины отказа, доказательство оптимальности.'
+          icon bootstrap:graph-up
+        }
+
+        control = modelComponent 'Независимая сверка' {
+
+          summary 'Независимая сверка плана перед утверждением.'
+          description 'model/control.py: заново проверяет допустимость, эффект, лимиты, часы, кассу, владельцев, роспись, не вызывая функции отбора; используется перед утверждением.'
+          icon bootstrap:shield-check
+        }
+
+        analytics = modelComponent 'Сравнение и пороги' {
+
+          summary 'Сравнение версий и пороги смены выбора.'
+          description 'comparison.py и sensitivity.py: сравнение сохранённых расчётов и ревизий, поиск порогов смены выбора пересчётом одного условия.'
+          icon bootstrap:sliders
+        }
+
+        executionModel = modelComponent 'Исполнение, периоды, следующий год' {
+
+          summary 'Исполнение, периоды и следующий год.'
+          description 'execution.py и periods.py: остаток года, перенос дохода и договоров, ошибки прогноза; свёртка показателей месяц → квартал → год.'
+          icon bootstrap:calendar-range
+        }
+      }
+
+      adapters = adapterGroup 'Адаптеры и проверки' {
+
+        summary 'Преобразование планов, входы модели, импорт, протокол.'
+        description 'Преобразование планов и входов в снимки модели, проверка обязательств, построение росписи, импорт Excel, каталог и протокол.'
+
+        planAdaptersV1 = adapterComponent 'Адаптеры плана v1' {
+
+          summary 'Plan → snapshot → RunResult, проверки и фикстуры.'
+          description 'plan_adapter, result_adapter, validation, fixtures: Plan → snapshot → RunResult, проверка полей и учебные фикстуры.'
+          icon bootstrap:arrow-left-right
+        }
+
+        portfolioAdapter = adapterComponent 'Адаптер входа v2' {
+
+          summary 'Входы expanded_v2, «Альфа» и платёжный план.'
+          description 'portfolio_adapter: build_portfolio_snapshot, _alpha, payment_plan, квоты, цели и субсидии; связывает plan_revisions и решения агентов с моделью.'
+          icon bootstrap:arrow-left-right
+        }
+
+        obligationsAllocation = adapterComponent 'Обязательства и роспись' {
+
+          summary 'Графики обязательств и пять разрезов росписи.'
+          description 'obligations.py и allocation.py: допустимые графики, проверка строк и пять разрезов росписи; каждый рубль имеет владельца, статью и срок.'
+          icon bootstrap:columns-gap
+        }
+
+        incomeImport = adapterComponent 'Импорт книги доходов' {
+
+          summary 'Разбор и проверка книги «Доходы.xlsx».'
+          description 'income_import.py: разбор «Доходы.xlsx» (листы, коды, суммы, сценарии), проверки и пересчёт лимитов; файл не сохраняется.'
+          icon bootstrap:file-earmark-spreadsheet
+        }
+
+        protocolAdapter = adapterComponent 'Формат протокола' {
+
+          summary 'Разделы протокола, CSV и SHA-256.'
+          description 'protocol.py: разделы решения, CSV с BOM и экранированием, SHA-256, обезличенные должности.'
+          icon bootstrap:file-earmark-text
+        }
+
+        catalogAdapter = adapterComponent 'Каталог показателей' {
+
+          summary '80 паспортов и допустимые части значений.'
+          description 'catalog.py: загрузка и проверка 80 паспортов, допустимых частей значений.'
+          icon bootstrap:table
+        }
+      }
+
+      dao = persistenceComponent 'DAO – доступ к PostgreSQL' {
+
+        summary 'psycopg2 без ORM: SQL и транзакции.'
+        technology 'psycopg2, без ORM и пула'
+        description 'Синхронные SQL-запросы и транзакции: plans_dao, processes_dao, knowledge_dao, execution_dao, aid_dao, imports_dao, risks_dao, catalog_dao, runs_dao, facts_dao, database.py. Часть SQL находится прямо в сервисах.'
+        icon bootstrap:database
+      }
+
+      migrations = persistenceComponent 'Схема и миграции' {
+
+        summary 'schema.sql, seed.sql и 13 миграций при старте.'
+        technology 'SQL, собственный раннер'
+        description 'schema.sql, seed.sql и 13 миграций 003–015; применяются при старте backend с advisory lock, учёт в schema_migrations. Alembic и downgrade нет.'
+        icon bootstrap:file-earmark-code
+      }
+
+      embeddedData = dataComponent 'Встроенные учебные данные' {
+
+        summary 'Учебные планы, фикстуры и 80 показателей.'
+        description 'app/data/*.json, indicators_80.csv, фикстуры бюджета и кассы, legacy-примеры; входят в образ backend. Правила, политики и профиль агентов выделены в agentData.'
+        icon bootstrap:boxes
+      }
+
+    }
+
+    // -----------------------------------------------------------------
+    // PostgreSQL
+    // -----------------------------------------------------------------
+    db = database 'База данных PostgreSQL' {
+      summary 'Планы, процессы, очередь, граф, исполнение.'
+      technology 'PostgreSQL 15'
+      description '''
+        Единое хранилище: 46 прикладных таблиц и schema_migrations. Нормализованные
+        таблицы v1 (plans, scenarios, runs, facts) и JSONB-ревизии v2 (plan_revisions);
+        процессы, события, очередь deliveries, состояния агентов, журнал и расчёты;
+        граф знаний kg_*; решения, росписи, исполнение, помощь при ЧС, каталог,
+        пользователи и сессии. Доступ – только через backend (кроме published port 5433).
+      '''
+      icon tech:postgresql
+    }
+  }
+
+  // =====================================================================
+  // Связи верхнего уровня: акторы → SPA
+  // =====================================================================
+  minfin -[http]-> nordgard.web 'план и согласование'
+  minzdrav -[http]-> nordgard.web 'медицинский допуск'
+  minnauki -[http]-> nordgard.web 'гарантия 9 000'
+  minobr -[http]-> nordgard.web 'готовность и поставка'
+  mintrud -[http]-> nordgard.web 'готовность и занятость'
+  treasury -[http]-> nordgard.web 'касса и платежи'
+  dataProviders -[http]-> nordgard.web 'сведения по запросам'
+  approvers -[http]-> nordgard.web 'утверждение'
+  agencies -[http]-> nordgard.web 'отраслевые ведомства'
+
+  // =====================================================================
+  // Связи C2: контейнеры
+  // =====================================================================
+  nordgard.web -[http]-> nordgard.edge 'HTTP: SPA и /api' {
+    #container
+    technology 'HTTP/1.1; :5173'
+  }
+  nordgard.edge -[http]-> nordgard.backend 'HTTP /api' {
+    #container
+    technology 'Docker DNS'
+  }
+  nordgard.backend -[sql]-> nordgard.db 'SQL :5432' {
+    #container
+    technology 'psycopg2; :5432'
+  }
+  nordgard.edge -[http]-> nordgard.backend.apiV2 'проксирует /api/v2 на backend:8000' {
+    technology 'HTTP, Docker DNS'
+  }
+  nordgard.edge -[http]-> nordgard.backend.apiV1 'проксирует /api на backend:8000' {
+    technology 'HTTP, Docker DNS'
+  }
+
+  // =====================================================================
+  // Связи C3 Backend: API → безопасность и сервисы
+  // =====================================================================
+  nordgard.backend.apiV2 -[inproc]-> nordgard.backend.auth 'сессия' { technology 'Python' }
+  nordgard.backend.apiV1 -[inproc]-> nordgard.backend.auth 'проверка FINANCE' { technology 'Python, зависимость finance_desk' }
+  nordgard.backend.apiV2 -[inproc]-> nordgard.backend.services 'вызовы сервисов' { technology 'прямые вызовы Python' }
+  nordgard.backend.apiV1 -[inproc]-> nordgard.backend.services 'планы и запуски v1' { technology 'прямые вызовы Python' }
+  nordgard.backend.services -[inproc]-> nordgard.backend.agents 'согласование, знания, риски' { technology 'прямые вызовы Python' }
+  nordgard.backend.services -[inproc]-> nordgard.backend.model 'расчёты и сверка' { technology 'прямые вызовы Python' }
+  nordgard.backend.services -[inproc]-> nordgard.backend.adapters 'адаптеры' { technology 'прямые вызовы Python' }
+  nordgard.backend.services -[inproc]-> nordgard.backend.dao 'чтение и запись' { technology 'psycopg2' }
+  nordgard.backend.processService -[inproc]-> nordgard.backend.processEngine 'start / respond' { technology 'Python-вызов' }
+  nordgard.backend.processService -[inproc]-> nordgard.backend.worker 'будит Worker' { technology 'Python-вызов' }
+
+  // =====================================================================
+  // Связи сервисов с domенными контурами и данными
+  // =====================================================================
+  nordgard.backend.auth -[inproc]-> nordgard.backend.dao 'users и sessions' { technology 'psycopg2' }
+  nordgard.backend.adapters -[inproc]-> nordgard.backend.model 'снимки и результаты' { technology 'прямые вызовы Python' }
+
+  // Агентный runtime: общий Process, Worker, правила, граф, политика и модели
+  nordgard.backend.processEngine -[inproc]-> nordgard.backend.handler 'handle()' { technology 'чистый Python-вызов' }
+  nordgard.backend.processEngine -[inproc]-> nordgard.backend.knowledgeRouter 'маршрут' { technology 'Python' }
+  nordgard.backend.processEngine -[inproc]-> nordgard.backend.policyMatrix 'check_grant' { technology 'Python-вызов' }
+  nordgard.backend.processEngine -[inproc]-> nordgard.backend.eventContract 'check_event' { technology 'Python-вызов' }
+  nordgard.backend.processEngine -[inproc]-> nordgard.backend.planFactEditor 'факты ведомства' { technology 'Python-вызов' }
+  nordgard.backend.processEngine -[inproc]-> nordgard.backend.betaPortfolio 'calculate()' { technology 'Python-вызов' }
+  nordgard.backend.processEngine -[inproc]-> nordgard.backend.portfolioAdapter 'snapshot / allocation' { technology 'Python-вызов' }
+  nordgard.backend.processEngine -[inproc]-> nordgard.backend.dao 'события и очередь' { technology 'через processes_dao' }
+  nordgard.backend.worker -[inproc]-> nordgard.backend.processEngine 'step()' { technology 'Python-вызов' }
+  nordgard.backend.worker -[inproc]-> nordgard.backend.dao 'lease / load / save' { technology 'psycopg2' }
+  nordgard.backend.handler -[inproc]-> nordgard.backend.rulesEngine 'infer()' { technology 'Python-вызов' }
+  nordgard.backend.handler -[inproc]-> nordgard.backend.eventContract 'конверт события' { technology 'Python-вызов' }
+  nordgard.backend.agentData -[inproc]-> nordgard.backend.rulesEngine '71 правило' { technology 'JSON-файл' }
+  nordgard.backend.agentData -[inproc]-> nordgard.backend.policyMatrix '33 разрешения' { technology 'JSON-файл' }
+  nordgard.backend.agentData -[inproc]-> nordgard.backend.processEngine 'профиль агентств' { technology 'JSON-файл' }
+  nordgard.backend.agencyRoles -[inproc]-> nordgard.backend.handler 'общий обработчик; роль задаётся кодом агентства' { technology 'данные + правила' }
+  nordgard.backend.knowledgeService -[inproc]-> nordgard.backend.riskMatrix 'Risk.assess' { technology 'Python-вызов' }
+  nordgard.backend.knowledgeService -[inproc]-> nordgard.backend.graphPublicationGuard 'apply / check' { technology 'Python-вызов' }
+
+  nordgard.backend.portfolioAdapter -[inproc]-> nordgard.backend.alphaV2 'снимок лимитов, фонда, кассы и долга' { technology 'Python-вызов' }
+  nordgard.backend.portfolioAdapter -[inproc]-> nordgard.backend.betaPortfolio 'входы для отбора' { technology 'Python-вызов' }
+  nordgard.backend.planAdaptersV1 -[inproc]-> nordgard.backend.legacyModel 'Plan → snapshot → RunResult' { technology 'Python-вызов' }
+  nordgard.backend.obligationsAllocation -[inproc]-> nordgard.backend.betaPortfolio 'роспись и платёжные доли' { technology 'Python-вызов' }
+  nordgard.backend.embeddedData -[inproc]-> nordgard.backend.adapters 'фикстуры, входы и паспорта' { technology 'файлы в образе' }
+
+  // Данные
+  nordgard.backend.dao -[sql]-> nordgard.db 'SQL и транзакции' { technology 'PostgreSQL wire, psycopg2' }
+  nordgard.backend.migrations -[sql]-> nordgard.db 'DDL и миграции' { technology 'PostgreSQL wire, advisory lock' }
+
+  // =====================================================================
+  // Связи C3 Frontend (компонентный уровень)
+  // =====================================================================
+  nordgard.web.router -[inproc]-> nordgard.web.financeShell 'маршруты /overview…/checks' { technology 'React Router' }
+  nordgard.web.router -[inproc]-> nordgard.web.seatShell 'маршруты /exchange…/protocol' { technology 'React Router' }
+  nordgard.web.financeShell -[inproc]-> nordgard.web.financePages 'вложенный Outlet' { technology 'React Router' }
+  nordgard.web.financeShell -[inproc]-> nordgard.web.appContext 'useApp()' { technology 'React Context' }
+  nordgard.web.session -[inproc]-> nordgard.web.seatShell 'токен вкладки' { technology 'sessionStorage' }
+  nordgard.web.seatShell -[inproc]-> nordgard.web.seatPages 'вложенный Outlet' { technology 'React Router' }
+  nordgard.web.seatShell -[inproc]-> nordgard.web.session 'вход и /me' { technology 'sessionStorage' }
+  nordgard.web.financePages -[inproc]-> nordgard.web.appContext 'useApp()' { technology 'React Context' }
+  nordgard.web.seatPages -[inproc]-> nordgard.web.exchangeClient 'обмен и протокол' { technology 'HTTP/JSON' }
+  nordgard.web.seatPages -[inproc]-> nordgard.web.knowledgeClient 'знания и нормы' { technology 'HTTP/JSON' }
+  nordgard.web.seatPages -[inproc]-> nordgard.web.catalogClient 'показатели' { technology 'HTTP/JSON' }
+  nordgard.web.seatPages -[inproc]-> nordgard.web.session 'Bearer-токен' { technology 'sessionStorage' }
+  nordgard.web.appContext -[inproc]-> nordgard.web.serverClient 'режим server: API v1' { technology 'HTTP/JSON' }
+  nordgard.web.appContext -[inproc]-> nordgard.web.examplesClient 'examples' { technology 'localStorage' }
+  nordgard.web.appContext -[inproc]-> nordgard.web.localStorage 'режим, адрес API, последний план' { technology 'Web Storage' }
+  nordgard.web.examplesClient -[inproc]-> nordgard.web.localEngine 'расчёт кейсов' { technology 'TypeScript-вызов' }
+  nordgard.web.examplesClient -[local]-> nordgard.web.localStorage 'планы и история' { technology 'localStorage' }
+  nordgard.web.localEngine -[inproc]-> nordgard.web.localData 'кейсы и правила' { technology 'TS-модули' }
+  nordgard.web.examplesClient -[inproc]-> nordgard.web.localData 'кейсы' { technology 'TS-модули' }
+  nordgard.web.checksPage -[inproc]-> nordgard.web.examplesClient '10 кейсов' { technology 'TypeScript-вызов' }
+
+  // Клиенты и сервер
+  nordgard.web.exchangePage -[inproc]-> nordgard.web.exchangeUi 'карточки обмена' { technology 'React-компоненты' }
+  nordgard.web.knowledgePage -[inproc]-> nordgard.web.knowledgeUi 'граф и карточки знаний' { technology 'React-компоненты' }
+  nordgard.web.financePages -[inproc]-> nordgard.web.sharedUi 'формы, таблицы, диалоги, графики' { technology 'React-компоненты' }
+  nordgard.web.seatPages -[inproc]-> nordgard.web.sharedUi 'формы, диалоги, таблицы' { technology 'React-компоненты' }
+
+  // =====================================================================
+  // C4 Code: отношения методов Process (для отдельного представления)
+  // =====================================================================
+  nordgard.backend.processService -[inproc]-> nordgard.backend.processStart 'start()' { technology 'Python-вызов' }
+  nordgard.backend.processService -[inproc]-> nordgard.backend.processRespond 'respond(): факт и evidence.recorded' { technology 'Python-вызов' }
+  nordgard.backend.worker -[inproc]-> nordgard.backend.processStep 'шаг Worker: step() по одной доставке' { technology 'Python-вызов' }
+  nordgard.backend.processStart -[inproc]-> nordgard.backend.processSettle 'вызов _settle(): цикл только при auto=True' { technology 'Python-вызов' }
+  nordgard.backend.processRespond -[inproc]-> nordgard.backend.processSettle 'вызов _settle(): цикл только при auto=True' { technology 'Python-вызов' }
+  nordgard.backend.processSettle -[inproc]-> nordgard.backend.processStep 'while self.auto and self.queue: step()' { technology 'Python-вызов' }
+  nordgard.backend.processStep -[inproc]-> nordgard.backend.processDeliver 'доставка одного события' { technology 'Python-вызов' }
+  nordgard.backend.processStep -[inproc]-> nordgard.backend.processCalculate 'пересчёт' { technology 'Python-вызов' }
+  nordgard.backend.processDeliver -[inproc]-> nordgard.backend.handler 'handle()' { technology 'Python-вызов' }
+  nordgard.backend.processStart -[inproc]-> nordgard.backend.knowledgeRouter 'affected / resources / sources / supplies / deliveries' { technology 'Python-вызов' }
+  nordgard.backend.processCalculate -[inproc]-> nordgard.backend.processInputs 'снимок, evidence и waiting_for' { technology 'Python-вызов' }
+  nordgard.backend.processCalculate -[inproc]-> nordgard.backend.betaPortfolio 'portfolio.calculate()' { technology 'Python-вызов' }
+  nordgard.backend.processInputs -[inproc]-> nordgard.backend.portfolioAdapter 'build_portfolio_snapshot()' { technology 'Python-вызов' }
+  nordgard.backend.processCalculate -[inproc]-> nordgard.backend.obligationsAllocation 'payment_plan и allocation' { technology 'Python-вызов' }
+  nordgard.backend.processCalculate -[inproc]-> nordgard.backend.dao 'сохранение run, snapshot и evidence' { technology 'через processes_dao' }
+
+}

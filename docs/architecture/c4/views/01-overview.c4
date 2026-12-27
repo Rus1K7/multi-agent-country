@@ -1,0 +1,57 @@
+views '01 · C4 – обзор' {
+  // =====================================================================
+  // C1. System Context
+  // =====================================================================
+  view index {
+    title 'C1 · System Context – контекст системы'
+    order 1
+    description '''
+      **C1. Контекст системы «Нордгард».**
+
+      Показаны пять групп пользователей и сама учебная система. Отраслевые
+      ведомства на C1 объединены в одну роль: Минздрав, Миннауки, Минобр и
+      Минтруд; в сценарии согласования они действуют как отдельные акторы.
+      Внешних систем нет: пользователи входят через браузер, а единственный
+      импортируемый файл – книга доходов `.xlsx`, которую загружает Минфин.
+
+      Как перейти к детализации: наведите курсор на блок «Нордгард» и нажмите
+      кнопку **Navigate to view** (иконка лупы в правом верхнем углу блока).
+      Откроется [[view:c2-containers|C2 · контейнеры]].
+    '''
+    routing ortho
+    include minfin, agencies, treasury, dataProviders, approvers, nordgard
+    style nordgard { color primary }
+    autoLayout TopBottom 180 140
+  }
+
+  // =====================================================================
+  // C2. Container
+  // =====================================================================
+  view c2-containers of nordgard {
+    title 'C2 · Container – контейнеры'
+    order 2
+    description '''
+      **C2. Контейнеры «Нордгарда».**
+
+      Четыре C4-контейнера: React SPA (исполняется в браузере), nginx (отдаёт статику
+      и проксирует `/api`), FastAPI-приложение и PostgreSQL. Три Docker-сервиса
+      Compose (`frontend`, `backend`, `db`) при этом не равны C4-контейнерам:
+      `frontend` – это nginx, а SPA исполняется в браузере; полное соответствие –
+      на [[view:deployment-compose|Deployment]].
+
+      В режиме `examples` SPA считает 10 учебных кейсов в браузере и хранит данные
+      в `localStorage`, не обращаясь к API. В C2 показан основной серверный режим;
+      роли пользователей и их вход через браузер показаны на C1 и здесь не дублируются.
+
+      Детализация: [[view:c3-frontend|C3 · Frontend]], [[view:c3-backend|C3 · Backend]],
+      [[view:c3-agents|C3 · Multi-agent]], [[view:c3-model|C3 · Calculation model]],
+      [[view:deployment-compose|Deployment]].
+    '''
+    routing ortho
+    include *
+    exclude minfin, minzdrav, minnauki, minobr, mintrud, treasury, dataProviders, approvers, agencies
+    exclude * -> *
+    include * -> * where tag is #container
+    autoLayout LeftRight 130 110
+  }
+}
