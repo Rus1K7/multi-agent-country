@@ -232,6 +232,11 @@ export function describeEntry(entry: JournalEntry): EntryText {
       };
     case 'fact':
       return { title: `${agencyName(entry.agency)}: внесён факт по показателю ${entry.code}`, tone: 'info' };
+    case 'aid': {
+      const what = { claimed: 'внесено', authorized: 'разрешено', paid: 'оплачено' }[entry.step ?? ''] ?? 'изменено';
+      const name = entry.number ? `требование о помощи № ${entry.number}` : 'прежнее требование о помощи';
+      return { title: `${agencyName(entry.agency)}: ${name} ${what}`, tone: 'info' };
+    }
     case 'explained':
       return { title: `${agencyName(entry.agency)}: названа причина отклонения`, text: entry.reason, tone: 'neutral' };
     case 'decision': {

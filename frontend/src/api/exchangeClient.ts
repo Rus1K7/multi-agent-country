@@ -225,10 +225,50 @@ export interface Increment {
   included: string | null;
 }
 
+/** Требование о помощи. number 0 — прежние требования внутри резерва. */
+export interface AidClaim {
+  id: number | null;
+  number: number;
+  source: string;
+  event: string;
+  due: string | null;
+  evidence: string | null;
+  basis: string | null;
+  amount: string;
+  /** Сколько из требования принял источник */
+  accepted: string;
+  authority: string | null;
+  paid: string;
+  /** Больше этой суммы сейчас заплатить нельзя, даже если деньги на счёте есть */
+  payable: string;
+  uncovered: string;
+  state: 'waiting' | 'ready' | 'blocked' | 'paid' | 'closed';
+}
+
+export interface Aid {
+  signed: boolean;
+  run_id: number;
+  can: 'claim' | 'authorize' | 'pay' | null;
+  sources: Array<{ code: string; title: string; limit: string; accepted: string; paid: string; free: string }>;
+  claims: AidClaim[];
+  payments: Array<{ id: number; number: number; event: string; amount: string; cash: string; paid_on: string; evidence: string; effective: boolean }>;
+}
+
+export interface AidCheck {
+  left: string;
+  free: string;
+  authority: string;
+  payable: string;
+  uncovered: string;
+  reason: string;
+}
+
 export interface NextYear {
   income: { base: string; total: string; rows: Array<Increment & { added: string }> };
   obligations: Array<{ code: string; title: string; amount: string }>;
   not_requested_again: string[];
+  /** Принятые и не оплаченные требования о помощи */
+  claims: string;
   balance: { missing: string[]; paid: string; tied: string; closing: string | null; opening: string | null };
 }
 
@@ -288,6 +328,7 @@ export interface JournalEntry {
   code?: string;
   attempt?: number;
   step?: string;
+  number?: number;
   verdict?: string;
   to?: string;
   reason?: string;
@@ -862,6 +903,15 @@ export const exchangeApi = {
     request<{ id: number }>(`/runs/${runId}/payments`, { method: 'POST', body: payment, key }),
   explain: (deviationId: number, answer: Record<string, unknown>, key: string) =>
     request<{ status: string }>(`/deviations/${deviationId}/answers`, { method: 'POST', body: answer, key }),
+  getAid: (processId: string) => request<Aid>(`/processes/${id(processId)}/aid`),
+  addClaim: (runId: number, claim: Record<string, unknown>, key: string) =>
+    request<{ number: number }>(`/runs/${runId}/claims`, { method: 'POST', body: claim, key }),
+  authorizeClaim: (runId: number, number: number, body: Record<string, unknown>, key: string) =>
+    request<{ number: number }>(`/runs/${runId}/claims/${number}/authority`, { method: 'POST', body, key }),
+  checkClaim: (runId: number, number: number, cash: string) =>
+    request<AidCheck>(`/runs/${runId}/claims/${number}/payable?cash=${id(cash)}`),
+  payClaim: (runId: number, number: number, body: Record<string, unknown>, key: string) =>
+    request<{ number: number }>(`/runs/${runId}/claims/${number}/payments`, { method: 'POST', body, key }),
   nextYear: (planId: number, increments: Increment[]) =>
     request<NextYear>(`/plans/${planId}/next-year`, { method: 'POST', body: { increments } }),
   compare: (planId: number, base?: number, other?: number) =>

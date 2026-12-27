@@ -10,6 +10,7 @@ import {
   type SessionUser,
 } from '../api/exchangeClient';
 import { AgencyFacts } from '../components/exchange/AgencyFacts';
+import { AidCard } from '../components/exchange/Aid';
 import { Income } from '../components/exchange/Income';
 import { CorrectionCard, ExecutionCards } from '../components/exchange/Execution';
 import { CorrectionReason } from '../components/exchange/usePlanEditor';
@@ -55,6 +56,8 @@ import { ApiError } from '../types';
 import { useSeat } from './SeatShell';
 
 const FAST = 700;
+/** Кто ведёт помощь при ЧС или читает её как участник утверждения. */
+const AID_SEATS = ['EMERGENCY', 'GOVERNMENT', 'TREASURY', 'FINANCE', 'CONTROL', 'PARLIAMENT'];
 const SLOW = 3000;
 
 export default function ExchangePage() {
@@ -305,6 +308,15 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             <ExecutionCards
               view={view}
               user={user}
+              disabled={offline}
+              onSaved={() => setPulse((value) => value + 1)}
+              onError={report}
+            />
+          ) : null}
+          {AID_SEATS.includes(user.agency) && ['signed', 'execution', 'superseded'].includes(view.status) ? (
+            <AidCard
+              processId={view.process_id}
+              status={view.status}
               disabled={offline}
               onSaved={() => setPulse((value) => value + 1)}
               onError={report}

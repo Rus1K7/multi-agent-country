@@ -9,12 +9,12 @@ import {
   type ProcessView,
   type SessionUser,
 } from '../../api/exchangeClient';
-import { useActionKey, useFormError } from '../../lib/actions';
+import { useFormError, useSend } from '../../lib/actions';
 import { agencyName, dayText, signed } from '../../lib/exchange';
 import { moneyFromText } from '../../lib/facts';
 import { formatNumber, parseDecimal } from '../../lib/money';
 import { DATES } from '../../lib/obligations';
-import { NumberField, SelectField, TextField } from '../fields';
+import { DateField, NumberField, SelectField, TextField } from '../fields';
 import { Badge, Button, Card, CardHead, InfoNote } from '../ui';
 
 const DEVIATIONS: Record<Deviation['status'], { label: string; tone: 'warning' | 'danger' | 'info' | 'success' | 'neutral' }> = {
@@ -31,51 +31,10 @@ function periodText(period: string): string {
   return new Date(`${period}-01T00:00:00`).toLocaleDateString('ru-RU', { month: 'long' });
 }
 
-/** Поле с датой: в общем наборе полей его нет. */
-function DateField({ id, label, value, onValueChange, disabled }: {
-  id: string;
-  label: string;
-  value: string;
-  onValueChange: (value: string) => void;
-  disabled: boolean;
-}) {
-  return (
-    <div className="field">
-      <label htmlFor={id} className="field-label">{label}</label>
-      <div className="input-wrap">
-        <input id={id} type="date" className="input" value={value} disabled={disabled} onChange={(event) => onValueChange(event.target.value)} />
-      </div>
-    </div>
-  );
-}
-
 interface Shared {
   disabled: boolean;
   onSaved: () => void;
   onError: (reason: unknown) => void;
-}
-
-/** Одна отправка формы: ключ, занятость и ошибка рядом с формой. */
-function useSend({ onSaved, onError }: Pick<Shared, 'onSaved' | 'onError'>) {
-  const [sending, setSending] = useState(false);
-  const key = useActionKey();
-  const failure = useFormError(onError);
-  async function send(action: (key: string) => Promise<unknown>): Promise<boolean> {
-    setSending(true);
-    failure.clear();
-    try {
-      await action(key.current());
-      onSaved();
-      return true;
-    } catch (reason) {
-      failure.report(reason);
-      return false;
-    } finally {
-      key.reset();
-      setSending(false);
-    }
-  }
-  return { sending, send, error: failure.error };
 }
 
 /** Факты, отклонения и платежи подписанного плана. */
@@ -110,7 +69,7 @@ export function ExecutionCards({ view, user, ...shared }: Shared & { view: Proce
   };
   return (
     <>
-      <Indicators data={data} {...shared} onSaved={saved} />
+      {data.indicators.length ? <Indicators data={data} {...shared} onSaved={saved} /> : null}
       {data.deviations.length ? <Deviations rows={data.deviations} {...shared} onSaved={saved} /> : null}
       {data.payments ? <Payments data={data} {...shared} onSaved={saved} /> : null}
       {user.actions.includes('start_process') && data.active ? <NextYearCard planId={view.plan_id} {...shared} /> : null}
@@ -259,7 +218,7 @@ function AnswerForm({ row, disabled, ...rest }: Shared & { row: Deviation }) {
         <TextField label="Причина" value={form.reason} onValueChange={edit('reason')} disabled={locked} required />
         <TextField label="Что сделаете" value={form.measure} onValueChange={edit('measure')} disabled={locked} required />
         <TextField label="Ответственный" value={form.responsible} onValueChange={edit('responsible')} disabled={locked} required />
-        <DateField id={`answer-${row.id}`} label="Срок" value={form.due_on} onValueChange={edit('due_on')} disabled={locked} />
+        <DateField label="Срок" value={form.due_on} onValueChange={edit('due_on')} disabled={locked} />
       </div>
       <div className="card-footer-actions">
         <Button type="submit" disabled={locked || !ready}>{sending ? 'Отправляем…' : 'Отправить ответ'}</Button>
@@ -326,7 +285,7 @@ function Payments({ data, disabled, ...rest }: Shared & { data: Execution }) {
               options={DATES.map((day) => ({ value: day, label: dayText(day) }))} />
             <NumberField label="Сумма" unit="млн" value={form.amount} onValueChange={edit('amount')} disabled={locked} required
               error={form.amount && !amount ? 'Укажите сумму.' : undefined} />
-            <DateField id="payment-date" label="Дата платежа" value={form.paid_on} onValueChange={edit('paid_on')} disabled={locked} />
+            <DateField label="Дата платежа" value={form.paid_on} onValueChange={edit('paid_on')} disabled={locked} />
             <TextField label="Документ" value={form.evidence_code} onValueChange={edit('evidence_code')} disabled={locked} required hint="Например, ПП-15" />
           </div>
           <div className="card-footer-actions">
@@ -401,6 +360,7 @@ function NextYearCard({ planId, disabled, onError }: Shared & { planId: number }
               </li>
             ))}
             {draft.obligations.map((row) => <li key={row.code}>Договор «{row.title}»: осталось заплатить {formatNumber(row.amount)} млн.</li>)}
+            {Number(draft.claims) ? <li>Непогашенные требования о помощи: {formatNumber(draft.claims)} млн, войдут в резерв следующего года.</li> : null}
             <li>Заново не подают: {draft.not_requested_again.join(', ')}. Они уже в обязательствах.</li>
             <li>
               {draft.balance.closing === null

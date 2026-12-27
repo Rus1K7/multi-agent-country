@@ -72,7 +72,7 @@ export function ApprovalCard({
       setReturning(false);
       onDecided();
     } catch (error) {
-      key.reset();
+      key.settle(error);
       failure.report(error);
     } finally {
       setSending(false);
