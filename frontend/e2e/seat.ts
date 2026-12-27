@@ -45,7 +45,10 @@ export async function startPlan(finance: Page): Promise<string> {
   const empty = finance.getByRole('heading', { name: 'Согласований пока нет' });
   await expect(empty.or(finance.getByText(/^Версия плана \d+/))).toBeVisible();
   const before = numberOf(finance);
-  await finance.getByRole('button', { name: /^(Начать согласование|Новый учебный план)$/ }).click();
+  if (before) {
+    await finance.getByRole('button', { name: 'Все планы' }).click();
+    await finance.getByRole('button', { name: 'Запустить учебный план' }).click();
+  } else await finance.getByRole('button', { name: 'Начать согласование' }).click();
   await expect.poll(() => numberOf(finance)).toBeGreaterThan(before);
   return `p${numberOf(finance)}`;
 }
@@ -57,7 +60,8 @@ export function numberOf(page: Page): number {
 
 export async function open(page: Page, process: string): Promise<void> {
   await page.goto(`/#/exchange?process=${process}`);
-  await expect(page.getByLabel('Согласование')).toHaveValue(process);
+  await expect(page.locator('.plan-steps')).toBeVisible();
+  await expect.poll(() => numberOf(page)).toBe(Number(process.slice(1)));
 }
 
 /** Миннауки подтверждает резервный порядок на 9 000 пациентов. */
@@ -68,11 +72,15 @@ export async function confirmGuarantee(science: Page, process: string): Promise<
   await task.getByLabel('Код документа').fill('RES-7');
   await task.getByRole('button', { name: 'Отправить ответ' }).click();
   await expect(card(science, 'Ваши ответы')).toBeVisible();
+  await expect(card(science, 'Ваши ответы')).toContainText(/9\s?000 пациентов по документу RES-7/);
 }
 
 const STEPS = [
-  ['kontrol', 'Подтвердить проверку'], ['pravo', 'Согласовать план'], ['parlament', 'Утвердить пределы'],
-  ['ministr', 'Подписать роспись'], ['kazna', 'Открыть финансирование'],
+  ['kontrol', 'Подтвердить проверку'],
+  ['pravo', 'Согласовать план'],
+  ['parlament', 'Утвердить пределы'],
+  ['ministr', 'Подписать роспись'],
+  ['kazna', 'Открыть финансирование'],
 ];
 
 /** Четыре решения и открытие финансирования, каждое из своего кабинета. */
@@ -81,5 +89,14 @@ export async function approve(enter: Enter, process: string): Promise<void> {
     const page = await enter(login, `/exchange?process=${process}`);
     await page.getByRole('button', { name: button }).click();
     await expect(page.getByRole('button', { name: button })).toBeHidden();
+    if (login === 'kontrol')
+      await expect(page.locator('.plan-meta-line')).toContainText('На согласовании у Правительства');
   }
+}
+export async function stage(page: Page, name: string) {
+  const button = page
+    .getByRole('navigation', { name: 'Этапы плана' })
+    .getByRole('button', { name: new RegExp(name) });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-current', 'page');
 }

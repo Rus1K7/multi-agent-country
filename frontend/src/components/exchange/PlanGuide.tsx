@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { stages, activeStage, planPath, type Stage } from '../../lib/workspace';
 import type { ProcessView, SessionUser } from '../../api/exchangeClient';
 import { agencyName, choiceText, describeGap, needText, signed } from '../../lib/exchange';
 import { DEMO_SEATS } from '../../lib/seats';
@@ -8,52 +8,36 @@ import { Link } from 'react-router-dom';
 import { Button, Icon } from '../ui';
 
 const approvers: Record<string, [string, string]> = {
-  control: ['kontrol', 'Перейти к проверке'],
+  control: ['kontrol', 'Открыть Финконтроль'],
   government: ['pravo', 'Открыть Правительство'],
   parliament: ['parlament', 'Открыть Парламент'],
-  signature: ['ministr', 'Перейти к подписи'],
+  signature: ['ministr', 'Открыть кабинет руководителя'],
   financing: ['kazna', 'Открыть Казначейство'],
 };
-const stages = [
-  ['edit', 'Подготовка'],
-  ['map', 'Согласование'],
-  ['result', 'Расчёт'],
-  ['approve', 'Утверждение'],
-  ['execute', 'Исполнение'],
-];
-export function activeStage(view: ProcessView) {
-  if (view.status === 'superseded' || view.status === 'returned') return 'edit';
-  if (view.status === 'execution') return 'execute';
-  if (view.approval?.next || ['government_approved', 'limits_approved', 'signed'].includes(view.status))
-    return 'approve';
-  if (view.status === 'review') return 'result';
-  return 'map';
-}
 export function Stages({
   view,
   selected,
   open,
 }: {
   view: ProcessView;
-  selected: string;
-  open: (key: string) => void;
+  selected: Stage;
+  open: (key: Stage) => void;
 }) {
   const current = stages.findIndex(([key]) => key === activeStage(view));
   return (
-    <nav className="ng-stages" aria-label="Этапы плана">
-      {stages.map(([key, title], i) => (
-        <Fragment key={key}>
-          <button
-            type="button"
-            aria-current={selected === key ? 'page' : !selected && i === current ? 'step' : undefined}
-            className={i === current ? 'now' : i < current ? 'passed' : ''}
-            onClick={() => open(key)}
-          >
-            <span>{i < current ? <Icon name="check" size={14} /> : i + 1}</span>
-            {title}
-          </button>
-          {i < stages.length - 1 && <i aria-hidden="true" />}
-        </Fragment>
+    <nav className="plan-steps" aria-label="Этапы плана">
+      {stages.map(([key, title, description], i) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => open(key)}
+          aria-current={selected === key ? 'page' : undefined}
+          className={i === current ? 'now' : i < current ? 'passed' : ''}
+        >
+          <span>{i < current ? <Icon name="check" size={15} /> : i + 1}</span>
+          <b>{title}</b>
+          <small>{i === current ? 'Текущий этап' : description}</small>
+        </button>
       ))}
     </nav>
   );
@@ -85,17 +69,17 @@ export function Welcome({
         </h2>
         <p>
           {finance
-            ? 'Минфин отправит четыре заявки на проверку. Агенты обменяются сведениями автоматически. Когда понадобится ваш ответ, здесь появится кнопка перехода в нужный кабинет.'
+            ? 'Минфин отправит четыре заявки ведомствам и сравнит допустимые варианты.'
             : science
-              ? 'Минфин должен запустить согласование. Когда Минздрав запросит гарантию, здесь появится форма ответа. Обновлять страницу не нужно.'
-              : 'Когда наступит очередь вашего ведомства, здесь появятся доступные действия. Можно открыть кабинет Минфина и пройти учебный пример.'}
+              ? 'После запуска плана Минздрав запросит гарантию для пациентов.'
+              : 'Первый план создаёт Минфин.'}
         </p>
         {finance ? (
           <div className="desk-start">
             <Button onClick={start} disabled={disabled}>
               Начать согласование <Icon name="arrow" />
             </Button>
-            <Link to="/exchange?section=plans">Сначала изменить условия</Link>
+            <Link to="/exchange?section=plans">Создать свой план</Link>
           </div>
         ) : (
           <Button onClick={() => switchRole('minfin')}>
@@ -134,7 +118,7 @@ export function NextAction({
 }: {
   view: ProcessView;
   user: SessionUser;
-  open: (stage: string) => void;
+  open: (stage: Stage) => void;
 }) {
   const { switchRole } = useSeat();
   const last = view.runs?.at(-1);
@@ -152,7 +136,7 @@ export function NextAction({
   if (view.status === 'returned' || view.status === 'superseded') {
     title = view.status === 'returned' ? 'План вернули на доработку' : 'Эта версия уже заменена';
     text = view.reason || 'Результаты этой версии сохранены в истории.';
-    if (finance) action = <Button onClick={() => open('edit')}>Открыть условия</Button>;
+    if (finance) text += ' Измените условия ниже и сохраните новую версию.';
     else if (view.status === 'returned') {
       recipient = 'minfin';
       action = (
@@ -166,12 +150,11 @@ export function NextAction({
     text = view.reason || 'Посмотрите последние записи журнала.';
   } else if (view.busy || ['collecting', 'calculating'].includes(view.status)) {
     title = 'Ведомства проверяют план';
-    text = 'Новые сообщения появятся на карте автоматически.';
+    text = 'Ведомства обмениваются сообщениями.';
   } else if (isPending && finance) {
     recipient = 'minnauki';
     title = 'Минздрав ждёт гарантию по проекту B';
-    text =
-      'В Миннауки укажите охват 9 000 и документ RES-7 для учебного примера. После ответа Минфин пересчитает план.';
+    text = 'Миннауки должно подтвердить, сколько пациентов получат помощь при сбое.';
     action = (
       <Button onClick={() => switchRole('minnauki')}>
         Открыть Миннауки <Icon name="arrow" />
@@ -185,7 +168,7 @@ export function NextAction({
     title = answered ? 'Ваш ответ принят' : 'Ведомства собирают подтверждения';
     text = last?.waiting_for.length
       ? 'Осталось подтвердить — ' + last.waiting_for.map(needText).join(', ') + '.'
-      : 'Сейчас от вас не требуется действий. Переписку можно посмотреть в разделе «Ведомства» → «Мой журнал».';
+      : 'Сейчас от вас не требуется действий. В «Журнале» можно посмотреть, кто отправил запрос и какое правило сработало.';
   } else if (view.status === 'execution') {
     title = 'Финансирование открыто';
     text = 'Отчёты и фактические показатели собраны в разделе исполнения.';
@@ -233,9 +216,7 @@ export function NextAction({
     }
   } else {
     title = answered ? 'Ваш ответ принят' : 'Проверка по вашему ведомству завершена';
-    text = finance
-      ? 'Сравните расчёты и основания выбора.'
-      : 'Результат плана доступен Минфину. В вашем кабинете остались сообщения и решения по вашей части.';
+    text = finance ? 'Сравните расчёты и основания выбора.' : '';
   }
   if (!action && !finance && user.login !== 'minfin' && answered) {
     recipient = 'minfin';
@@ -254,7 +235,15 @@ export function NextAction({
       <div className="desk-instruction">
         {recipient && <strong>Следующий кабинет · {deskOf(recipient)?.title}</strong>}
         <h2>{title}</h2>
-        <p>{text}</p>
+        {text && <p>{text}</p>}
+        {finance && next && last && (
+          <Link className="choice-link" to={planPath(view.process_id, 'result', 'variants')}>
+            {last.chosen.length
+              ? 'Почему выбран набор ' + choiceText(last.chosen, last.volumes)
+              : 'Почему проекты не прошли отбор'}
+            <Icon name="arrow" size={14} />
+          </Link>
+        )}
       </div>
       {action}
     </section>

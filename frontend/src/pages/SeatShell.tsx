@@ -7,6 +7,7 @@ import { City, DeskIcon, deskColor, deskOf } from '../components/DeskIdentity';
 import { Panorama, Wordmark } from '../components/Identity';
 import { messageOf } from '../lib/actions';
 import { DEMO_SEATS } from '../lib/seats';
+import { planPath } from '../lib/workspace';
 import { ApiError } from '../types';
 
 const CATALOG_SEATS = ['HEALTH', 'SCIENCE', 'EDU', 'LABOUR', 'FINANCE'];
@@ -27,14 +28,6 @@ interface Account {
   user: SessionUser;
 }
 
-const navigation = [
-  ['tasks', 'Мои задачи', 'grid'],
-  ['atlas', 'Карта плана', 'flag'],
-  ['plans', 'Бюджетные планы', 'wallet'],
-  ['agencies', 'Ведомства', 'layers'],
-  ['knowledge', 'База знаний', 'document'],
-] as const;
-
 export function SeatShell() {
   const [menu, setMenu] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -45,14 +38,8 @@ export function SeatShell() {
   const loc = useLocation();
   const params = new URLSearchParams(loc.search);
   const process = params.get('process') ?? params.get('focus');
-  const current =
-    loc.pathname === '/knowledge'
-      ? 'knowledge'
-      : loc.pathname === '/indicators'
-        ? 'indicators'
-        : loc.pathname === '/protocol'
-          ? 'plans'
-          : params.get('section') || 'tasks';
+  const lastPath = useRef('/exchange');
+  if (loc.pathname === '/exchange') lastPath.current = loc.pathname + loc.search;
   // Только кабинеты, в которые вошли в этой вкладке. Пароли не сохраняются.
   const sessions = useRef(new Map<string, string>());
   const last = useRef<string | null>(process);
@@ -67,6 +54,7 @@ export function SeatShell() {
       void exchangeApi.logout(token).catch(() => undefined);
     });
     last.current = null;
+    lastPath.current = '/exchange';
     setUser(null);
     setSwitching(null);
   }, []);
@@ -105,7 +93,7 @@ export function SeatShell() {
     writeToken(account.token);
     if (user && process && switching?.delivery && switching.login === account.user.login) {
       // Храним только указатель. Запись должна прийти из журнала нового кабинета.
-      navigate('/exchange?section=agencies&process=' + encodeURIComponent(process), {
+      navigate(planPath(process, 'map', 'log'), {
         replace: true,
         state: { delivery: switching.delivery },
       });
@@ -116,14 +104,6 @@ export function SeatShell() {
     setUser(account.user);
     setSwitching(null);
   }
-  function url(section: string) {
-    if (section === 'knowledge') return '/knowledge';
-    const q = new URLSearchParams();
-    if (section !== 'tasks') q.set('section', section);
-    if (last.current) q.set(params.has('focus') ? 'focus' : 'process', last.current);
-    return '/exchange' + (q.size ? '?' + q : '');
-  }
-
   if (!user)
     return (
       <main className="ng-login">
@@ -154,37 +134,52 @@ export function SeatShell() {
     );
 
   const identity = deskOf(user.login);
-  const links = navigation.map(([key, label, icon]) => (
-    <Link
-      key={key}
-      to={url(key)}
-      aria-current={current === key ? 'page' : undefined}
-      onClick={() => setMenu(false)}
-    >
-      <Icon name={icon} size={18} />
-      {label}
-    </Link>
-  ));
-  const tools = (
-    <>
-      {CATALOG_SEATS.includes(user.agency) && (
-        <Link
-          aria-current={current === 'indicators' ? 'page' : undefined}
-          to="/indicators"
-          onClick={() => setMenu(false)}
-        >
-          <Icon name="chart" size={18} />
-          Показатели
-        </Link>
-      )}
-      {user.actions.includes('start_process') && (
-        <Link to="/overview" className="desk-sandbox" title="Отдельный расчёт без согласования с ведомствами">
-          Калькулятор бюджета
-          <Icon name="external" size={16} />
-        </Link>
-      )}
-    </>
-  );
+  const inPlan = loc.pathname === '/exchange';
+  const returnTo = lastPath.current;
+  const items = [
+    {
+      to: '/knowledge',
+      title: 'Правила',
+      hint: 'По каким условиям ведомства принимают решения',
+      icon: 'document',
+    },
+    ...(CATALOG_SEATS.includes(user.agency)
+      ? [
+          {
+            to: '/indicators',
+            title: 'Показатели',
+            hint: 'Какие данные отслеживает ваше ведомство',
+            icon: 'chart',
+          } as const,
+        ]
+      : []),
+    {
+      to: planPath(last.current, 'map', 'directory'),
+      title: 'Кто за что отвечает',
+      hint: 'Все ведомства и переход между кабинетами',
+      icon: 'layers',
+    },
+    ...(user.actions.includes('edit_facts') || user.actions.includes('start_process')
+      ? [
+          {
+            to: planPath(last.current, 'edit', 'risks'),
+            title: 'Риски',
+            hint: 'Добавить риск или изменить его оценку',
+            icon: 'flag',
+          } as const,
+        ]
+      : []),
+    ...(user.actions.includes('start_process')
+      ? [
+          {
+            to: '/overview',
+            title: 'Калькулятор бюджета',
+            hint: 'Отдельный расчёт без участия ведомств',
+            icon: 'external',
+          } as const,
+        ]
+      : []),
+  ] as const;
   function signOut() {
     setMenu(false);
     leave();
@@ -196,7 +191,7 @@ export function SeatShell() {
         <div className="desk-strip">
           <div className="desk-content">
             <City />
-            <Link to={url('tasks')} className="desk-logo" aria-label="Нордгард">
+            <Link to={returnTo} className="desk-logo" aria-label="Нордгард">
               <Wordmark />
             </Link>
             <div className="ng-account">
@@ -209,6 +204,20 @@ export function SeatShell() {
               </div>
             </div>
             <div className="desk-controls">
+              {!inPlan && (
+                <Link className="desk-return" to={returnTo}>
+                  ← К плану
+                </Link>
+              )}
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="desk-menu"
+                onClick={() => setMenu(true)}
+              >
+                <Icon name="grid" size={16} />
+                Меню
+              </button>
               {user.login !== 'minfin' && sessions.current.has('minfin') && (
                 <button className="desk-back" type="button" onClick={() => setSwitching({ login: 'minfin' })}>
                   В Минфин
@@ -224,18 +233,13 @@ export function SeatShell() {
             </div>
           </div>
         </div>
-        <nav className="desk-nav desk-content" aria-label="Основные разделы">
-          {links}
-          {tools}
-          <button type="button" aria-haspopup="dialog" className="desk-menu" onClick={() => setMenu(true)}>
-            Меню
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-              <path d="M1 4h16M1 9h16M1 14h16" stroke="currentColor" strokeWidth="1.7" />
-            </svg>
-          </button>
-        </nav>
       </header>
       <main className="main desk-content" key={user.login} id="main-content">
+        {!inPlan && (
+          <Link className="mobile-return" to={returnTo}>
+            ← К плану
+          </Link>
+        )}
         <Outlet
           context={
             {
@@ -248,9 +252,22 @@ export function SeatShell() {
       </main>
       {menu && (
         <Modal title="Меню" size="sm" onClose={() => setMenu(false)}>
-          <nav aria-label="Все разделы" className="desk-all">
-            {links}
-            {tools}
+          <nav className="desk-all" aria-label="Все разделы">
+            {!inPlan && (
+              <Link to={returnTo} onClick={() => setMenu(false)}>
+                ← Вернуться к плану
+              </Link>
+            )}
+            {items.map((item) => (
+              <Link key={item.to} to={item.to} state={{ returnTo }} onClick={() => setMenu(false)}>
+                <Icon name={item.icon} size={20} />
+                <span>
+                  <b>{item.title}</b>
+                  <small>{item.hint}</small>
+                </span>
+                <Icon name="chevron" size={16} />
+              </Link>
+            ))}
             <button type="button" onClick={signOut}>
               Выйти
             </button>
@@ -428,7 +445,7 @@ function LoginForm({
         </Button>
       </form>
       {!sessions && (
-        <Link to="/overview" aria-label="Рабочее место Минфина первой версии" className="ng-legacy-link">
+        <Link to="/overview" className="ng-legacy-link">
           <Icon name="external" size={16} />
           Калькулятор бюджета без согласования
         </Link>

@@ -25,13 +25,15 @@ export function DraftCard({
   changes,
   onChanges,
   onSubmitted,
+  onBrowse,
   onError,
 }: {
   version: number;
   nodes: GraphNode[];
   changes: NamedChange[];
   onChanges: (changes: NamedChange[]) => void;
-  onSubmitted: () => void;
+  onSubmitted: (id: number) => void;
+  onBrowse: () => void;
   onError: (reason: unknown) => void;
 }) {
   const [relations, setRelations] = useState<Relation[]>([]);
@@ -46,7 +48,10 @@ export function DraftCard({
   const failure = useFormError(onError);
 
   useEffect(() => {
-    knowledgeApi.relations().then((next) => setRelations(next.items)).catch(onError);
+    knowledgeApi
+      .relations()
+      .then((next) => setRelations(next.items))
+      .catch(onError);
   }, [onError]);
 
   // Любая правка делает прежнюю проверку недействительной.
@@ -65,7 +70,8 @@ export function DraftCard({
   });
   const starts = nodes.filter((node) => pairs.some((pair) => pair.from_kind === node.kind));
   const ends = nodes.filter(
-    (node) => node.id !== from && pairs.some((pair) => pair.from_kind === start?.kind && pair.to_kind === node.kind),
+    (node) =>
+      node.id !== from && pairs.some((pair) => pair.from_kind === start?.kind && pair.to_kind === node.kind),
   );
   const names = [...new Map(relations.map((row) => [row.relation, row.title])).entries()];
 
@@ -95,53 +101,97 @@ export function DraftCard({
 
   const check = () =>
     run(async () => {
-      setReport(await knowledgeApi.draft(version, basis.trim(), changes.map((item) => item.change), draftKey.current()));
+      setReport(
+        await knowledgeApi.draft(
+          version,
+          basis.trim(),
+          changes.map((item) => item.change),
+          draftKey.current(),
+        ),
+      );
     });
   const submit = () =>
     run(async () => {
       await knowledgeApi.submit(report!.id!, submitKey.current());
       setBasis('');
       onChanges([]);
-      onSubmitted();
+      onSubmitted(report!.id!);
     });
 
   return (
     <Card>
       <CardHead
         title="Изменить связи"
-        subtitle={`Сейчас действует версия ${version}. Новая связь меняет, кого спросит следующий запуск. Начатые согласования останутся на прежней версии. Изменение утверждает Правительство.`}
+        subtitle={`Действует версия ${version}. Укажите связь и проверьте, кому будут приходить запросы. После утверждения Правительством изменения затронут только новые согласования.`}
       />
       <div className="form-grid form-grid--3">
-        <SelectField label="Связь" value={relation} disabled={busy}
-          onValueChange={(value) => { setRelation(value); setFrom(''); setTo(''); }}
-          options={[EMPTY, ...names.map(([value, label]) => ({ value, label }))]} />
-        <SelectField label="Откуда" value={from} disabled={busy || !relation}
-          onValueChange={(value) => { setFrom(value); setTo(''); }} options={[EMPTY, ...starts.map(option)]} />
-        <SelectField label="Куда" value={to} disabled={busy || !from} onValueChange={setTo}
-          options={[EMPTY, ...ends.map(option)]} />
+        <SelectField
+          label="Связь"
+          value={relation}
+          disabled={busy}
+          onValueChange={(value) => {
+            setRelation(value);
+            setFrom('');
+            setTo('');
+          }}
+          options={[EMPTY, ...names.map(([value, label]) => ({ value, label }))]}
+        />
+        <SelectField
+          label="Откуда"
+          value={from}
+          disabled={busy || !relation}
+          onValueChange={(value) => {
+            setFrom(value);
+            setTo('');
+          }}
+          options={[EMPTY, ...starts.map(option)]}
+        />
+        <SelectField
+          label="Куда"
+          value={to}
+          disabled={busy || !from}
+          onValueChange={setTo}
+          options={[EMPTY, ...ends.map(option)]}
+        />
       </div>
       <div className="card-footer-actions">
         <Button variant="secondary" size="sm" onClick={add} disabled={busy || !relation || !from || !to}>
           Добавить связь
         </Button>
-        <span className="muted-text">Чтобы убрать связь, нажмите «Убрать» в списке связей объекта.</span>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={onBrowse}>
+          Найти связь для удаления
+        </Button>
       </div>
       {changes.length ? (
         <div className="kg-draft">
           <ul className="exchange-decisions">
             {changes.map((item, index) => (
-              <li key={item.text}>
+              <li key={item.text + index}>
                 {item.text}{' '}
-                <Button variant="ghost" size="sm" disabled={busy}
-                  onClick={() => onChanges(changes.filter((_, other) => other !== index))}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => onChanges(changes.filter((_, other) => other !== index))}
+                >
                   Отменить
                 </Button>
               </li>
             ))}
           </ul>
-          <TextField label="Основание изменения" value={basis} onValueChange={setBasis} disabled={busy} required />
+          <TextField
+            label="Основание изменения"
+            value={basis}
+            onValueChange={setBasis}
+            disabled={busy}
+            required
+          />
           {report ? <Consequences report={report} /> : null}
-          {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
+          {failure.error ? (
+            <p className="field-error" role="alert">
+              {failure.error}
+            </p>
+          ) : null}
           <div className="card-footer-actions">
             {report?.id ? (
               <Button onClick={() => void submit()} disabled={busy}>
@@ -165,7 +215,9 @@ export function Consequences({ report }: { report: Pick<DraftReport, 'errors' | 
       <div role="alert">
         <Badge tone="danger">Публиковать нельзя</Badge>
         <ul className="exchange-decisions">
-          {report.errors.map((error) => <li key={error.message}>{error.message}</li>)}
+          {report.errors.map((error) => (
+            <li key={error.message}>{error.message}</li>
+          ))}
         </ul>
       </div>
     );
@@ -175,8 +227,16 @@ export function Consequences({ report }: { report: Pick<DraftReport, 'errors' | 
       <Badge tone="success">Проверка пройдена</Badge>
       {report.added.length || report.removed.length ? (
         <ul className="exchange-decisions">
-          {report.added.map((item) => <li key={`+${item.agency}${item.question}`}>Начнём спрашивать. {item.agency}: {item.question}</li>)}
-          {report.removed.map((item) => <li key={`-${item.agency}${item.question}`}>Перестанем спрашивать. {item.agency}: {item.question}</li>)}
+          {report.added.map((item) => (
+            <li key={`+${item.agency}${item.question}`}>
+              Начнём спрашивать. {item.agency}: {item.question}
+            </li>
+          ))}
+          {report.removed.map((item) => (
+            <li key={`-${item.agency}${item.question}`}>
+              Перестанем спрашивать. {item.agency}: {item.question}
+            </li>
+          ))}
         </ul>
       ) : (
         <p>Круг тех, кого спрашивает система, не изменится.</p>

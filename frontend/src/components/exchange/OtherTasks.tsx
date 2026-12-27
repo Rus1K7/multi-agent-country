@@ -1,34 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { exchangeApi, type ProcessSummary } from '../../api/exchangeClient';
 import { agencyName, messageName } from '../../lib/exchange';
-import { Icon } from '../ui';
+import { Button, Icon, Modal } from '../ui';
 
 interface Reminder {
   stamp: string;
+  plan: number;
   caption: string;
 }
 
-/** Сводный список API не содержит задач. Дочитываем только изменившиеся активные согласования, по одному. */
-export function OtherTasks({
-  items,
-  current,
-  onOpen,
-}: {
-  items: ProcessSummary[];
-  current: string;
-  onOpen: (id: string) => void;
-}) {
+/** Вне Минфина сервер перечисляет согласования без номеров планов и заданий.
+ * Используем один запрос для обоих полей. Архив читаем только при открытии списка. */
+export function usePlanIndex(
+  items: ProcessSummary[] | null,
+  current: string | null,
+  includeArchive: boolean,
+) {
   const cache = useRef(new Map<string, Reminder>());
   const [tasks, setTasks] = useState<Map<string, Reminder>>(new Map());
   useEffect(() => {
+    if (!items) return;
     let active = true;
-    async function check() {
-      const result = new Map<string, Reminder>();
-      for (const row of items) {
+    async function check(rows: ProcessSummary[]) {
+      for (const row of rows) {
         const id = row.process_id;
         if (!active) return;
-        if (id === current || ['failed', 'superseded', 'returned', 'execution'].includes(row.status))
-          continue;
+        const closed = ['failed', 'superseded', 'returned', 'execution'].includes(row.status);
+        if (id === current || (closed && !includeArchive)) continue;
         const stamp = row.updated_at + '-' + row.status;
         let item = cache.current.get(id);
         if (!item || item.stamp !== stamp) {
@@ -47,36 +45,69 @@ export function OtherTasks({
               : data.approval?.actions.length
                 ? 'Нужно решение по плану'
                 : '';
-            item = { stamp, caption };
+            item = { stamp, caption: closed ? '' : caption, plan: data.plan_id };
             cache.current.set(id, item);
+            if (active) setTasks(new Map(cache.current));
           } catch {
             continue;
           }
         }
-        if (item.caption) result.set(id, item);
       }
-      if (active) setTasks(result);
     }
-    void check();
+    void check(items);
     return () => {
       active = false;
     };
-  }, [items, current]);
-  const remaining = items.flatMap(({ process_id: id, plan_name: name }) => {
+  }, [items, current, includeArchive]);
+  return tasks;
+}
+
+export function OtherTasks({
+  items,
+  current,
+  tasks,
+  onOpen,
+}: {
+  items: ProcessSummary[];
+  current: string;
+  tasks: Map<string, Reminder>;
+  onOpen: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const remaining = items.flatMap(({ process_id: id, revision, updated_at, status }) => {
     const task = tasks.get(id);
-    return task && id !== current ? [{ id, name, caption: task.caption }] : [];
+    return task?.caption && task.stamp === updated_at + '-' + status && id !== current
+      ? [{ id, revision, ...task }]
+      : [];
   });
   if (!remaining.length) return null;
   return (
-    <aside className="ng-reminders agency-reminders">
-      <b>Ещё требуют ответа · {remaining.length}</b>
-      {remaining.map(({ id, name, caption }) => (
-        <button type="button" key={id} onClick={() => onOpen(id)}>
-          <b>{name ? name + ' · ' + id : id}</b>
-          <span>{caption}</span>
-          <Icon name="arrow" size={16} />
-        </button>
-      ))}
-    </aside>
+    <>
+      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+        Ждут ответа · {remaining.length}
+      </Button>
+      {open && (
+        <Modal title="Другие планы, где нужен ваш ответ" onClose={() => setOpen(false)}>
+          <div className="ng-reminders agency-reminders">
+            {remaining.map(({ id, plan, revision, caption }) => (
+              <button
+                type="button"
+                key={id}
+                onClick={() => {
+                  setOpen(false);
+                  onOpen(id);
+                }}
+              >
+                <b>
+                  План № {plan} · версия {revision}
+                </b>
+                <span>{caption}</span>
+                <Icon name="arrow" size={16} />
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

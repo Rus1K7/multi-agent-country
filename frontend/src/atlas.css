@@ -1,73 +1,8 @@
 /* Сквозной маршрут и схема обмена выбранного ведомства. */
-.atlas-board.card,
-.atlas-bottom.card {
+.atlas-board.card {
   padding: 18px 22px;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.atlas-journey {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: start;
-}
-.atlas-journey button {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 0 3px;
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.35;
-}
-.atlas-journey button:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  height: 2px;
-  width: calc(100% - 44px);
-  left: calc(50% + 22px);
-  top: 14px;
-  background: var(--border);
-}
-.atlas-journey button[data-passed='true']::after {
-  background: var(--teal-line);
-}
-.atlas-journey button span {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  font-size: 14px;
-  font-weight: 650;
-  margin-bottom: 4px;
-}
-.atlas-journey [data-passed='true'] {
-  color: var(--ink);
-}
-.atlas-journey [data-passed='true'] span {
-  color: var(--teal-dark);
-  background: var(--teal-soft);
-  border-color: var(--teal-line);
-}
-.atlas-journey button[aria-current] {
-  color: var(--teal-dark);
-}
-.atlas-journey button[aria-current] span {
-  background: var(--teal);
-  color: white;
-  border-color: var(--teal);
-  box-shadow: 0 0 0 4px var(--teal-soft);
-}
-.atlas-journey button:hover b {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  color: var(--teal);
 }
 .atlas-projects {
   display: flex;
@@ -151,8 +86,7 @@
 .atlas-explain h3 {
   font-size: 17px;
 }
-.atlas-explain p,
-.atlas-bottom p {
+.atlas-explain p {
   margin: 7px 0 0;
   color: var(--muted);
   line-height: 1.5;
@@ -298,39 +232,10 @@
   left: -2px;
   transform: rotate(180deg);
 }
-.atlas-bottom p {
-  margin-top: 14px;
-}
 @media (min-width: 1050px) {
   .atlas-board.card {
     padding: 14px 20px;
     margin-bottom: 12px;
-  }
-  .atlas-journey button {
-    grid-template-columns: 30px minmax(0, 1fr);
-    align-content: center;
-    justify-items: start;
-    gap: 2px 12px;
-    text-align: left;
-    padding: 0 12px 0 15%;
-  }
-  .atlas-journey button span {
-    grid-row: 1/3;
-    align-self: center;
-    margin-bottom: 0;
-  }
-  .atlas-journey button:not(:last-child)::after {
-    width: 11px;
-    height: 11px;
-    top: calc(50% - 6px);
-    left: calc(100% - 5px);
-    background: transparent;
-    border-right: 2px solid var(--border-strong);
-    border-top: 2px solid var(--border-strong);
-    transform: rotate(45deg);
-  }
-  .atlas-journey button[data-passed='true']::after {
-    border-color: var(--teal-line);
   }
   .atlas-projects {
     padding-top: 8px;
@@ -364,9 +269,6 @@
   .atlas-explain {
     grid-template-columns: minmax(0, 1fr);
   }
-  .atlas-journey button {
-    font-size: 14px;
-  }
   .atlas-branches {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -376,36 +278,8 @@
   }
 }
 @media (max-width: 650px) {
-  .atlas-board.card,
-  .atlas-bottom.card {
+  .atlas-board.card {
     padding: 14px;
-  }
-  .atlas-journey {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 7px;
-  }
-  .atlas-journey button {
-    grid-template-columns: 26px minmax(98px, 0.8fr) minmax(0, 1fr);
-    gap: 7px;
-    align-items: center;
-    justify-items: start;
-    text-align: left;
-    min-height: 31px;
-    padding: 0;
-  }
-  .atlas-journey button span {
-    width: 25px;
-    height: 25px;
-    margin: 0;
-  }
-  .atlas-journey button:not(:last-child)::after {
-    width: 2px;
-    height: calc(100% - 24px);
-    top: calc(50% + 15px);
-    left: 12px;
-  }
-  .atlas-journey small {
-    font-size: 12px;
   }
   .atlas-projects {
     font-size: 12px;

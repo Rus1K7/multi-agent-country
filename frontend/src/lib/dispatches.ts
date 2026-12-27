@@ -1,4 +1,4 @@
-import type { JournalEntry } from '../api/exchangeClient';
+import type { JournalEntry, Task } from '../api/exchangeClient';
 
 export type Delivery = JournalEntry & { sender: string; recipient: string; type: string };
 export type Step = { event: Delivery; rules: JournalEntry[]; peer: string };
@@ -27,6 +27,26 @@ export function deliveries(rows: JournalEntry[], agency: string): Step[] {
 export function concerns(step: Step, project: string) {
   const payload = step.event.payload;
   return !project || payload?.project_code === project || payload?.other_project === project;
+}
+
+/** У исправленного ответа свой идентификатор. Ищем последнюю доставку по предмету запроса. */
+export function replyFor(steps: Step[], agency: string, task: Task) {
+  const type =
+    task.type === 'source.request' ? 'source.decision' : task.type.replace('.request', '.response');
+  const keys = [
+    'project_code',
+    'territory',
+    'other_project',
+    'source_code',
+    'group_code',
+    'resource_code',
+    'unit',
+  ] as const;
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const { event } = steps[i];
+    if (event.sender !== agency || event.recipient !== task.sender || event.type !== type) continue;
+    if (keys.every((key) => task[key] == null || event.payload?.[key] === task[key])) return steps[i];
+  }
 }
 
 export function participants(steps: Step[]) {

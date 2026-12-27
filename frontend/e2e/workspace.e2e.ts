@@ -1,24 +1,25 @@
-import { test, expect, startPlan, confirmGuarantee } from './seat';
+import { stage, numberOf, test, expect, startPlan, confirmGuarantee } from './seat';
 
 test('карта, журнал и переход на то же сообщение другого кабинета', async ({ enter }) => {
   const finance = await enter('minfin');
   const id = await startPlan(finance);
   await confirmGuarantee(await enter('minnauki'), id);
+  await stage(finance, 'Расчёт');
   await expect(finance.locator('.exchange-choice').first()).toHaveText('B + D');
-  await finance.getByRole('link', { name: 'Карта плана', exact: true }).click();
+  await stage(finance, 'Обмен');
   await finance.getByRole('button', { name: /Источники средств/ }).click();
   const sources = finance.locator('.atlas-lanes a').filter({ hasText: 'Разрешение или отказ' });
   await expect(sources.locator('b')).toHaveText('4');
   await sources.click();
   await expect(finance.locator('.story-row')).toHaveCount(4);
   await expect(finance.locator('.story-list')).not.toContainText('к сроку');
-  await finance.getByRole('link', { name: 'Карта плана', exact: true }).click();
+  await finance.getByRole('button', { name: 'Схема обмена' }).click();
   await finance
     .locator('.atlas-branches')
     .getByRole('button', { name: /Готовность/ })
     .click();
   await expect(finance.locator('.atlas-explain')).toContainText('C и D');
-  await finance.locator('.atlas-bookend').last().click();
+  await stage(finance, 'Расчёт');
   await expect(finance.locator('.scenario-list button')).toHaveCount(4);
   await expect(finance.locator('.scenario-list button[aria-pressed=true]')).toContainText('S3');
   await finance.locator('.scenario-list button').first().click();
@@ -104,9 +105,11 @@ test('учебный режим переключает подтверждённ�
   await task.getByRole('button', { name: 'Отправить ответ' }).click();
   await page.getByRole('button', { name: 'К результату Минфина' }).click();
   await dialog.getByRole('button', { name: 'Открыть кабинет' }).click();
-  await expect(page.getByLabel('Согласование', { exact: true })).toHaveValue(id);
+  await expect.poll(() => numberOf(page)).toBe(Number(id.slice(1)));
+  await stage(page, 'Расчёт');
   await expect(page.locator('.exchange-choice').first()).toHaveText('A');
-  await page.getByRole('link', { name: 'Ведомства', exact: true }).click();
+  await stage(page, 'Обмен');
+  await page.getByRole('button', { name: 'Журнал', exact: true }).click();
   await page.getByLabel('Участник обмена').selectOption('HEALTH');
   await expect(page.locator('.flow-letter')).toContainText('H04');
   await page.getByRole('button', { name: 'Выйти' }).click();
@@ -115,7 +118,7 @@ test('учебный режим переключает подтверждённ�
 
 test('создание черновика и переход от заявки к согласованию без другого плана', async ({ enter }) => {
   const page = await enter('minfin');
-  await page.getByRole('link', { name: 'Бюджетные планы' }).click();
+  await page.getByRole('button', { name: 'Все планы' }).click();
   await page.getByRole('button', { name: 'Создать план', exact: true }).click();
   const name = 'Проверка черновика ' + Date.now();
   await page.getByLabel('Название плана').fill(name);
@@ -124,7 +127,8 @@ test('создание черновика и переход от заявки к
   const id = page.url().split('draft=')[1];
   await page.getByRole('button', { name: 'Начать согласование' }).click();
   await expect(page.getByRole('button', { name: 'Открыть Миннауки' })).toBeVisible();
-  await expect(page.locator('.ng-context option:checked')).toContainText('План № ' + id);
-  await page.getByRole('link', { name: 'Бюджетные планы' }).click();
+  await expect(page.locator('h1')).toContainText('План № ' + id);
+  await expect(page.locator('h1')).toContainText(name);
+  await page.getByRole('button', { name: 'Все планы' }).click();
   await expect(page.locator('.ng-plan-row').filter({ hasText: name })).toHaveCount(1);
 });

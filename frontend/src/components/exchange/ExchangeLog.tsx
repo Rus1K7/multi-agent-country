@@ -39,7 +39,7 @@ export function MessageRoute({ sender, recipient }: { sender: string; recipient:
   );
 }
 
-function brief(step: Step) {
+export function brief(step: Step) {
   const e = step.event,
     p = e.payload ?? {};
   if (e.type === 'rate.report' && p.rate_pct != null)
@@ -147,7 +147,7 @@ function Letter({ step, view }: { step: Step; view: ProcessView }) {
         {task && (
           <Link
             className="btn btn--primary btn--sm"
-            to={'/exchange?process=' + encodeURIComponent(view.process_id)}
+            to={'/exchange?stage=map&panel=request&process=' + encodeURIComponent(view.process_id)}
             state={{ requestId: e.event_id }}
           >
             Ответить на запрос <Icon name="arrow" size={14} />
@@ -271,22 +271,14 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
           subtitle={
             view.busy
               ? 'Первые сообщения появятся здесь автоматически.'
-              : 'Личных сообщений в этом согласовании пока нет. Общий порядок работы показан на карте плана.'
+              : 'Личных сообщений в этом согласовании пока нет. Посмотреть связи можно в разделе «Схема обмена».'
           }
         />
       </Card>
     );
   return (
     <Card className="story-log">
-      <CardHead
-        title="Журнал обмена"
-        subtitle={agencyName(view.agency) + ' · Сначала новые записи'}
-        actions={
-          <Link className="text-link" to={'/exchange?section=atlas&process=' + view.process_id}>
-            Карта плана →
-          </Link>
-        }
-      />
+      <CardHead title="Журнал обмена" subtitle={agencyName(view.agency) + ' · Сначала новые записи'} />
       <div className="story-tools">
         <input
           className="input"
@@ -451,13 +443,25 @@ export function ExchangeLog({ view, entries }: { view: ProcessView; entries: Jou
 
 export function Conclusions({ view }: { view: ProcessView }) {
   const groups = Object.entries(view.conclusions);
-  if (!groups.length) return null;
+  const [chosen, pick] = useState('');
+  if (!groups.length) return <Card>У вашего ведомства пока нет выводов по этому плану.</Card>;
+  const active = groups.find(([code]) => code === chosen) ?? groups[0];
   return (
     <Card className="outcomes">
       <CardHead
         title="Результаты проверок"
         subtitle="Действующие выводы вашего ведомства по каждой заявке. Нажмите на номер правила, чтобы увидеть условия."
       />
+      <label className="conclusion-pick">
+        Показать выводы
+        <select className="input" value={active[0]} onChange={(e) => pick(e.target.value)}>
+          {groups.map(([code]) => (
+            <option key={code} value={code}>
+              {isProject(code) ? 'Проект ' + code : subjectName(code)}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="table-scroll">
         <table className="data-table result-grid">
           <thead>
@@ -469,7 +473,7 @@ export function Conclusions({ view }: { view: ProcessView }) {
             </tr>
           </thead>
           <tbody>
-            {groups.map(([code, fields]) =>
+            {[active].map(([code, fields]) =>
               Object.entries(fields).map(([key, row], i) => (
                 <tr key={code + '-' + key} className={i === 0 ? 'new-subject' : ''}>
                   {i === 0 && (

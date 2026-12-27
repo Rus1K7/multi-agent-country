@@ -976,23 +976,21 @@ select.input,
   margin-top: 4px;
 }
 .ng-reminders {
-  max-height: 136px;
+  max-height: 60vh;
   overflow: auto;
   margin: 0 0 11px;
   font-size: 13px;
   color: var(--teal-dark);
 }
-.ng-reminders > b {
-  font-weight: 600;
-}
 .ng-reminders button {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 0;
+  padding: 13px 4px;
   color: var(--ink);
   background: none;
   border: 0;
+  border-bottom: 1px solid var(--border);
   text-align: left;
 }
 .ng-reminders button:hover {
@@ -1394,9 +1392,6 @@ select.input,
   display: block;
 }
 /* Сценарии */
-.result-tabs {
-  margin-top: 14px;
-}
 .scenarios {
   margin: 14px 0 0;
 }

@@ -1,23 +1,9 @@
+import { useCalculatorPanel, CalculatorExamples as ExamplesDialog } from '../components/Layout';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../state/AppContext';
-import {
-  Badge,
-  Button,
-  Card,
-  CardHead,
-  EmptyState,
-  Icon,
-  InfoNote,
-  PageHeader,
-} from '../components/ui';
-import {
-  DateField,
-  NumberField,
-  TextAreaField,
-  TextField,
-} from '../components/fields';
-import { ExamplesDialog } from '../components/dialogs';
+import { Badge, Button, Card, CardHead, EmptyState, Icon, InfoNote, PageHeader } from '../components/ui';
+import { DateField, NumberField, TextAreaField, TextField } from '../components/fields';
 import { makeId } from '../lib/ids';
 import { formatMoney, parseDecimal, sumNumbers } from '../lib/money';
 import { pluralRu } from '../lib/dates';
@@ -51,10 +37,7 @@ function nextCopyCode(base: string, existing: Set<string>): string {
 }
 
 function projectCost(project: Project, scenarioCodes: string[]): number {
-  return Math.max(
-    0,
-    ...scenarioCodes.map((code) => parseDecimal(project.forecasts[code]?.cost) || 0),
-  );
+  return Math.max(0, ...scenarioCodes.map((code) => parseDecimal(project.forecasts[code]?.cost) || 0));
 }
 
 export default function ApplicationsPage() {
@@ -62,13 +45,10 @@ export default function ApplicationsPage() {
     currentPlan,
     latestRun,
     updatePlan,
-    saveDraft,
-    calculate,
     createDraft,
     requestConfirm,
     showToast,
     isBusy,
-    isRunning,
     dirty,
     stale,
     fieldErrorMap,
@@ -81,12 +61,27 @@ export default function ApplicationsPage() {
 
   const projectParam = searchParams.get('project');
   const scenarioParam = searchParams.get('scenario');
+  const { panel, open, tabs } = useCalculatorPanel(
+    projectParam || scenarioParam
+      ? 'editor'
+      : Object.keys(fieldErrorMap).some((path) => path.startsWith('service.') || path.startsWith('resource.'))
+        ? 'service'
+        : 'list',
+    {
+      list: 'Все заявки',
+      service: 'Условия отбора',
+      ...(currentPlan?.projects.length ? { editor: 'Карточка проекта' } : {}),
+    },
+  );
 
   useEffect(() => {
     if (!currentPlan) return;
     if (projectParam && currentPlan.projects.some((project) => project.id === projectParam)) {
       setSelectedProjectId(projectParam);
-    } else if (!selectedProjectId || !currentPlan.projects.some((project) => project.id === selectedProjectId)) {
+    } else if (
+      !selectedProjectId ||
+      !currentPlan.projects.some((project) => project.id === selectedProjectId)
+    ) {
       setSelectedProjectId(currentPlan.projects[0]?.id ?? null);
     }
     if (scenarioParam) setTab('result');
@@ -122,8 +117,7 @@ export default function ApplicationsPage() {
   const singleProjectService = useMemo(() => {
     if (!currentPlan || !selectedProject) return 0;
     return (
-      (parseDecimal(currentPlan.service.base) || 0) +
-      (parseDecimal(selectedProject.serviceIncrement) || 0)
+      (parseDecimal(currentPlan.service.base) || 0) + (parseDecimal(selectedProject.serviceIncrement) || 0)
     );
   }, [currentPlan, selectedProject]);
 
@@ -136,12 +130,12 @@ export default function ApplicationsPage() {
         />
         <EmptyState
           icon="document"
-          title="Нет плана"
-          description="Создайте черновик или откройте учебный пример. В примере budget уже есть две неделимые заявки A и B."
+          title="Нет черновика расчёта"
+          description="Создайте черновик или откройте учебный пример с двумя заявками A и B."
           actions={
             <>
               <Button onClick={() => void createDraft()} disabled={isBusy}>
-                Создать план
+                Создать черновик расчёта
               </Button>
               <Button variant="secondary" onClick={() => setExamplesOpen(true)} disabled={isBusy}>
                 Загрузить пример
@@ -163,8 +157,8 @@ export default function ApplicationsPage() {
         />
         <Card>
           <InfoNote tone="info" title="Здесь нет выбора проектов">
-            Кассовый пример отдельный. Чтобы увидеть две заявки, общую услугу и выбор победителя,
-            откройте пример budget.
+            Кассовый пример отдельный. Чтобы увидеть две заявки, общую услугу и выбор победителя, откройте
+            пример с годовым бюджетом.
           </InfoNote>
           <div className="card-footer-actions">
             <Link to="/obligations" className="btn btn--primary btn--md">
@@ -184,6 +178,7 @@ export default function ApplicationsPage() {
   const basePath = selectedIndex >= 0 ? `projects.${selectedIndex}` : '';
 
   function selectProject(id: string): void {
+    open('editor');
     setSelectedProjectId(id);
     setTab('responsible');
   }
@@ -279,6 +274,7 @@ export default function ApplicationsPage() {
     updatePlan((draft) => {
       draft.projects.push(project);
     });
+    open('editor');
     setSelectedProjectId(project.id);
     setTab('responsible');
     showToast(`Добавлена заявка ${code}. Заполните карточку.`, 'info');
@@ -302,17 +298,16 @@ export default function ApplicationsPage() {
     if (!selectedProject) return;
     const confirmed = await requestConfirm({
       title: `Удалить заявку ${selectedProject.code}?`,
-      message:
-        'Заявка будет удалена из черновика. Сохранённые расчёты и история останутся без изменений.',
+      message: 'Заявка будет удалена из черновика. Сохранённые расчёты и история останутся без изменений.',
       confirmLabel: 'Удалить заявку',
       tone: 'danger',
     });
     if (!confirmed) return;
-    const nextId =
-      plan.projects.find((project) => project.id !== selectedProject.id)?.id ?? null;
+    const nextId = plan.projects.find((project) => project.id !== selectedProject.id)?.id ?? null;
     updatePlan((draft) => {
       draft.projects = draft.projects.filter((project) => project.id !== selectedProject.id);
     });
+    open('list');
     setSelectedProjectId(nextId);
     showToast(`Заявка ${selectedProject.code} удалена.`, 'info');
   }
@@ -325,244 +320,230 @@ export default function ApplicationsPage() {
     <>
       <PageHeader
         title="Заявки"
-        description="Список заявок, общая услуга территории и карточка проекта. Услуга и минимум общие для территории, цены и выгода задаются по сценариям."
-        actions={
-          <>
-            <Button variant="secondary" size="sm" onClick={() => void saveDraft()} disabled={!dirty || isBusy}>
-              Сохранить
-            </Button>
-            <Button variant="secondary" size="sm" onClick={addProject} disabled={isBusy}>
-              <Icon name="plus" size={16} />
-              Добавить заявку
-            </Button>
-            <Button size="sm" onClick={() => void calculate()} disabled={isBusy}>
-              {isRunning ? 'Расчёт…' : 'Рассчитать'}
-              <Icon name="arrow" size={16} />
-            </Button>
-          </>
-        }
+        description="Проверьте общую потребность территории и укажите, какой результат даст каждый проект."
       />
+      {tabs}
 
       {dirty || stale ? (
-        <InfoNote tone="warning" title="Данные изменились — нужен пересчёт">
-          Карточки заявок и общая услуга изменены. Нажмите «Рассчитать», чтобы сервер проверил
-          минимум услуги, лимит и доступную мощность.
-        </InfoNote>
+        <InfoNote tone="warning">Нажмите «Рассчитать», чтобы проверить обновлённые условия отбора.</InfoNote>
       ) : null}
 
-      <div className="applications-top">
+      {panel === 'service' && (
+        <div className="applications-top">
+          <Card>
+            <CardHead
+              title="Общая услуга территории"
+              kicker={service.territory}
+              subtitle="База и минимум общие для территории. Каждая заявка добавляет свой прирост; база учитывается один раз."
+              actions={
+                <Badge tone="info">
+                  +
+                  {formatCount(
+                    sumNumbers(currentPlan.projects.map((project) => project.serviceIncrement)),
+                    service.unit,
+                  )}
+                </Badge>
+              }
+            />
+            <div className="form-grid form-grid--2">
+              <TextField
+                label="Услуга"
+                value={service.name}
+                onValueChange={(value) => updateService('name', value)}
+                disabled={isBusy}
+              />
+              <TextField
+                label="Единица измерения"
+                value={service.unit}
+                onValueChange={(value) => updateService('unit', value)}
+                disabled={isBusy}
+              />
+              <TextField
+                label="Территория"
+                value={service.territory}
+                onValueChange={(value) => updateService('territory', value)}
+                disabled={isBusy}
+              />
+              <DateField
+                label="Дата оценки"
+                value={service.date}
+                onValueChange={(value) => updateService('date', value)}
+                disabled={isBusy}
+                error={errorFor('service.date')}
+              />
+              <NumberField
+                label="Базовое значение"
+                value={service.base}
+                onValueChange={(value) => updateService('base', value)}
+                unit={service.unit}
+                error={errorFor('service.base')}
+                disabled={isBusy}
+              />
+              <NumberField
+                label="Минимум услуги"
+                value={service.minimum}
+                onValueChange={(value) => updateService('minimum', value)}
+                unit={service.unit}
+                error={errorFor('service.minimum')}
+                disabled={isBusy}
+              />
+              <NumberField
+                label="Цель по услуге"
+                value={service.target}
+                onValueChange={(value) => updateService('target', value)}
+                unit={service.unit}
+                hint="Используется при равенстве эффектов (β5)."
+                disabled={isBusy}
+              />
+              <NumberField
+                label="Вес цели"
+                value={service.weight}
+                onValueChange={(value) => updateService('weight', value)}
+                unit="доля"
+                disabled={isBusy}
+              />
+            </div>
+            <div className="service-summary">
+              <span>
+                Услуга при запуске всех заявок: <strong>{formatCount(serviceTotal, service.unit)}</strong>
+              </span>
+              <span>
+                База <strong>{service.base}</strong> + приросты{' '}
+                <strong>{sumNumbers(currentPlan.projects.map((project) => project.serviceIncrement))}</strong>
+              </span>
+              <span>
+                Минимум <strong>{service.minimum}</strong>
+              </span>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHead title="Ресурс для заявок" kicker={`${resource.name} · ${resource.period}`} />
+            <div className="resource-strip">
+              <div>
+                <small>Доступно</small>
+                <strong>
+                  {resourceAvailable} {resource.unit}
+                </strong>
+              </div>
+              <div>
+                <small>Занято</small>
+                <span>
+                  {resource.committed} {resource.unit}
+                </span>
+              </div>
+              <div>
+                <small>Резерв помощи</small>
+                <span>
+                  {resource.emergencyReserved} {resource.unit}
+                </span>
+              </div>
+              <div>
+                <small>Общая мощность</small>
+                <span>
+                  {resource.total} {resource.unit}
+                </span>
+              </div>
+            </div>
+            <p className="field-hint">
+              {currentPlan.projects.length === 0
+                ? 'Заявок пока нет.'
+                : currentPlan.projects
+                    .slice(0, 4)
+                    .map((project) => `${project.code} — ${project.hours} ${resource.unit}`)
+                    .join(', ')}
+              . Доступная мощность меняется на странице «Обязательства».
+            </p>
+            <Link to="/obligations?part=resource" className="text-link">
+              Настроить мощность
+              <Icon name="chevron" size={14} />
+            </Link>
+          </Card>
+        </div>
+      )}
+      {panel === 'list' && (
         <Card>
           <CardHead
-            title="Общая услуга территории"
-            kicker={service.territory}
-            subtitle="База и минимум общие для территории. Каждая заявка добавляет свой прирост; база учитывается один раз."
+            title="Список заявок"
+            kicker={`${currentPlan.projects.length} ${pluralRu(currentPlan.projects.length, 'заявка', 'заявки', 'заявок')}`}
             actions={
-              <Badge tone="info">
-                +{formatCount(sumNumbers(currentPlan.projects.map((project) => project.serviceIncrement)), service.unit)}
-              </Badge>
-            }
-          />
-          <div className="form-grid form-grid--2">
-            <TextField
-              label="Услуга"
-              value={service.name}
-              onValueChange={(value) => updateService('name', value)}
-              disabled={isBusy}
-            />
-            <TextField
-              label="Единица измерения"
-              value={service.unit}
-              onValueChange={(value) => updateService('unit', value)}
-              disabled={isBusy}
-            />
-            <TextField
-              label="Территория"
-              value={service.territory}
-              onValueChange={(value) => updateService('territory', value)}
-              disabled={isBusy}
-            />
-            <DateField
-              label="Дата оценки"
-              value={service.date}
-              onValueChange={(value) => updateService('date', value)}
-              disabled={isBusy}
-              error={errorFor('service.date')}
-            />
-            <NumberField
-              label="Базовое значение"
-              value={service.base}
-              onValueChange={(value) => updateService('base', value)}
-              unit={service.unit}
-              error={errorFor('service.base')}
-              disabled={isBusy}
-            />
-            <NumberField
-              label="Минимум услуги"
-              value={service.minimum}
-              onValueChange={(value) => updateService('minimum', value)}
-              unit={service.unit}
-              error={errorFor('service.minimum')}
-              disabled={isBusy}
-            />
-            <NumberField
-              label="Цель по услуге"
-              value={service.target}
-              onValueChange={(value) => updateService('target', value)}
-              unit={service.unit}
-              hint="Используется при равенстве эффектов (β5)."
-              disabled={isBusy}
-            />
-            <NumberField
-              label="Вес цели"
-              value={service.weight}
-              onValueChange={(value) => updateService('weight', value)}
-              unit="доля"
-              disabled={isBusy}
-            />
-          </div>
-          <div className="service-summary">
-            <span>
-              Услуга при запуске всех заявок:{' '}
-              <strong>{formatCount(serviceTotal, service.unit)}</strong>
-            </span>
-            <span>
-              База <strong>{service.base}</strong> + приросты{' '}
-              <strong>
-                {sumNumbers(currentPlan.projects.map((project) => project.serviceIncrement))}
-              </strong>
-            </span>
-            <span>
-              Минимум <strong>{service.minimum}</strong>
-            </span>
-          </div>
-        </Card>
-
-        <Card>
-          <CardHead title="Ресурс для заявок" kicker={`${resource.name} · ${resource.period}`} />
-          <div className="resource-strip">
-            <div>
-              <small>Доступно</small>
-              <strong>
-                {resourceAvailable} {resource.unit}
-              </strong>
-            </div>
-            <div>
-              <small>Занято</small>
-              <span>
-                {resource.committed} {resource.unit}
-              </span>
-            </div>
-            <div>
-              <small>Резерв помощи</small>
-              <span>
-                {resource.emergencyReserved} {resource.unit}
-              </span>
-            </div>
-            <div>
-              <small>Общая мощность</small>
-              <span>
-                {resource.total} {resource.unit}
-              </span>
-            </div>
-          </div>
-          <p className="field-hint">
-            {currentPlan.projects.length === 0
-              ? 'Заявок пока нет.'
-              : currentPlan.projects
-                  .slice(0, 4)
-                  .map((project) => `${project.code} — ${project.hours} ${resource.unit}`)
-                  .join(', ')}
-            . Доступная мощность меняется на странице «Обязательства».
-          </p>
-          <Link to="/obligations" className="text-link">
-            Настроить мощность
-            <Icon name="chevron" size={14} />
-          </Link>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHead
-          title="Список заявок"
-          kicker={`${currentPlan.projects.length} ${pluralRu(currentPlan.projects.length, 'заявка', 'заявки', 'заявок')}`}
-          actions={
-            <Button variant="secondary" size="sm" onClick={addProject} disabled={isBusy}>
-              <Icon name="plus" size={16} />
-              Добавить
-            </Button>
-          }
-        />
-        {currentPlan.projects.length === 0 ? (
-          <EmptyState
-            icon="document"
-            title="Заявок нет"
-            description="Добавьте первую заявку: код, ведомство, стоимость по сценариям, график оплаты, ресурс и прирост услуги."
-            actions={
-              <Button onClick={addProject} disabled={isBusy}>
-                <Icon name="plus" size={17} />
+              <Button variant="secondary" size="sm" onClick={addProject} disabled={isBusy}>
+                <Icon name="plus" size={16} />
                 Добавить заявку
               </Button>
             }
           />
-        ) : (
-          <div className="table-scroll">
-            <table className="data-table project-table">
-              <caption className="visually-hidden">Список заявок ведомств</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Код</th>
-                  <th scope="col">Проект</th>
-                  <th scope="col">Ведомство</th>
-                  <th scope="col">Цена, макс. по сценариям</th>
-                  <th scope="col">Территория</th>
-                  <th scope="col">Часы</th>
-                  <th scope="col">Прирост</th>
-                  <th scope="col">
-                    <span className="visually-hidden">Действия</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentPlan.projects.map((project) => {
-                  const isSelected = project.id === selectedProject?.id;
-                  const cost = projectCost(project, currentPlan.selectedScenarios);
-                  return (
-                    <tr key={project.id} className={isSelected ? 'is-viewed' : ''}>
-                      <th scope="row">
-                        <span className="project-code">{project.code}</span>
-                      </th>
-                      <td>
-                        <div className="project-name">{project.name}</div>
-                        <div className="muted-text">{project.program}</div>
-                      </td>
-                      <td>{project.agency}</td>
-                      <td className="numeric-cell">{formatMoney(cost)}</td>
-                      <td>{project.territory}</td>
-                      <td className="numeric-cell">
-                        {project.hours} {resource.unit}
-                      </td>
-                      <td className="numeric-cell">
-                        +{formatCount(Number(project.serviceIncrement), service.unit)}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={`view-button ${isSelected ? 'is-active' : ''}`}
-                          onClick={() => selectProject(project.id)}
-                        >
-                          {isSelected ? 'Открыта' : 'Открыть'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-
-      {selectedProject ? (
+          {currentPlan.projects.length === 0 ? (
+            <EmptyState
+              icon="document"
+              title="Заявок нет"
+              description="Добавьте первую заявку: код, ведомство, стоимость по сценариям, график оплаты, ресурс и прирост услуги."
+              actions={
+                <Button onClick={addProject} disabled={isBusy}>
+                  <Icon name="plus" size={17} />
+                  Добавить заявку
+                </Button>
+              }
+            />
+          ) : (
+            <div className="table-scroll">
+              <table className="data-table project-table">
+                <caption className="visually-hidden">Список заявок ведомств</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Код</th>
+                    <th scope="col">Проект</th>
+                    <th scope="col">Ведомство</th>
+                    <th scope="col">Цена, макс. по сценариям</th>
+                    <th scope="col">Территория</th>
+                    <th scope="col">Часы</th>
+                    <th scope="col">Прирост</th>
+                    <th scope="col">
+                      <span className="visually-hidden">Действия</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentPlan.projects.map((project) => {
+                    const isSelected = project.id === selectedProject?.id;
+                    const cost = projectCost(project, currentPlan.selectedScenarios);
+                    return (
+                      <tr key={project.id} className={isSelected ? 'is-viewed' : ''}>
+                        <th scope="row">
+                          <span className="project-code">{project.code}</span>
+                        </th>
+                        <td>
+                          <div className="project-name">{project.name}</div>
+                          <div className="muted-text">{project.program}</div>
+                        </td>
+                        <td>{project.agency}</td>
+                        <td className="numeric-cell">{formatMoney(cost)}</td>
+                        <td>{project.territory}</td>
+                        <td className="numeric-cell">
+                          {project.hours} {resource.unit}
+                        </td>
+                        <td className="numeric-cell">
+                          +{formatCount(Number(project.serviceIncrement), service.unit)}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className={`view-button ${isSelected ? 'is-active' : ''}`}
+                            onClick={() => selectProject(project.id)}
+                          >
+                            Открыть
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+      {panel === 'editor' && selectedProject ? (
         <Card id="project-editor" className="project-editor">
           <CardHead
             title={`Заявка ${selectedProject.code} · ${selectedProject.name}`}
@@ -572,11 +553,21 @@ export default function ApplicationsPage() {
                 <Badge tone={currentPlan.selectedScenarios.length ? 'info' : 'neutral'}>
                   {scenariosSummary(currentPlan.selectedScenarios)}
                 </Badge>
-                <Button variant="ghost" size="sm" onClick={() => void copySelectedProject()} disabled={isBusy}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void copySelectedProject()}
+                  disabled={isBusy}
+                >
                   <Icon name="copy" size={15} />
                   Копировать
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => void deleteSelectedProject()} disabled={isBusy}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void deleteSelectedProject()}
+                  disabled={isBusy}
+                >
                   <Icon name="trash" size={15} />
                   Удалить
                 </Button>
@@ -696,7 +687,13 @@ export default function ApplicationsPage() {
               <section className="dialog-section">
                 <div className="dialog-section-head">
                   <h3>Даты и доли оплаты</h3>
-                  <Badge tone={Math.abs(sumNumbers(selectedProject.schedule.map((cell) => cell.sharePct)) - 100) < 0.01 ? 'success' : 'danger'}>
+                  <Badge
+                    tone={
+                      Math.abs(sumNumbers(selectedProject.schedule.map((cell) => cell.sharePct)) - 100) < 0.01
+                        ? 'success'
+                        : 'danger'
+                    }
+                  >
                     {sumNumbers(selectedProject.schedule.map((cell) => cell.sharePct))} %
                   </Badge>
                 </div>
@@ -737,8 +734,8 @@ export default function ApplicationsPage() {
                   Добавить дату оплаты
                 </Button>
                 <p className="field-hint">
-                  Сумма долей по графику должна составлять 100 %. Даты используются для
-                  распределения расходов по датам.
+                  Сумма долей по графику должна составлять 100 %. Даты используются для распределения расходов
+                  по датам.
                 </p>
               </section>
               <div className="form-grid form-grid--2">

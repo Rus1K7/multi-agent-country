@@ -88,10 +88,17 @@ async function runChecks(): Promise<CheckRow[]> {
     'hours_5',
     'Доступная мощность 5 часов',
     'A отклонён по мощности; выбран B; эффект +5',
-    `Выбран ${hours.latestRun?.result.selected.join(' + ') || '—'}; худший ${hours.latestRun?.result.worstEffect}; нарушение A: ${hours.latestRun?.result.variants.find((variant) => variant.projects.join('+') === 'A')?.violations.map((violation) => violation.code).join(', ')}`,
+    `Выбран ${hours.latestRun?.result.selected.join(' + ') || '—'}; худший ${hours.latestRun?.result.worstEffect}; нарушение A: ${hours.latestRun?.result.variants
+      .find((variant) => variant.projects.join('+') === 'A')
+      ?.violations.map((violation) => violation.code)
+      .join(', ')}`,
     hours.latestRun?.result.selected.join('+') === 'B' &&
       hours.latestRun?.result.worstEffect === '5' &&
-      Boolean(hours.latestRun?.result.variants.find((variant) => variant.projects.join('+') === 'A')?.violations.some((violation) => violation.code === 'capacity')),
+      Boolean(
+        hours.latestRun?.result.variants
+          .find((variant) => variant.projects.join('+') === 'A')
+          ?.violations.some((violation) => violation.code === 'capacity'),
+      ),
   );
 
   const cashOk = await api.loadCase('cash_ok');
@@ -186,8 +193,8 @@ export default function ChecksPage() {
   return (
     <>
       <PageHeader
-        title="Проверки ТЗ"
-        description="Десять контрольных примеров из задания прогоняются в памяти, без изменения ваших черновиков. Это проверка локального демо-движка; в серверном режиме источником истины остаётся FastAPI."
+        title="Проверка калькулятора"
+        description="Сравниваем локальные расчёты с контрольными значениями из задания. Ваши планы остаются без изменений."
         actions={
           <Button variant="secondary" size="sm" onClick={() => void run()} disabled={running}>
             <Icon name="refresh" size={16} />
@@ -196,14 +203,16 @@ export default function ChecksPage() {
         }
       />
       <InfoNote tone={passed === total ? 'success' : 'warning'} title={`Пройдено ${passed} из ${total}`}>
-        Проверки используют те же данные, что и режим локальных примеров. В серверном режиме
-        дополнительно нужен прогон через API и Postman-коллекцию команды.
+        Проверка охватывает только встроенные учебные примеры. Работа сервера проверяется отдельно.
       </InfoNote>
       <Card>
         <CardHead
           title="Контрольные примеры"
-          kicker="cases.*"
-          actions={<Badge tone={passed === total ? 'success' : 'warning'}>{passed}/{total}</Badge>}
+          actions={
+            <Badge tone={passed === total ? 'success' : 'warning'}>
+              {passed}/{total}
+            </Badge>
+          }
         />
         {running && !rows ? <p className="muted-text">Выполняем проверки…</p> : null}
         {rows ? (
@@ -248,10 +257,7 @@ export default function ChecksPage() {
       </Card>
       <Card>
         <CardHead title="Запустить пример вручную" kicker="Интерактивная проверка" />
-        <p className="muted-text">
-          Нажмите на пример, чтобы загрузить его в рабочее место. В режиме сервера локальные
-          примеры недоступны: используются только кнопки режима и запросы к API.
-        </p>
+        <p className="muted-text">Чтобы изучить расчёт по шагам, откройте пример в локальном режиме.</p>
         <div className="checks-links">
           {CASES.map((entry) => (
             <Button
@@ -261,7 +267,7 @@ export default function ChecksPage() {
               onClick={() => void loadCase(entry.id)}
               disabled={mode !== 'examples' || running}
             >
-              {entry.id}
+              {entry.title}
             </Button>
           ))}
         </div>

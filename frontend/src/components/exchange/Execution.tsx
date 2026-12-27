@@ -62,7 +62,11 @@ export function ExecutionCards({ view, user, ...shared }: Shared & { view: Proce
     };
   }, [view.process_id, view.status, reload, onError]);
 
-  if (!data?.signed) return null;
+  if (!data) return <p role="status">Загружаем отчёты…</p>;
+  if (!data.signed) return <Card>Отчёты появятся после подписания росписи.</Card>;
+  const canPlanNextYear = user.actions.includes('start_process') && data.active;
+  if (!data.indicators.length && !data.deviations.length && !data.payments && !canPlanNextYear)
+    return <Card>Для вашего ведомства в этом плане пока нет показателей и платежей.</Card>;
   const saved = () => {
     setReload((value) => value + 1);
     shared.onSaved();
@@ -72,7 +76,7 @@ export function ExecutionCards({ view, user, ...shared }: Shared & { view: Proce
       {data.indicators.length ? <Indicators data={data} {...shared} onSaved={saved} /> : null}
       {data.deviations.length ? <Deviations rows={data.deviations} {...shared} onSaved={saved} /> : null}
       {data.payments ? <Payments data={data} {...shared} onSaved={saved} /> : null}
-      {user.actions.includes('start_process') && data.active ? <NextYearCard planId={view.plan_id} {...shared} /> : null}
+      {canPlanNextYear ? <NextYearCard planId={view.plan_id} {...shared} /> : null}
     </>
   );
 }

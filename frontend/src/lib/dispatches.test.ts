@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { JournalEntry } from '../api/exchangeClient';
-import { concerns, deliveries, participants } from './dispatches';
+import type { JournalEntry, Task } from '../api/exchangeClient';
+import { concerns, deliveries, participants, replyFor } from './dispatches';
 
 const journal: JournalEntry[] = [
   {
@@ -40,6 +40,35 @@ const journal: JournalEntry[] = [
 ];
 
 describe('Карта агентов', () => {
+  it('показывает последнее доставленное исправление по тому же запросу', () => {
+    const task: Task = {
+      request_id: 'q',
+      type: 'guarantee.request',
+      sender: 'HEALTH',
+      project_code: 'B',
+      territory: 'NG',
+      escalated: false,
+    };
+    const reply: JournalEntry = {
+      ...journal[6],
+      type: 'guarantee.response',
+      payload: { project_code: 'B', territory: 'NG', guaranteed: 9000 },
+    };
+    const steps = deliveries(
+      [
+        ...journal,
+        reply,
+        { ...reply, cursor: 'updated', payload: { ...reply.payload, guaranteed: 8999 } },
+        { ...reply, cursor: 'other', recipient: 'FINANCE' },
+        { ...reply, cursor: 'rejected', kind: 'rejected' },
+      ],
+      'SCIENCE',
+    );
+    expect(replyFor(steps, 'SCIENCE', task)?.event.payload?.guaranteed).toBe(8999);
+    expect(replyFor(steps, 'SCIENCE', { ...task, project_code: 'A' })).toBeUndefined();
+    expect(replyFor(steps, 'SCIENCE', { ...task, territory: 'SOUTH' })).toBeUndefined();
+    expect(replyFor(steps, 'HEALTH', task)).toBeUndefined();
+  });
   it('сохраняет порядок при равных датах, не рисует повторные и отклонённые доставки', () => {
     expect(deliveries(journal, 'HEALTH').map((s) => s.event.cursor)).toEqual(['x', 'z', 'd']);
   });

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { exchangeApi, type ProcessSummary } from '../../api/exchangeClient';
 import { messageOf, useActionKey } from '../../lib/actions';
 import { formatDateTime } from '../../lib/dates';
@@ -8,21 +7,36 @@ import { Badge, Button, Icon } from '../ui';
 import { TextField } from '../fields';
 
 type Plans = Awaited<ReturnType<typeof exchangeApi.listPlans>>['items'];
+function planLabel(item: ProcessSummary) {
+  if (!item.plan_id) return 'Согласование № ' + item.process_id.replace(/^p/, '');
+  return 'План № ' + item.plan_id + (item.plan_name ? ' · ' + item.plan_name : '');
+}
+function statusLabel(item: ProcessSummary) {
+  return item.status === 'review' ? 'На рассмотрении' : (STATUSES[item.status]?.label ?? item.status);
+}
 
 export function PlanLibrary({
   processes,
+  current,
+  onPick,
   finance,
   disabled,
   openDraft,
+  startExample,
   onError,
 }: {
   processes: ProcessSummary[];
+  current: string | null;
+  onPick: (id: string) => void;
   finance: boolean;
   disabled: boolean;
   openDraft: (id: number) => void;
+  startExample: () => void;
   onError: (reason: unknown) => void;
 }) {
   const [plans, setPlans] = useState<Plans | null>(null);
+  const [search, setSearch] = useState('');
+  const [showDrafts, setShowDrafts] = useState(false);
   const [name, setName] = useState('');
   const [sending, setSending] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -65,22 +79,30 @@ export function PlanLibrary({
   const drafts = plans?.filter(
     (plan) => !processes.some((p) => p.plan_id === plan.id && p.revision === plan.revision),
   );
+  const term = search.trim().toLocaleLowerCase('ru');
+  const matches = processes.filter((item) =>
+    [planLabel(item), item.process_id, statusLabel(item), STATUSES[item.status]?.label]
+      .join(' ')
+      .toLocaleLowerCase('ru')
+      .includes(term),
+  );
+  const pending = drafts?.filter((plan) =>
+    (plan.id + ' ' + plan.name).toLocaleLowerCase('ru').includes(term),
+  );
   return (
-    <>
+    <div className="plan-picker">
       {finance && (
-        <div className="card ng-create">
-          <div>
-            <h2 className="card-title">Подготовка плана</h2>
-            <p>
-              Создайте черновик с четырьмя учебными заявками. Можно изменить бюджет и условия до отправки
-              ведомствам.
-            </p>
-          </div>
+        <div className="ng-create">
           {!creating ? (
-            <Button onClick={() => setCreating(true)} disabled={disabled}>
-              <Icon name="plus" />
-              Создать план
-            </Button>
+            <>
+              <Button onClick={() => setCreating(true)} disabled={disabled}>
+                <Icon name="plus" />
+                Создать план
+              </Button>
+              <Button variant="secondary" onClick={startExample} disabled={disabled}>
+                Запустить учебный план <Icon name="arrow" size={15} />
+              </Button>
+            </>
           ) : (
             <form
               onSubmit={(e) => {
@@ -114,49 +136,69 @@ export function PlanLibrary({
           )}
         </div>
       )}
-      {!!drafts?.length && (
-        <div className="card ng-collection">
-          <h2 className="card-title">Без согласования</h2>
-          {drafts.map((plan) => (
-            <Link className="ng-plan-row" key={plan.id} to={'/exchange?section=plans&draft=' + plan.id}>
-              <span>
-                <b>
-                  № {plan.id} · {plan.name}
-                </b>
-                <small>
-                  Версия {plan.revision} · {plan.year} год
-                </small>
-              </span>
-              <Badge>Черновик</Badge>
-              <Icon name="chevron" />
-            </Link>
-          ))}
-        </div>
-      )}
-      <div className="card ng-collection">
-        <h2 className="card-title">Согласования</h2>
-        {!processes.length && <p>Пока нет доступных согласований.</p>}
-        {processes.map((item) => (
-          <Link
-            key={item.process_id}
-            className="ng-plan-row"
-            to={'/exchange?process=' + encodeURIComponent(item.process_id)}
-          >
-            <span>
-              <b>
-                {item.plan_id
-                  ? '№ ' + item.plan_id + ' · ' + item.plan_name
-                  : 'Согласование ' + item.process_id}
-              </b>
-              <small>
-                {item.process_id} · Версия {item.revision} · {formatDateTime(item.updated_at)}
-              </small>
-            </span>
-            <Badge tone={STATUSES[item.status]?.tone}>{STATUSES[item.status]?.label ?? item.status}</Badge>
-            <Icon name="chevron" />
-          </Link>
-        ))}
+      <div className="picker-search">
+        <input
+          type="search"
+          className="input"
+          placeholder="Найти по названию, номеру или статусу"
+          aria-label="Найти план"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {finance && (
+          <div className="plan-sub">
+            <button type="button" aria-pressed={!showDrafts} onClick={() => setShowDrafts(false)}>
+              На согласовании и в истории · {processes.length}
+            </button>
+            <button type="button" aria-pressed={showDrafts} onClick={() => setShowDrafts(true)}>
+              Черновики · {drafts?.length ?? '…'}
+            </button>
+          </div>
+        )}
       </div>
-    </>
+      <div className="ng-collection">
+        {showDrafts ? (
+          <>
+            {pending && !pending.length && <p>{term ? 'Нет совпадений' : 'Нет черновиков'}</p>}
+            {pending?.map((plan) => (
+              <button type="button" className="ng-plan-row" key={plan.id} onClick={() => openDraft(plan.id)}>
+                <span>
+                  <b>
+                    № {plan.id} · {plan.name}
+                  </b>
+                  <small>
+                    Версия {plan.revision} · {plan.year} год
+                  </small>
+                </span>
+                <Badge>Черновик</Badge>
+                <Icon name="chevron" />
+              </button>
+            ))}
+          </>
+        ) : (
+          <>
+            {!matches.length && <p>{term ? 'Нет совпадений' : 'Нет доступных планов'}</p>}
+            {matches.map((item) => (
+              <button
+                type="button"
+                key={item.process_id}
+                className="ng-plan-row"
+                aria-current={current === item.process_id ? 'true' : undefined}
+                onClick={() => onPick(item.process_id)}
+              >
+                <span>
+                  <b>{planLabel(item)}</b>
+                  <small>
+                    Версия {item.revision} · {formatDateTime(item.updated_at)} · {item.process_id}
+                  </small>
+                </span>
+                <Badge tone={STATUSES[item.status]?.tone}>{statusLabel(item)}</Badge>
+                <Icon name={current === item.process_id ? 'check' : 'chevron'} />
+              </button>
+            ))}
+          </>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useCalculatorPanel, CalculatorExamples as ExamplesDialog } from '../components/Layout';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/AppContext';
@@ -14,16 +15,8 @@ import {
   StatusBadge,
 } from '../components/ui';
 import { DateField, NumberField } from '../components/fields';
-import { ExamplesDialog } from '../components/dialogs';
 import { formatDateTime, pluralRu } from '../lib/dates';
-import {
-  formatMoney,
-  formatPct,
-  formatPp,
-  formatSignedMoney,
-  parseDecimal,
-  sumNumbers,
-} from '../lib/money';
+import { formatMoney, formatPct, formatPp, formatSignedMoney, parseDecimal, sumNumbers } from '../lib/money';
 import { obligationAmount } from '../lib/engine';
 
 type ScenarioField = 'ratePct' | 'marginPp' | 'reviewDate';
@@ -118,7 +111,6 @@ export default function OverviewPage() {
     activeScenario,
     setActiveScenario,
     updatePlan,
-    saveDraft,
     calculate,
     createDraft,
     copyRun,
@@ -128,6 +120,11 @@ export default function OverviewPage() {
     stale,
     fieldErrorMap,
   } = useApp();
+  const { panel, tabs } = useCalculatorPanel('summary', {
+    summary: 'Показатели',
+    loan: 'Условия займа',
+    compare: 'Сравнение',
+  });
   const [examplesOpen, setExamplesOpen] = useState(false);
 
   if (!currentPlan) {
@@ -139,13 +136,13 @@ export default function OverviewPage() {
         />
         <EmptyState
           icon="layers"
-          title="Нет плана или расчёта"
-          description="Создайте черновик бюджета или откройте учебный пример. В примере уже заданы четыре сценария, две заявки и контрольные значения ТЗ."
+          title="С чего начать"
+          description="Создайте черновик расчёта или откройте учебный пример с готовыми заявками и сценариями. Сохранённые черновики доступны в разделе «Мои расчёты»."
           actions={
             <>
               <Button onClick={() => void createDraft()} disabled={isBusy}>
                 <Icon name="plus" size={17} />
-                Создать план
+                Создать черновик расчёта
               </Button>
               <Button variant="secondary" onClick={() => setExamplesOpen(true)} disabled={isBusy}>
                 <Icon name="layers" size={17} />
@@ -161,13 +158,9 @@ export default function OverviewPage() {
 
   const isCash = currentPlan.kind === 'cash';
   const previousRun = recentRuns.find((entry) => entry.id !== latestRun?.id) ?? null;
-  const activeScenarioData = currentPlan.scenarios.find(
-    (scenario) => scenario.code === activeScenario,
-  );
+  const activeScenarioData = currentPlan.scenarios.find((scenario) => scenario.code === activeScenario);
   const displayScenario =
-    latestRun?.result.alpha[activeScenario] !== undefined
-      ? activeScenario
-      : latestRun?.scenarioCodes[0];
+    latestRun?.result.alpha[activeScenario] !== undefined ? activeScenario : latestRun?.scenarioCodes[0];
   const displayAlpha = displayScenario ? latestRun?.result.alpha[displayScenario] : undefined;
   const latestCommon = latestRun?.result.commonLimit ?? null;
   const previousCommon = previousRun?.result.commonLimit ?? null;
@@ -177,12 +170,8 @@ export default function OverviewPage() {
       : null;
   const runScenarioCodes = latestRun?.scenarioCodes ?? currentPlan.selectedScenarios;
   const comparisonScenario = displayScenario ?? currentPlan.selectedScenarios[0];
-  const latestComparison = comparisonScenario
-    ? latestRun?.result.alpha[comparisonScenario]
-    : undefined;
-  const previousComparison = comparisonScenario
-    ? previousRun?.result.alpha[comparisonScenario]
-    : undefined;
+  const latestComparison = comparisonScenario ? latestRun?.result.alpha[comparisonScenario] : undefined;
+  const previousComparison = comparisonScenario ? previousRun?.result.alpha[comparisonScenario] : undefined;
   const previousExists = Boolean(previousRun);
   const hasRun = Boolean(latestRun);
   const limitRows = runScenarioCodes
@@ -209,11 +198,7 @@ export default function OverviewPage() {
     <>
       <Button variant="secondary" size="sm" onClick={() => void createDraft()} disabled={isBusy}>
         <Icon name="plus" size={16} />
-        Создать черновик
-      </Button>
-      <Button variant="secondary" size="sm" onClick={() => setExamplesOpen(true)} disabled={isBusy}>
-        <Icon name="layers" size={16} />
-        Загрузить пример
+        Создать черновик расчёта
       </Button>
       <Button
         variant="ghost"
@@ -240,7 +225,10 @@ export default function OverviewPage() {
           actions={headerActions}
         />
         <div className="scenario-chips-row">
-          <ScenarioChips selectedScenarios={currentPlan.selectedScenarios} limits={latestRun?.result.limits ?? {}} />
+          <ScenarioChips
+            selectedScenarios={currentPlan.selectedScenarios}
+            limits={latestRun?.result.limits ?? {}}
+          />
         </div>
         {latestRun ? (
           <div className="grid grid--2">
@@ -253,13 +241,17 @@ export default function OverviewPage() {
               <div className="stat-row">
                 <StatCard
                   label="Обязательства по фрагменту"
-                  value={formatMoney(
-                    sumNumbers(currentPlan.obligations.map(obligationAmount)),
-                  )}
+                  value={formatMoney(sumNumbers(currentPlan.obligations.map(obligationAmount)))}
                   note="без повторного счёта процентов"
                 />
-                <StatCard label="Доступно к концу года" value={formatMoney(cash?.cumulativeAvailable?.[cash.dates.length - 1] ?? '0')} />
-                <StatCard label="Выплаты по плану" value={formatMoney(cash?.cumulativePayments?.[cash.dates.length - 1] ?? '0')} />
+                <StatCard
+                  label="Доступно к концу года"
+                  value={formatMoney(cash?.cumulativeAvailable?.[cash.dates.length - 1] ?? '0')}
+                />
+                <StatCard
+                  label="Выплаты по плану"
+                  value={formatMoney(cash?.cumulativePayments?.[cash.dates.length - 1] ?? '0')}
+                />
               </div>
               {cash?.status === 'cash_gap' && cash.gap ? (
                 <InfoNote tone="danger" title="Кассовый разрыв">
@@ -279,17 +271,16 @@ export default function OverviewPage() {
             <Card>
               <CardHead title="Почему это отдельный пример" />
               <p className="muted-text">
-                В бюджете Минфин сначала проверяет годовой предел, обязательства и резерв, а затем
-                «Бета» выбирает заявки. В кассовом примере показана только часть «Альфы»: хватает ли
-                денег к каждой дате и как перераспределить гибкую выплату между разрешёнными сроками.
+                На весь год денег может хватить, но к дате платежа нужная сумма ещё не поступит. Здесь можно
+                проверить, какую часть выплаты получится перенести на другой разрешённый срок.
               </p>
               <InfoNote tone="info" title="Что проверить">
-                Июнь: 90 → 55 (в примере cash_gap) даёт разрыв 5 млн к 30 июня. В cash_ok
-                гибкая строка распределяется 30 и 30 млн, итог за год — 190 млн.
+                Если к 30 июня доступно 55 млн вместо 90 млн, на выплаты не хватает 5 млн. Сравните два
+                кассовых примера и посмотрите, как меняется график выплат.
               </InfoNote>
               <Button variant="secondary" onClick={() => setExamplesOpen(true)}>
                 <Icon name="layers" size={16} />
-                Загрузить cash_gap
+                Выбрать пример
               </Button>
             </Card>
           </div>
@@ -314,15 +305,19 @@ export default function OverviewPage() {
     <>
       <PageHeader
         title="Обзор"
-        description="Год, версия, условия и последний расчёт. Меняйте ставку ЦБ и сравнивайте результаты до и после пересчёта."
+        description="Здесь можно проверить бюджет до согласования. Данные калькулятора не отправляются ведомствам."
         actions={headerActions}
       />
+      {tabs}
       <div className="scenario-chips-row">
-        <ScenarioChips selectedScenarios={currentPlan.selectedScenarios} limits={latestRun?.result.limits ?? {}} />
+        <ScenarioChips
+          selectedScenarios={currentPlan.selectedScenarios}
+          limits={latestRun?.result.limits ?? {}}
+        />
         {stale ? <Badge tone="warning">Данные изменились — нужен пересчёт</Badge> : null}
       </div>
 
-      <div className="overview-top">
+      {panel === 'loan' && (
         <Card className="loan-card">
           <CardHead
             title="Условия займа"
@@ -383,8 +378,7 @@ export default function OverviewPage() {
                 <span className="form-readonly-label">Ставка для расчёта</span>
                 <strong>
                   {formatPct(
-                    parseDecimal(activeScenarioData.ratePct) +
-                      parseDecimal(activeScenarioData.marginPp),
+                    parseDecimal(activeScenarioData.ratePct) + parseDecimal(activeScenarioData.marginPp),
                   )}
                 </strong>
                 <span className="field-hint">
@@ -396,13 +390,6 @@ export default function OverviewPage() {
             <InfoNote tone="warning">В плане нет такого сценария.</InfoNote>
           )}
           <div className="loan-actions">
-            <Button onClick={() => void calculate()} disabled={isBusy || currentPlan.selectedScenarios.length === 0}>
-              {isRunning ? 'Расчёт…' : 'Рассчитать'}
-              <Icon name="arrow" size={16} />
-            </Button>
-            <Button variant="ghost" onClick={() => void saveDraft()} disabled={!dirty || isBusy}>
-              Сохранить черновик
-            </Button>
             <Link to="/budget" className="text-link">
               Все параметры бюджета
               <Icon name="chevron" size={14} />
@@ -413,12 +400,15 @@ export default function OverviewPage() {
               <Icon name="warning" size={17} />
               <span>
                 {dirty ? 'В черновике есть несохранённые изменения.' : 'Данные изменились.'}{' '}
-                {stale ? 'Старые цифры помечены «Нужен пересчёт».' : 'Нажмите «Рассчитать», чтобы обновить результат.'}
+                {stale
+                  ? 'Старые цифры помечены «Нужен пересчёт».'
+                  : 'Нажмите «Рассчитать», чтобы обновить результат.'}
               </span>
             </div>
           ) : null}
         </Card>
-
+      )}
+      {panel === 'compare' && (
         <Card className="comparison-card">
           <CardHead
             title="Сравнение расчётов"
@@ -469,38 +459,62 @@ export default function OverviewPage() {
                       label="Ставка ЦБ"
                       before={previousComparison ? formatPct(previousComparison.ratePct) : '—'}
                       after={latestComparison ? formatPct(latestComparison.ratePct) : '—'}
-                      changed={Boolean(previousComparison && latestComparison && previousComparison.ratePct !== latestComparison.ratePct)}
+                      changed={Boolean(
+                        previousComparison &&
+                          latestComparison &&
+                          previousComparison.ratePct !== latestComparison.ratePct,
+                      )}
                     />
                     <ComparisonRow
                       label="Предел выплат"
                       before={previousComparison ? formatMoney(previousComparison.paymentCap) : '—'}
                       after={latestComparison ? formatMoney(latestComparison.paymentCap) : '—'}
-                      changed={Boolean(previousComparison && latestComparison && !sameValue(previousComparison.paymentCap, latestComparison.paymentCap))}
+                      changed={Boolean(
+                        previousComparison &&
+                          latestComparison &&
+                          !sameValue(previousComparison.paymentCap, latestComparison.paymentCap),
+                      )}
                     />
                     <ComparisonRow
                       label="Проценты по займу"
                       before={previousComparison ? formatMoney(previousComparison.interest) : '—'}
                       after={latestComparison ? formatMoney(latestComparison.interest) : '—'}
-                      changed={Boolean(previousComparison && latestComparison && !sameValue(previousComparison.interest, latestComparison.interest))}
+                      changed={Boolean(
+                        previousComparison &&
+                          latestComparison &&
+                          !sameValue(previousComparison.interest, latestComparison.interest),
+                      )}
                     />
                     <ComparisonRow
                       label="Обязательства"
                       before={previousComparison ? formatMoney(previousComparison.obligations) : '—'}
                       after={latestComparison ? formatMoney(latestComparison.obligations) : '—'}
-                      changed={Boolean(previousComparison && latestComparison && !sameValue(previousComparison.obligations, latestComparison.obligations))}
+                      changed={Boolean(
+                        previousComparison &&
+                          latestComparison &&
+                          !sameValue(previousComparison.obligations, latestComparison.obligations),
+                      )}
                     />
                     <ComparisonRow
                       label="Резерв"
                       before={previousComparison ? formatMoney(previousComparison.reserve) : '—'}
                       after={latestComparison ? formatMoney(latestComparison.reserve) : '—'}
-                      changed={Boolean(previousComparison && latestComparison && !sameValue(previousComparison.reserve, latestComparison.reserve))}
+                      changed={Boolean(
+                        previousComparison &&
+                          latestComparison &&
+                          !sameValue(previousComparison.reserve, latestComparison.reserve),
+                      )}
                       muted
                     />
                     <ComparisonRow
                       label="Лимит на проекты"
                       before={previousCommon !== null ? formatMoney(previousCommon) : '—'}
                       after={latestCommon !== null ? formatMoney(latestCommon) : '—'}
-                      changed={previousCommon !== null && latestCommon !== null && !sameValue(previousCommon, latestCommon)}
+                      changed={
+                        previousCommon !== null &&
+                        latestCommon !== null &&
+                        !sameValue(previousCommon, latestCommon)
+                      }
                     />
                   </tbody>
                 </table>
@@ -525,8 +539,8 @@ export default function OverviewPage() {
               </div>
               <h3>Расчёт ещё не выполнялся</h3>
               <p>
-                Заполните условия и нажмите «Рассчитать». Сервер проверит обязательства, резерв и
-                доступную кассу, а затем выберет допустимый набор проектов.
+                Заполните условия и нажмите «Рассчитать». Сервер проверит обязательства, резерв и доступную
+                кассу, а затем выберет допустимый набор проектов.
               </p>
               <Button onClick={() => void calculate()} disabled={isBusy}>
                 {isRunning ? 'Расчёт…' : 'Рассчитать'}
@@ -534,114 +548,135 @@ export default function OverviewPage() {
             </div>
           )}
         </Card>
-      </div>
-
-      <Card>
-        <CardHead
-          title="Итоги последнего расчёта"
-          kicker={latestRun ? `Сценарий ${displayScenario ?? '—'} · расчёт № ${latestRun.id}` : 'Нет расчёта'}
-          actions={
-            <>
-              {latestRun && stale ? <Badge tone="warning">Нужен пересчёт</Badge> : null}
-              {latestRun ? <StatusBadge status={latestRun.status} /> : null}
-            </>
-          }
-        />
-        <div className="stat-grid">
-          <StatCard
-            label="Доходы"
-            value={displayAlpha ? formatMoney(displayAlpha.income) : '—'}
-            note={displayScenario ? `Сценарий ${displayScenario}` : undefined}
-            breakdown={
-              displayAlpha ? (
-                <MoneyBreakdown
-                  label="Расшифровка доходов"
-                  rows={displayAlpha.incomeLines.map((line) => ({
-                    label: line.name,
-                    value: formatMoney(line.amount),
-                    note: line.note,
-                  }))}
-                  total={formatMoney(displayAlpha.income)}
-                />
-              ) : null
-            }
-          />
-          <StatCard
-            label="Предел выплат"
-            value={displayAlpha ? formatMoney(displayAlpha.paymentCap) : '—'}
-            note="доходы, фонд, остаток и займы"
-            breakdown={
-              displayAlpha ? (
-                <MoneyBreakdown
-                  label="Откуда предел"
-                  rows={displayAlpha.paymentCapLines.map((line) => ({
-                    label: line.label,
-                    value: formatMoney(line.amount),
-                  }))}
-                  total={formatMoney(displayAlpha.paymentCap)}
-                />
-              ) : null
-            }
-          />
-          <StatCard
-            label="Обязательства"
-            value={displayAlpha ? formatMoney(displayAlpha.obligations) : '—'}
-            note="текущие выплаты, долг и проценты"
-            breakdown={
-              displayAlpha ? (
-                <MoneyBreakdown
-                  label="Что входит"
-                  rows={displayAlpha.obligationLines.map((line) => ({
-                    label: line.label,
-                    value: formatMoney(line.amount),
-                  }))}
-                  total={formatMoney(displayAlpha.obligations)}
-                />
-              ) : null
-            }
-          />
-          <StatCard
-            label="Резерв и помощь"
-            value={displayAlpha ? formatMoney(Number(displayAlpha.reserve) + Number(displayAlpha.extraAid)) : '—'}
-            note="чрезвычайный резерв"
-            breakdown={
-              displayAlpha ? (
-                <MoneyBreakdown
-                  label="Резерв"
-                  rows={[
-                    { label: 'Чрезвычайный резерв', value: formatMoney(displayAlpha.reserve) },
-                    { label: 'Помощь сверх резерва', value: formatMoney(displayAlpha.extraAid) },
-                  ]}
-                  total={formatMoney(Number(displayAlpha.reserve) + Number(displayAlpha.extraAid))}
-                />
-              ) : null
-            }
-          />
-          <StatCard
-            label="Лимит на проекты"
-            value={latestCommon !== null ? formatMoney(latestCommon) : '—'}
-            note={latestRun ? `минимум из ${latestRun.scenarioCodes.length} ${pluralRu(latestRun.scenarioCodes.length, 'сценария', 'сценариев', 'сценариев')}` : undefined}
-            tone="highlight"
-            breakdown={
-              latestRun ? (
-                <MoneyBreakdown
-                  label="По сценариям"
-                  rows={limitRows}
-                  total={formatMoney(latestCommon)}
-                  totalLabel="Минимум"
-                />
-              ) : null
-            }
-          />
-        </div>
-        {!hasRun ? (
-          <p className="muted-text">
-            У ещё не рассчитанных полей стоит прочерк. Нажмите «Рассчитать», чтобы получить значения
-            от сервера.
-          </p>
-        ) : null}
-      </Card>
-
+      )}
+      {panel === 'summary' && (
+        <>
+          <Card>
+            <CardHead
+              title="Итоги последнего расчёта"
+              kicker={
+                latestRun ? `Сценарий ${displayScenario ?? '—'} · расчёт № ${latestRun.id}` : 'Нет расчёта'
+              }
+              actions={
+                <>
+                  {latestRun && stale ? <Badge tone="warning">Нужен пересчёт</Badge> : null}
+                  {latestRun ? <StatusBadge status={latestRun.status} /> : null}
+                </>
+              }
+            />
+            <div className="stat-grid">
+              <StatCard
+                label="Доходы"
+                value={displayAlpha ? formatMoney(displayAlpha.income) : '—'}
+                note={displayScenario ? `Сценарий ${displayScenario}` : undefined}
+                breakdown={
+                  displayAlpha ? (
+                    <MoneyBreakdown
+                      label="Расшифровка доходов"
+                      rows={displayAlpha.incomeLines.map((line) => ({
+                        label: line.name,
+                        value: formatMoney(line.amount),
+                        note: line.note,
+                      }))}
+                      total={formatMoney(displayAlpha.income)}
+                    />
+                  ) : null
+                }
+              />
+              <StatCard
+                label="Предел выплат"
+                value={displayAlpha ? formatMoney(displayAlpha.paymentCap) : '—'}
+                note="доходы, фонд, остаток и займы"
+                breakdown={
+                  displayAlpha ? (
+                    <MoneyBreakdown
+                      label="Откуда предел"
+                      rows={displayAlpha.paymentCapLines.map((line) => ({
+                        label: line.label,
+                        value: formatMoney(line.amount),
+                      }))}
+                      total={formatMoney(displayAlpha.paymentCap)}
+                    />
+                  ) : null
+                }
+              />
+              <StatCard
+                label="Обязательства"
+                value={displayAlpha ? formatMoney(displayAlpha.obligations) : '—'}
+                note="текущие выплаты, долг и проценты"
+                breakdown={
+                  displayAlpha ? (
+                    <MoneyBreakdown
+                      label="Что входит"
+                      rows={displayAlpha.obligationLines.map((line) => ({
+                        label: line.label,
+                        value: formatMoney(line.amount),
+                      }))}
+                      total={formatMoney(displayAlpha.obligations)}
+                    />
+                  ) : null
+                }
+              />
+              <StatCard
+                label="Резерв и помощь"
+                value={
+                  displayAlpha
+                    ? formatMoney(Number(displayAlpha.reserve) + Number(displayAlpha.extraAid))
+                    : '—'
+                }
+                note="чрезвычайный резерв"
+                breakdown={
+                  displayAlpha ? (
+                    <MoneyBreakdown
+                      label="Резерв"
+                      rows={[
+                        { label: 'Чрезвычайный резерв', value: formatMoney(displayAlpha.reserve) },
+                        { label: 'Помощь сверх резерва', value: formatMoney(displayAlpha.extraAid) },
+                      ]}
+                      total={formatMoney(Number(displayAlpha.reserve) + Number(displayAlpha.extraAid))}
+                    />
+                  ) : null
+                }
+              />
+              <StatCard
+                label="Лимит на проекты"
+                value={latestCommon !== null ? formatMoney(latestCommon) : '—'}
+                note={
+                  latestRun
+                    ? `минимум из ${latestRun.scenarioCodes.length} ${pluralRu(latestRun.scenarioCodes.length, 'сценария', 'сценариев', 'сценариев')}`
+                    : undefined
+                }
+                tone="highlight"
+                breakdown={
+                  latestRun ? (
+                    <MoneyBreakdown
+                      label="По сценариям"
+                      rows={limitRows}
+                      total={formatMoney(latestCommon)}
+                      totalLabel="Минимум"
+                    />
+                  ) : null
+                }
+              />
+            </div>
+            {!hasRun ? (
+              <p className="muted-text">
+                Нажмите «Рассчитать», чтобы увидеть доходы, расходы и лимит на проекты.
+              </p>
+            ) : null}
+          </Card>
+          <div className="calc-next">
+            <Link className="btn btn--primary btn--sm" to="/budget">
+              Выбрать сценарии <Icon name="arrow" size={16} />
+            </Link>
+            {latestRun && (
+              <Link className="text-link" to="/result">
+                Открыть решение по заявкам <Icon name="chevron" size={16} />
+              </Link>
+            )}
+          </div>
+        </>
+      )}
       <ExamplesDialog open={examplesOpen} onClose={() => setExamplesOpen(false)} />
     </>
   );

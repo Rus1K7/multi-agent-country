@@ -1,8 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { RunDetails, RunSummary, ProcessView } from '../../api/exchangeClient';
-import { choiceText, conclusionText, needText, signed } from '../../lib/exchange';
-import { pathText } from '../../lib/knowledge';
+import {
+  agencyName,
+  isProject,
+  subjectName,
+  NEEDS,
+  choiceText,
+  conclusionText,
+  needText,
+  signed,
+} from '../../lib/exchange';
+import { Icon } from '../ui';
+import { codeOf, pathText } from '../../lib/knowledge';
 import { formatNumber } from '../../lib/money';
 
 export const scenarios: Record<string, [string, string]> = {
@@ -134,37 +144,152 @@ export function Scenarios({ run }: { run: RunDetails }) {
   );
 }
 
+type Decision = RunSummary['evidence'][number];
+
+function topic(item: Decision) {
+  if (item.kind === 'cash') return 'Касса по датам';
+  if (['rate', 'fund', 'reserve', 'reserve_approval'].includes(item.kind)) return 'Бюджет';
+  if (item.kind === 'joint_choice') return item.subject.split('+').join(' + ');
+  return isProject(item.subject) ? 'Проект ' + item.subject : subjectName(item.subject);
+}
+
+function decisionTitle(item: Decision) {
+  if (item.kind === 'cash') return subjectName(item.subject);
+  if (item.kind === 'source') return 'Источник финансирования';
+  if (!isProject(item.subject)) return needText(item);
+  return NEEDS[item.kind] ?? needText(item);
+}
+
+function decisionResult(item: Decision) {
+  if (item.kind === 'joint_choice' && item.decision === 'denied') return 'Вместе выбрать нельзя';
+  if (item.kind === 'source' && item.decision === 'allowed') return 'Источник разрешён';
+  if (item.kind === 'readiness' && item.decision === 'allowed') return 'Проект готов';
+  if (item.kind === 'supply' && item.decision === 'allowed') return 'В срок';
+  return conclusionText(item.kind, item.decision);
+}
+
+/** В сводке используются только основания, переданные текущему ведомству. */
 export function Evidence({ run, view }: { run: RunSummary; view: ProcessView }) {
+  const [selected, setSelected] = useState<string>();
+  const [filter, setFilter] = useState('all');
+  const denied = run.evidence.filter((item) => item.decision === 'denied');
+  const chosen = run.evidence.filter((item) => run.chosen.includes(item.subject));
+  const visible = filter === 'denied' ? denied : filter === 'chosen' ? chosen : run.evidence;
+  const groups = new Map<string, Decision[]>();
+  for (const item of visible) {
+    const key = topic(item);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(item);
+  }
+  const first = chosen[0] && topic(chosen[0]);
+  const active =
+    selected && groups.has(selected) ? selected : first && groups.has(first) ? first : [...groups.keys()][0];
+  const items = groups.get(active) ?? [];
+  if (!run.evidence.length)
+    return (
+      <section className="outcomes">
+        <p>Для этого расчёта нет решений ведомств.</p>
+      </section>
+    );
   return (
-    <section className="outcomes">
-      <h3>Основания расчёта № {run.number}</h3>
-      {run.evidence.map((item) => (
-        <div className="outcome" key={item.kind + item.subject}>
-          <b>{needText(item)}</b>
-          <span className={item.decision === 'denied' ? 'attention' : ''}>
-            {conclusionText(item.kind, item.decision)}
-          </span>
-          <Link to={'/knowledge?rule=' + item.decided_by + '&at=' + view.started_at.slice(0, 10)}>
-            Правило {item.decided_by}
-          </Link>
-          <span>
-            {item.paths.map((path) => (
-              <Link
-                className="story-path"
-                key={path.join()}
-                to={
-                  '/knowledge?path=' +
-                  encodeURIComponent(path.join(',')) +
-                  '&version=' +
-                  view.knowledge_version
-                }
-              >
-                {pathText(path)}
-              </Link>
-            ))}
-          </span>
+    <section className="outcomes insights" aria-label="Основания расчёта">
+      <div className="insights-head">
+        <div>
+          <h3>Что проверили ведомства</h3>
+          <p>
+            Расчёт № {run.number} · Решений {run.evidence.length} · Запретов {denied.length}
+          </p>
         </div>
-      ))}
+        <select
+          aria-label="Фильтр решений"
+          value={filter}
+          onChange={(event) => {
+            setFilter(event.target.value);
+            setSelected(undefined);
+          }}
+        >
+          <option value="all">Все решения</option>
+          {chosen.length > 0 && <option value="chosen">По выбранным проектам</option>}
+          {denied.length > 0 && <option value="denied">Только запреты</option>}
+        </select>
+      </div>
+      <div className="insights-body">
+        <select
+          className="insights-mobile"
+          aria-label="Предмет проверки"
+          value={active}
+          onChange={(e) => setSelected(e.target.value)}
+        >
+          {[...groups].map(([group, members]) => (
+            <option key={group} value={group}>
+              {group} · {members.some((m) => m.decision === 'denied') ? 'Запрет' : members.length}
+            </option>
+          ))}
+        </select>
+        <nav className="insights-nav" aria-label="Предмет проверки">
+          {[...groups].map(([group, members]) => (
+            <button
+              type="button"
+              key={group}
+              aria-pressed={group === active}
+              onClick={() => setSelected(group)}
+            >
+              {group}
+              {members.some((m) => m.decision === 'denied') ? (
+                <span className="insights-denied">Запрет</span>
+              ) : (
+                <span>{members.length}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <div className="insights-pane">
+          <div className="insights-summary">
+            <h4>{active}</h4>
+            {items.some((m) => run.chosen.includes(m.subject)) && (
+              <span className="insights-pick">В выбранном наборе</span>
+            )}
+          </div>
+          {items.map((item) => {
+            const nodes = item.paths.flat().filter((node) => node.startsWith('agency:'));
+            const agencies = [...new Set(nodes.map((node) => agencyName(codeOf(node))))];
+            return (
+              <article className="insight-decision" key={item.kind + item.subject}>
+                <div className="insight-outcome">
+                  <div>
+                    <h4>{decisionTitle(item)}</h4>
+                    {agencies.length > 0 && <span>{agencies.join(', ')}</span>}
+                  </div>
+                  <strong className={item.decision === 'denied' ? 'insights-denied' : ''}>
+                    {decisionResult(item)}
+                  </strong>
+                </div>
+                <div className="insight-links">
+                  <Link to={'/knowledge?rule=' + item.decided_by + '&at=' + view.started_at.slice(0, 10)}>
+                    Правило {item.decided_by}
+                    <Icon name="arrow" size={14} />
+                  </Link>
+                  {item.paths.map((path, index) => (
+                    <Link
+                      key={path.join()}
+                      title={pathText(path)}
+                      aria-label={'Открыть связи ' + pathText(path)}
+                      to={
+                        '/knowledge?path=' +
+                        encodeURIComponent(path.join(',')) +
+                        '&version=' +
+                        view.knowledge_version
+                      }
+                    >
+                      Открыть связи{item.paths.length > 1 ? ' № ' + (index + 1) : ''}
+                    </Link>
+                  ))}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 }

@@ -1,16 +1,14 @@
-import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { JournalEntry, ProcessView, RunSummary } from '../../api/exchangeClient';
-import { agencyName, choiceText, conclusionText, dayText, needText, signed } from '../../lib/exchange';
+import { agencyName, conclusionText, dayText, needText } from '../../lib/exchange';
 import { deliveries, type Step } from '../../lib/dispatches';
 import { formatNumber } from '../../lib/money';
 import { DEMO_SEATS } from '../../lib/seats';
 import { DeskIcon } from '../DeskIdentity';
 import { useSeat } from '../../pages/SeatShell';
-import { Icon, Card, CardHead, Button } from '../ui';
-import { ScenarioIntro } from './Scenarios';
-import { activeStage, NextAction } from './PlanGuide';
-import { ApprovalRoute } from './Approval';
+import { Icon, Card } from '../ui';
+import { planPath } from '../../lib/workspace';
 import '../../atlas.css';
 
 // Схема обязанностей учебного плана. Статус и результаты ниже берём только из текущего кабинета.
@@ -38,8 +36,7 @@ const branches: Branch[] = [
       { topic: 'admission', from: 'HEALTH', to: 'FINANCE', request: 'Решение о допуске' },
       { topic: 'acceptance', from: 'SCIENCE', to: 'FINANCE', request: 'Итог приёмки' },
     ],
-    meaning:
-      'Миннауки сообщает, скольким пациентам гарантирована помощь. Если их меньше минимума, Минздрав отклоняет B. При допуске Минфин сравнивает B с другими заявками.',
+    meaning: 'Минздрав допустит проект B, если Миннауки подтвердит минимальный охват.',
   },
   {
     title: 'Источники средств',
@@ -62,7 +59,7 @@ const branches: Branch[] = [
       },
     ],
     meaning:
-      'Казначейство сверяет цели расходов по каждой заявке. Для субсидий с долей региона нужно также подтверждение софинансирования.',
+      'Казначейство проверяет цель расходов. Если часть суммы платит регион, он подтверждает свою долю.',
   },
   {
     title: 'Готовность и поставки',
@@ -77,8 +74,7 @@ const branches: Branch[] = [
       { topic: 'joint', from: 'LABOUR', to: 'FINANCE', request: 'Совместный выбор C и D' },
       { topic: 'supply', from: 'EDU', to: 'FINANCE', request: 'Срок поставки' },
     ],
-    meaning:
-      'Если группы участников пересекаются, совместный выбор C и D может быть запрещён. По отдельности проекты по-прежнему проверяют на готовность.',
+    meaning: 'Если в проектах C и D участвуют одни и те же люди, выбрать оба проекта могут запретить.',
   },
   {
     title: 'Устойчивость бюджета',
@@ -91,7 +87,7 @@ const branches: Branch[] = [
       { topic: 'cash', from: 'TREASURY', to: 'FINANCE', request: 'Деньги к сроку' },
     ],
     meaning:
-      'Минфин проверяет один и тот же набор проектов в четырёх сценариях экономики. Денег и резервов должно хватить в каждом из них. Выигрывает набор с лучшим результатом в худшем случае.',
+      'Денег должно хватить во всех четырёх сценариях. Минфин сравнивает худший результат каждого набора.',
   },
 ];
 
@@ -141,7 +137,7 @@ function RouteRow({ lane, steps, process }: { lane: Lane; steps: Step[]; process
     );
     return last && process ? (
       <Link
-        to={'/exchange?section=agencies&process=' + process}
+        to={planPath(process, 'map', 'log')}
         state={{
           delivery: last.event.cursor,
           peer: last.peer,
@@ -257,14 +253,13 @@ function Coverage({ steps }: { steps: Step[] }) {
 }
 
 export function PlanMap({ view, entries }: { view: ProcessView | null; entries: JournalEntry[] }) {
-  const { user, switchRole } = useSeat();
-  const navigate = useNavigate();
+  const { user } = useSeat();
   const run = view?.runs?.at(-1);
   const steps = view ? deliveries(entries, view.agency) : [];
   const topics = steps.filter((s) => s.event.type === 'source.request' && s.event.payload?.purpose);
   const purposes = new Map(topics.map((s) => [s.event.payload?.project_code, s.event.payload?.purpose]));
   const [selected, select] = useState<number | null>(null);
-  const selectedButton = useRef<HTMLButtonElement>(null);
+
   const pending = branches.findIndex((b) => branchItems(b, run).needs.length);
   const personal = branches.findIndex((b) =>
     b.routes.some((l) => l.to === user.agency || l.from === user.agency),
@@ -272,203 +267,71 @@ export function PlanMap({ view, entries }: { view: ProcessView | null; entries: 
   const focus = selected ?? (pending >= 0 ? pending : Math.max(0, personal));
   const branch = branches[focus];
   const { facts, needs } = branchItems(branch, run);
-  const target = (stage: string) =>
-    '/exchange?section=plans' + (view ? '&process=' + view.process_id + '&stage=' + stage : '');
-  const open = (stage: string) => navigate(target(stage));
-  const next = view?.approval?.next;
-  const journey = [
-    ['edit', 'Подготовка', 'Заявки и бюджет'],
-    ['map', 'Проверки', '4 направления'],
-    [
-      'result',
-      'Расчёт',
-      run?.chosen.length
-        ? (run.preliminary ? 'Пока ' : 'Выбор ') +
-          choiceText(run.chosen, run.volumes) +
-          (run.effect != null ? ' · ' + signed(run.effect) + ' млн' : '')
-        : '4 сценария',
-    ],
-    [
-      'approve',
-      'Утверждение',
-      next ? (next.step === 'signature' ? 'Руководитель Минфина' : agencyName(next.agency)) : '5 решений',
-    ],
-    ['execute', 'Исполнение', 'Платежи и отчёты'],
-  ];
-  const current =
-    view && view.status !== 'failed' ? journey.findIndex(([stage]) => stage === activeStage(view)) : -1;
   const task = view?.tasks[0];
-  const action = view?.approval?.actions.length;
   return (
-    <>
-      {view ? (
-        task || action ? (
-          <section className="ng-action">
-            <div>
-              <h2>
-                {task
-                  ? agencyName(task.sender) + ' ждёт ваш ответ по проекту ' + task.project_code
-                  : 'Сейчас решение за вами'}
-              </h2>
-              <p>
-                {task
-                  ? 'Откройте запрос и отправьте сведения от своего ведомства.'
-                  : 'Проверьте расчёт, чтобы одобрить план или вернуть его с комментарием.'}
-              </p>
-            </div>
-            <Button
-              onClick={() => (task ? navigate('/exchange?process=' + view.process_id) : open('approve'))}
-            >
-              {task ? 'Ответить на запрос' : 'Принять решение'} <Icon name="arrow" />
-            </Button>
-          </section>
-        ) : (
-          <NextAction view={view} user={user} open={open} />
-        )
-      ) : (
-        <section className="ng-action">
-          <div>
-            <h2>Как проходит учебный план</h2>
-            <p>
-              Откройте проверку, чтобы увидеть участников. После запуска появятся сообщения вашего ведомства.
-            </p>
-          </div>
-          {user.actions.includes('start_process') ? (
-            <Button onClick={() => navigate('/exchange')}>
-              К созданию плана <Icon name="arrow" />
-            </Button>
-          ) : (
-            <Button onClick={() => switchRole('minfin')}>
-              Начать с Минфина <Icon name="arrow" />
-            </Button>
-          )}
-        </section>
-      )}
-      <Card className="atlas-board">
-        <nav className="atlas-journey" aria-label="Маршрут плана">
-          {journey.map(([stage, title, subtitle], i) => (
+    <Card className="atlas-board">
+      <header className="atlas-head">
+        <h2>Как ведомства проверяют план</h2>
+      </header>
+      <div className="atlas-branches" role="group" aria-label="Выберите проверку">
+        {branches.map((b, i) => {
+          const result = branchItems(b, run);
+          const denied = result.facts.some((e) => e.decision === 'denied');
+          const local = !!task && b.routes.some((l) => task.type.startsWith(l.topic + '.'));
+          const note = branchNote(result, local, i === personal);
+          return (
             <button
               type="button"
-              key={stage}
-              className={stage === 'edit' || stage === 'result' ? 'atlas-bookend' : ''}
-              aria-current={current === i ? 'step' : undefined}
-              data-passed={i < current}
-              onClick={() => {
-                if (!view && stage !== 'map' && stage !== 'edit') {
-                  document
-                    .getElementById(stage === 'result' ? 'atlas-scenarios' : 'atlas-approval')
-                    ?.scrollIntoView({ block: 'center' });
-                  return;
-                }
-                if (stage !== 'map') return open(stage);
-                selectedButton.current?.focus({ preventScroll: true });
-                selectedButton.current?.scrollIntoView({ block: 'center' });
-              }}
+              key={b.title}
+              onClick={() => select(i)}
+              aria-pressed={i === focus}
+              aria-controls="atlas-explain"
             >
-              <span>{i < current ? <Icon name="check" size={16} /> : i + 1}</span>
-              <b>{title}</b>
-              <small>{subtitle}</small>
+              <b>{b.title}</b>
+              <span className={denied || local || result.needs.length ? 'attention' : ''}>{note}</span>
             </button>
-          ))}
-        </nav>
-        {purposes.size > 0 && (
-          <div className="atlas-projects">
-            {[...purposes].map(([key, title]) => (
-              <span key={key}>
-                <b>{key}</b> {title}
-              </span>
-            ))}
-          </div>
-        )}
-      </Card>
-      <Card className="atlas-board">
-        <header className="atlas-head">
-          <h2>Проверки ведомств</h2>
-          {view && (
-            <Link className="text-link" to={'/exchange?section=agencies&process=' + view.process_id}>
-              Журнал моего ведомства <Icon name="arrow" size={16} />
+          );
+        })}
+      </div>
+      <div className="atlas-explain" id="atlas-explain">
+        <div>
+          <h3>{branch.question}</h3>
+          <p>{branch.meaning}</p>
+          {focus === 0 && <Coverage steps={steps} />}
+          {needs.length > 0 && (
+            <p className="attention">Ждём подтверждения — {needs.map(needText).join(', ')}.</p>
+          )}
+          {facts.length > 0 && (
+            <div className="atlas-facts">
+              {facts.map((e) => (
+                <span key={e.kind + e.subject} className={e.decision === 'denied' ? 'attention' : ''}>
+                  {factText(e)}
+                </span>
+              ))}
+            </div>
+          )}
+          {view && run && (
+            <Link className="text-link atlas-scenarios" to={planPath(view.process_id, 'result')}>
+              Сравнить 4 сценария <Icon name="arrow" size={15} />
             </Link>
           )}
-        </header>
-        <div className="atlas-branches" role="group" aria-label="Выберите проверку">
-          {branches.map((b, i) => {
-            const result = branchItems(b, run);
-            const denied = result.facts.some((e) => e.decision === 'denied');
-            const local = !!task && b.routes.some((l) => task.type.startsWith(l.topic + '.'));
-            const note = branchNote(result, local, i === personal);
-            return (
-              <button
-                type="button"
-                key={b.title}
-                ref={i === focus ? selectedButton : null}
-                onClick={() => select(i)}
-                aria-pressed={i === focus}
-                aria-controls="atlas-explain"
-              >
-                <b>{b.title}</b>
-                <span className={denied || local || result.needs.length ? 'attention' : ''}>{note}</span>
-              </button>
-            );
-          })}
         </div>
-        <div className="atlas-explain" id="atlas-explain">
-          <div>
-            <h3>{branch.question}</h3>
-            <p>{branch.meaning}</p>
-            {focus === 0 && <Coverage steps={steps} />}
-            {needs.length > 0 && (
-              <p className="attention">Ждём подтверждения — {needs.map(needText).join(', ')}.</p>
-            )}
-            {facts.length > 0 && (
-              <div className="atlas-facts">
-                {facts.map((e) => (
-                  <span key={e.kind + e.subject} className={e.decision === 'denied' ? 'attention' : ''}>
-                    {factText(e)}
-                  </span>
-                ))}
-              </div>
-            )}
-            {view && run && (
-              <Link className="text-link atlas-scenarios" to={target('result')}>
-                Сравнить 4 сценария <Icon name="arrow" size={15} />
-              </Link>
-            )}
-          </div>
-          <div className="atlas-lanes">
-            {branch.routes.map((l) => (
-              <RouteRow lane={l} key={l.request} steps={steps} process={view?.process_id} />
-            ))}
-            <small>
-              Нажмите на ведомство, чтобы сменить кабинет.{' '}
-              {view &&
-                'Число на стрелке открывает сообщения. Пунктиром показаны связи без записей в вашем журнале.'}
-            </small>
-          </div>
+        <div className="atlas-lanes">
+          {branch.routes.map((l) => (
+            <RouteRow lane={l} key={l.request} steps={steps} process={view?.process_id} />
+          ))}
+          <small>Число на стрелке — сообщения в журнале. Пунктир — связь без доступных записей.</small>
         </div>
-      </Card>
-      {!view && (
-        <Card id="atlas-scenarios">
-          <ScenarioIntro />
-        </Card>
+      </div>
+      {purposes.size > 0 && (
+        <div className="atlas-projects">
+          {[...purposes].map(([key, title]) => (
+            <span key={key}>
+              <b>{key}</b> {title}
+            </span>
+          ))}
+        </div>
       )}
-      <Card className="atlas-bottom" id="atlas-approval">
-        <CardHead
-          title="Утверждение плана"
-          subtitle="Каждое ведомство принимает решение по очереди. При возврате Минфин исправляет план и снова запускает проверку."
-          actions={
-            view ? (
-              <Link to={target(view.status === 'execution' ? 'execute' : 'approve')} className="text-link">
-                {view.status === 'execution' ? 'К исполнению' : 'К решениям'} →
-              </Link>
-            ) : undefined
-          }
-        />
-        <ApprovalRoute approval={view?.approval} />
-        <p>
-          <b>Исполнение.</b> После открытия финансирования ведомства сообщают, что сделали и сколько
-          потратили. Если факт расходится с планом, система запрашивает объяснение.
-        </p>
-      </Card>
-    </>
+    </Card>
   );
 }
