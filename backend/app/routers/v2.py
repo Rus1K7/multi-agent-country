@@ -151,6 +151,10 @@ class GraphDraft(Body):
         min_length=1, max_length=50)
 
 
+class DraftReturn(Body):
+    reason: Annotated[str, Field(min_length=3, max_length=500, pattern=r"\S")]
+
+
 class NormRef(Body):
     title: str = Field(min_length=1, max_length=200)
     url: HttpUrl
@@ -411,6 +415,21 @@ def read_knowledge(root: str, user: User, version: Optional[int] = None, depth: 
 @router.post("/knowledge/versions", status_code=201, tags=["v2: база знаний"])
 def draft_knowledge(body: GraphDraft, user: User, response: Response, key: Key = None):
     return _reply(response, knowledge_service.create_draft(user, key, body.model_dump(by_alias=True)))
+
+
+@router.get("/knowledge/drafts", tags=["v2: база знаний"])
+def knowledge_drafts(user: User):
+    return knowledge_service.drafts(user)
+
+
+@router.post("/knowledge/{draft_id}/submit", tags=["v2: база знаний"])
+def submit_knowledge(draft_id: int, user: User, response: Response, key: Key = None):
+    return _reply(response, knowledge_service.submit(user, key, draft_id))
+
+
+@router.post("/knowledge/{draft_id}/return", tags=["v2: база знаний"])
+def return_knowledge(draft_id: int, body: DraftReturn, user: User, response: Response, key: Key = None):
+    return _reply(response, knowledge_service.give_back(user, key, draft_id, body.model_dump()))
 
 
 @router.post("/knowledge/{draft_id}/publish", tags=["v2: база знаний"])

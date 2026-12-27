@@ -32,6 +32,12 @@ def nodes(conn, agency):
         return cur.fetchall()
 
 
+def titles(conn):
+    with conn.cursor() as cur:
+        cur.execute("SELECT id, title FROM kg_nodes")
+        return dict(cur.fetchall())
+
+
 def all_kinds(conn):
     with conn.cursor() as cur:
         cur.execute("SELECT id, kind FROM kg_nodes")
@@ -103,6 +109,26 @@ def draft(conn, draft_id):
         return cur.fetchone()
 
 
+def submitted(conn):
+    """Переданные на утверждение черновики, последние сверху."""
+    with cursor(conn) as cur:
+        cur.execute("SELECT d.*, a.name AS author, r.name AS decided_by_name FROM kg_drafts d "
+                    "LEFT JOIN users a ON a.id = d.author_id LEFT JOIN users r ON r.id = d.decided_by "
+                    "WHERE d.submitted_at IS NOT NULL ORDER BY d.id DESC LIMIT 20")
+        return cur.fetchall()
+
+
+def submit(conn, draft_id):
+    with conn.cursor() as cur:
+        cur.execute("UPDATE kg_drafts SET submitted_at = now() WHERE id = %s", (draft_id,))
+
+
+def give_back(conn, draft_id, reason, user_id):
+    with conn.cursor() as cur:
+        cur.execute("UPDATE kg_drafts SET returned_reason = %s, decided_by = %s, decided_at = now() WHERE id = %s",
+                    (reason, user_id, draft_id))
+
+
 def publish(conn, draft_row, kinds, user_id):
     number = draft_row["based_on"] + 1
     with conn.cursor() as cur:
@@ -118,7 +144,8 @@ def publish(conn, draft_row, kinds, user_id):
                                              actors, note) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
                     (change["relation"], change["from"], kinds[change["from"]], change["to"],
                      kinds[change["to"]], number, change["actors"], change.get("note")))
-        cur.execute("UPDATE kg_drafts SET published_as = %s WHERE id = %s", (number, draft_row["id"]))
+        cur.execute("UPDATE kg_drafts SET published_as = %s, decided_by = %s, decided_at = now() WHERE id = %s",
+                    (number, user_id, draft_row["id"]))
     return number
 
 

@@ -109,25 +109,99 @@ def _change(change):
             "note": change["note"]}
 
 
-def publish(user, key, draft_id):
-    """Новая версия графа. Начатые согласования остаются на своей версии."""
+def _approver(user):
+    """Цели, веса и правила утверждает Правительство. Автор изменения — Минфин, поэтому это разные люди."""
+    if (user["agency"], user["role"]) != ("GOVERNMENT", "signatory"):
+        raise ApiError(403, "forbidden", None, "Изменение базы знаний утверждает Правительство.")
+
+
+def _open_draft(conn, draft_id, waiting):
+    """Черновик, по которому решения ещё нет. waiting — он уже передан на утверждение."""
+    draft = knowledge_dao.draft(conn, draft_id)
+    if draft is None or (waiting and draft["submitted_at"] is None):
+        raise ApiError(404, "not_found", None, "Черновик не найден.")
+    if draft["returned_reason"]:
+        raise ApiError(409, "already_decided", None, "Черновик возвращён. Подготовьте новый.")
+    return draft
+
+
+def _check_current(conn, draft):
+    """Основа не устарела, и изменения по-прежнему проходят проверку. Возвращает виды объектов."""
+    if draft["based_on"] != knowledge_dao.latest(conn):
+        raise ApiError(409, "revision_conflict", "based_on",
+                       "Пока черновик ждал, вышла новая версия. Проверьте изменения заново.")
+    edges, kinds = knowledge_dao.edges(conn, draft["based_on"]), knowledge_dao.all_kinds(conn)
+    if graph_check.check(edges, draft["changes"], kinds, knowledge_dao.relations(conn)):
+        raise ApiError(422, "invalid_change", None, "Черновик больше не проходит проверку.")
+    return kinds
+
+
+def submit(user, key, draft_id):
+    """Передать проверенный черновик Правительству. Граф пока не меняется."""
     finance_editor(user)
 
     def work(conn):
+        draft = _open_draft(conn, draft_id, waiting=False)
+        if draft["published_as"] is None and draft["submitted_at"] is None:
+            _check_current(conn, draft)
+            knowledge_dao.submit(conn, draft_id)
+        return 200, {"id": draft_id, "status": "published" if draft["published_as"] else "waiting"}
+    return idempotent(user, key, f"knowledge.submit:{draft_id}", {}, work)
+
+
+def publish(user, key, draft_id):
+    """Новая версия графа. Начатые согласования остаются на своей версии."""
+    _approver(user)
+
+    def work(conn):
         knowledge_dao.lock_versions(conn)
-        draft = knowledge_dao.draft(conn, draft_id)
-        if draft is None:
-            raise ApiError(404, "not_found", None, "Черновик не найден.")
+        draft = _open_draft(conn, draft_id, waiting=True)
         if draft["published_as"]:
             return 200, {"version": draft["published_as"], "changed": False}
-        if draft["based_on"] != knowledge_dao.latest(conn):
-            raise ApiError(409, "revision_conflict", "based_on",
-                           "Пока черновик ждал, вышла новая версия. Проверьте изменения заново.")
-        edges, kinds = knowledge_dao.edges(conn, draft["based_on"]), knowledge_dao.all_kinds(conn)
-        if graph_check.check(edges, draft["changes"], kinds, knowledge_dao.relations(conn)):
-            raise ApiError(422, "invalid_change", None, "Черновик больше не проходит проверку.")
+        kinds = _check_current(conn, draft)
         return 200, {"version": knowledge_dao.publish(conn, draft, kinds, user["id"]), "changed": True}
     return idempotent(user, key, f"knowledge.publish:{draft_id}", {}, work)
+
+
+def give_back(user, key, draft_id, body):
+    _approver(user)
+
+    def work(conn):
+        draft = _open_draft(conn, draft_id, waiting=True)
+        if draft["published_as"]:
+            raise ApiError(409, "already_decided", None, "Эта версия уже опубликована.")
+        knowledge_dao.give_back(conn, draft_id, body["reason"].strip(), user["id"])
+        return 200, {"id": draft_id, "status": "returned"}
+    return idempotent(user, key, f"knowledge.return:{draft_id}", body, work)
+
+
+def drafts(user):
+    """Переданные черновики: что меняется и кого начнут или перестанут спрашивать."""
+    if user["agency"] not in ("FINANCE", "GOVERNMENT"):
+        raise ApiError(403, "forbidden", None, "Черновики видят Минфин и Правительство.")
+    with snapshot() as conn:
+        rows, latest = knowledge_dao.submitted(conn), knowledge_dao.latest(conn)
+        titles = {r["relation"]: r["title"] for r in knowledge_dao.relations(conn)}
+        # Утверждающий видит изменение целиком, поэтому названия объектов берутся без фильтра.
+        names = knowledge_dao.titles(conn)
+        return {"items": [_shown_draft(conn, row, latest, titles, names) for row in rows]}
+
+
+def _shown_draft(conn, row, latest, titles, names):
+    edges = knowledge_dao.edges(conn, row["based_on"])
+    known = {e["id"]: e for e in edges}
+
+    def words(change):
+        edge = known[change["edge_id"]] if change["op"] == "close" else change
+        return (f"{'Убрать' if change['op'] == 'close' else 'Добавить'}: {_code(edge['from'])} "
+                f"{titles.get(edge['relation'], edge['relation'])} {_code(edge['to'])}")
+    before, after = _questions(edges, names), _questions(graph_check.apply(edges, row["changes"]), names)
+    status = ("published" if row["published_as"] else "returned" if row["returned_reason"] else
+              "outdated" if row["based_on"] != latest else "waiting")
+    return {**{k: row[k] for k in ("id", "based_on", "basis", "submitted_at", "decided_at", "returned_reason",
+                                   "published_as", "author")},
+            "decided_by": row["decided_by_name"], "status": status, "changes": [words(c) for c in row["changes"]],
+            "added": _asked(after - before, names), "removed": _asked(before - after, names)}
 
 
 # ----- правила и основания -----

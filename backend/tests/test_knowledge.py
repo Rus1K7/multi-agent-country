@@ -75,7 +75,13 @@ def fresh(seats):  # noqa: F811
         password = uuid.uuid4().hex
         auth_service.ensure_demo_users(password)
         yield {agency: Seat(login, password) for login, _, agency, role in auth_service.DEMO_USERS
-               if role == "officer"}
+               if role == "officer" or agency == "GOVERNMENT"}
+
+
+def _publish(seats, draft_id, status=200):  # noqa: F811
+    """Минфин передаёт черновик, Правительство публикует."""
+    seats["FINANCE"].send(f"/knowledge/{draft_id}/submit", {}, 200)
+    return seats["GOVERNMENT"].send(f"/knowledge/{draft_id}/publish", {}, status)
 
 
 def _draft(seat, changes, based_on=None, status=201):
@@ -157,7 +163,7 @@ def test_m31_m32_new_link_changes_who_is_asked(fresh):
     draft = _draft(finance, [EDU_LINK])
     assert [(a["agency"], "EDU01" in a["question"]) for a in draft["added"]] == [("Минобр", True)]
     assert draft["removed"] == [] and finance.get("/knowledge/versions")["latest"] == SEEDED
-    published = finance.send(f"/knowledge/{draft['id']}/publish", {}, 200)
+    published = _publish(fresh, draft["id"])
     assert published == {"version": SEEDED + 1, "changed": True}
 
     def asked(process_id):
@@ -181,7 +187,7 @@ def test_m31_m32_new_link_changes_who_is_asked(fresh):
 @needs_db
 def test_m31_limited_role_sees_one_recipient(fresh):
     finance = fresh["FINANCE"]
-    finance.send(f"/knowledge/{_draft(finance, [EDU_LINK])['id']}/publish", {}, 200)
+    _publish(fresh, _draft(finance, [EDU_LINK])["id"])
     with connection() as conn:
         graph = Knowledge(knowledge_dao.edges(conn, SEEDED + 1))
     found = {actor: sorted({p[-1] for p in graph.affected("OUTAGE", SEEDED + 1, actor)})
@@ -212,15 +218,49 @@ def test_graph_version_conflict(fresh):
     finance = fresh["FINANCE"]
     first, second = (_draft(finance, [{**EDU_LINK, "to": kpi}]) for kpi in ("kpi:EDU01", "kpi:LABOUR01"))
     codes = []
+    for draft in (first, second):
+        finance.send(f"/knowledge/{draft['id']}/submit", {}, 200)
 
     def publish(draft):
         codes.append(client.post(f"{API}/knowledge/{draft['id']}/publish", headers={
-            **finance.headers, "Idempotency-Key": uuid.uuid4().hex}).status_code)
+            **fresh["GOVERNMENT"].headers, "Idempotency-Key": uuid.uuid4().hex}).status_code)
     threads = [threading.Thread(target=publish, args=(d,)) for d in (first, second)]
     [t.start() for t in threads]
     [t.join() for t in threads]
     assert sorted(codes) == [200, 409] and finance.get("/knowledge/versions")["latest"] == SEEDED + 1
     _draft(finance, [EDU_LINK], based_on=SEEDED, status=409)
+
+
+@needs_db
+def test_author_and_approver_are_different_people(fresh):
+    finance, government = fresh["FINANCE"], fresh["GOVERNMENT"]
+    draft = _draft(finance, [EDU_LINK])["id"]
+    # До передачи Правительство о черновике не знает, а Минфин сам не публикует.
+    assert government.get("/knowledge/drafts") == {"items": []}
+    government.send(f"/knowledge/{draft}/publish", {}, 404)
+    finance.send(f"/knowledge/{draft}/submit", {}, 200)
+    assert finance.send(f"/knowledge/{draft}/publish", {}, 403)["code"] == "forbidden"
+    assert finance.send(f"/knowledge/{draft}/return", {"reason": "сам"}, 403)["code"] == "forbidden"
+    government.send(f"/knowledge/{draft}/submit", {}, 403)
+    shown, = government.get("/knowledge/drafts")["items"]
+    assert (shown["status"], shown["changes"]) == ("waiting", ["Добавить: B меняет показатель EDU01"])
+    assert [(x["agency"], "EDU01" in x["question"]) for x in shown["added"]] == [("Минобр", True)]
+    # Возврат требует причины и закрывает черновик.
+    government.send(f"/knowledge/{draft}/return", {"reason": "  "}, 422)
+    government.send(f"/knowledge/{draft}/return", {"reason": "Нет расчёта влияния"}, 200)
+    assert government.send(f"/knowledge/{draft}/publish", {}, 409)["code"] == "already_decided"
+    shown, = finance.get("/knowledge/drafts")["items"]
+    assert (shown["status"], shown["returned_reason"]) == ("returned", "Нет расчёта влияния")
+    assert finance.get("/knowledge/versions")["latest"] == SEEDED
+    # Новый черновик опубликован, а поданный вместе с ним устарел.
+    first, late = (_draft(finance, [{**EDU_LINK, "to": kpi}])["id"] for kpi in ("kpi:EDU01", "kpi:LABOUR01"))
+    finance.send(f"/knowledge/{late}/submit", {}, 200)
+    assert _publish(fresh, first) == {"version": SEEDED + 1, "changed": True}
+    assert _publish(fresh, first) == {"version": SEEDED + 1, "changed": False}
+    assert government.send(f"/knowledge/{first}/return", {"reason": "поздно"}, 409)["code"] == "already_decided"
+    assert [x["status"] for x in government.get("/knowledge/drafts")["items"]] == ["outdated", "published", "returned"]
+    assert government.send(f"/knowledge/{late}/publish", {}, 409)["code"] == "revision_conflict"
+    fresh["HEALTH"].get("/knowledge/drafts", 403)
 
 
 @needs_db
