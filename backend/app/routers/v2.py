@@ -11,8 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 from ..adapters.income_import import MAX_FILE
 from ..adapters.protocol import to_csv
 from ..errors import ApiError
-from ..services import (aid_service, approval_service, auth_service, comparison_service, execution_service, income_service,
-                        knowledge_service, process_service, protocol_service, risk_service)
+from ..services import (aid_service, approval_service, auth_service, catalog_service, comparison_service,
+                        execution_service, income_service, knowledge_service, process_service, protocol_service, risk_service)
 from .access import User
 
 router = APIRouter(prefix="/v2")
@@ -174,6 +174,26 @@ class RiskBody(Body):
 
 
 Key = Annotated[Optional[str], Header(alias="Idempotency-Key")]
+
+
+class Passport(Body):
+    version: int = Field(ge=0)
+    status: Literal["training", "confirmed", "excluded"]
+    base: Optional[Amount] = None
+    minimum: Optional[Amount] = None
+    target: Optional[Amount] = None
+    ceiling: Optional[Amount] = None
+    source: Optional[str] = Field(default=None, max_length=200)
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class IndicatorValue(Body):
+    kind: Literal["plan", "fact"]
+    period: str = Field(max_length=10)
+    # Состав зависит от способа свёртки, его проверяет adapters/catalog.py.
+    parts: Dict[str, Any] = Field(max_length=6)
+    evidence_code: Document
+    corrects: Optional[int] = None
 
 
 def _reply(response, result):
@@ -390,6 +410,21 @@ def get_import(import_id: int, user: User):
 @router.post("/imports/{import_id}/publish", tags=["v2: загрузка доходов"])
 def publish_import(import_id: int, body: Publish, user: User, response: Response, key: Key = None):
     return _reply(response, income_service.publish(user, key, import_id, body.model_dump()))
+
+
+@router.get("/catalogs/{kind}", tags=["v2: справочники"])
+def get_catalog(kind: str, user: User, period: Optional[str] = None):
+    return catalog_service.catalog(user, kind, period)
+
+
+@router.post("/catalogs/indicators/{code}", status_code=201, tags=["v2: справочники"])
+def save_passport(code: str, body: Passport, user: User, response: Response, key: Key = None):
+    return _reply(response, catalog_service.save_passport(user, key, code, body.model_dump()))
+
+
+@router.post("/catalogs/indicators/{code}/values", status_code=201, tags=["v2: справочники"])
+def save_value(code: str, body: IndicatorValue, user: User, response: Response, key: Key = None):
+    return _reply(response, catalog_service.save_value(user, key, code, body.model_dump()))
 
 
 @router.get("/knowledge/versions", tags=["v2: база знаний"])
