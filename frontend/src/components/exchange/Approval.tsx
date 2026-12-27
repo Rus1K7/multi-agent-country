@@ -241,6 +241,7 @@ export function AllocationCard({
               {item.active ? 'Действует' : `Заменена ${formatDateTime(item.replaced_at!)}`}: версия {item.revision},{' '}
               {choiceText(item.content.selected, item.content.volumes)}, эффект {signed(item.content.effect)} млн. Подпись:{' '}
               {item.signed_by}, {formatDateTime(item.signed_at)}.
+              {item.reasons.length ? ` Причина корректировки: ${item.reasons.join('; ')}.` : ''}
               {item.opened_at ? ` Финансирование открыто ${formatDateTime(item.opened_at)}.` : ''}
             </li>
           ))}

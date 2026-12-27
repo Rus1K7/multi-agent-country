@@ -71,7 +71,8 @@ pnpm examples:json  # пересобрать frontend_examples.json
 `pages/ExchangePage.tsx`, `components/exchange`, `api/exchangeClient.ts`, `lib/exchange.ts`.
 
 Карточка «Утверждение плана» показывает ступени и кнопки только той роли, чья сейчас очередь. Рядом проект
-или действующая роспись в пяти разрезах. Код: `components/exchange/Approval.tsx`.
+или действующая роспись в пяти разрезах. Код: `components/exchange/Approval.tsx`. После подписи появляются факты,
+отклонения, платежи и корректировка: `components/exchange/Execution.tsx`.
 
 Раздел `/#/knowledge` показывает граф знаний схемой и списком связей, карточки правил и норм. Код:
 `pages/KnowledgePage.tsx`, `components/knowledge`, `lib/knowledge.ts`. Вход и шапка общие для обоих

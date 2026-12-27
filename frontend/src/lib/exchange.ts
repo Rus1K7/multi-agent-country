@@ -230,6 +230,10 @@ export function describeEntry(entry: JournalEntry): EntryText {
         text: 'Ответ не совпал с запросом.',
         tone: 'warning',
       };
+    case 'fact':
+      return { title: `${agencyName(entry.agency)}: внесён факт по показателю ${entry.code}`, tone: 'info' };
+    case 'explained':
+      return { title: `${agencyName(entry.agency)}: названа причина отклонения`, text: entry.reason, tone: 'neutral' };
     case 'decision': {
       const step = STEPS.find((item) => item.code === entry.step)?.title ?? entry.step ?? 'Решение';
       return entry.verdict === 'returned'
@@ -374,6 +378,8 @@ export function describeViolation(violation: Violation): string {
       return `${violation.project}: источник не разрешает эту цель`;
     case 'source_unknown':
       return `${violation.project}: нет сведений об источнике`;
+    case 'committed':
+      return `${violation.project} уже оплачивается, убрать его из плана нельзя`;
     case 'estimate_unknown':
       return `${violation.project}: нет сметы или подтверждённого эффекта`;
     case 'no_volume':

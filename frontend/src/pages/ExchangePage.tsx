@@ -11,6 +11,8 @@ import {
 } from '../api/exchangeClient';
 import { AgencyFacts } from '../components/exchange/AgencyFacts';
 import { Income } from '../components/exchange/Income';
+import { CorrectionCard, ExecutionCards } from '../components/exchange/Execution';
+import { CorrectionReason } from '../components/exchange/usePlanEditor';
 import { AllocationCard, ApprovalCard } from '../components/exchange/Approval';
 import { BudgetPolicyCard, BudgetTable } from '../components/exchange/Budget';
 import { CashTable, PaymentTable } from '../components/exchange/Cash';
@@ -74,6 +76,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   const planKey = useActionKey();
   const startKey = useActionKey();
   const canStart = user.actions.includes('start_process');
+  const [reason, setReason] = useState('');
   const isAgency = user.actions.includes('edit_facts');
   // Возвращённый план исправляют, подписанный — корректируют: обоим нужна новая версия.
   const revised = view?.status === 'superseded' || (view?.plan_revision ?? 0) > (view?.revision ?? 0);
@@ -297,6 +300,15 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           {view.allocation ? (
             <AllocationCard allocation={view.allocation} planId={view.plan_id} status={view.status} onError={report} />
           ) : null}
+          {['signed', 'execution', 'superseded'].includes(view.status) ? (
+            <ExecutionCards
+              view={view}
+              user={user}
+              disabled={offline}
+              onSaved={() => setPulse((value) => value + 1)}
+              onError={report}
+            />
+          ) : null}
           {view.runs ? (
             <Runs runs={view.runs} view={view} onError={report} detailed={['FINANCE', 'CONTROL'].includes(user.agency)} />
           ) : null}
@@ -304,7 +316,10 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
         </>
       ) : null}
       {canStart ? (
-        <>
+        <CorrectionReason.Provider value={reason}>
+          {view && ['signed', 'execution'].includes(view.status) ? (
+            <CorrectionCard reason={reason} onReason={setReason} />
+          ) : null}
           <Income
             planId={view?.plan_id}
             disabled={offline}
@@ -341,7 +356,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             onSaved={() => setPulse((value) => value + 1)}
             onError={report}
           />
-        </>
+        </CorrectionReason.Provider>
       ) : isAgency ? (
         <AgencyFacts
           planId={view?.plan_id}

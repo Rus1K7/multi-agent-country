@@ -156,6 +156,80 @@ export interface Allocation {
   cuts: Record<'article' | 'owner' | 'territory' | 'program' | 'period', AllocationPart[]>;
 }
 
+/** Показатель подписанного плана в натуральных единицах. */
+export interface Indicator {
+  goal: string;
+  code: string;
+  title: string;
+  owner: string;
+  unit: string;
+  forecast: string;
+  guaranteed: string;
+  minimum: string;
+  target: string;
+  editable: boolean;
+  facts: Array<{ id: number; period: string; value: number; evidence: string; effective: boolean; author: string; created_at: string }>;
+}
+
+export interface Deviation {
+  id: number;
+  agency: string;
+  goal: string;
+  status: 'open' | 'overdue' | 'answered' | 'corrected' | 'replanned';
+  level: 'below_guarantee' | 'below_forecast';
+  explanation: string;
+  rule_code: string;
+  due_on: string;
+  mine: boolean;
+  reason: string | null;
+  measure: string | null;
+  responsible: string | null;
+  measure_due: string | null;
+}
+
+export interface PaymentEntry {
+  id: number;
+  kind: 'payment' | 'flow';
+  code: string;
+  title: string;
+  due: string;
+  amount: string;
+  paid_on: string;
+  evidence: string;
+  effective: boolean;
+  author: string;
+}
+
+export interface Execution {
+  signed: boolean;
+  run_id: number;
+  active: boolean;
+  periods: string[];
+  indicators: Indicator[];
+  deviations: Deviation[];
+  payments?: {
+    editable: boolean;
+    rows: Array<{ code: string; title: string; planned: Record<string, string>; paid: Record<string, string> }>;
+    flows: Array<{ code: string; title: string }>;
+    entries: PaymentEntry[];
+  };
+  accuracy?: Array<{ goal: string; title: string; unit: string; count: number; mean: string; absolute: string }>;
+}
+
+export interface Increment {
+  project: string;
+  article: string;
+  expected: string;
+  included: string | null;
+}
+
+export interface NextYear {
+  income: { base: string; total: string; rows: Array<Increment & { added: string }> };
+  obligations: Array<{ code: string; title: string; amount: string }>;
+  not_requested_again: string[];
+  balance: { missing: string[]; paid: string; tied: string; closing: string | null; opening: string | null };
+}
+
 export interface SignedAllocation {
   id: number;
   revision: number;
@@ -165,6 +239,8 @@ export interface SignedAllocation {
   opened_by: string | null;
   opened_at: string | null;
   replaced_at: string | null;
+  /** Почему план корректировали после прежней подписи */
+  reasons: string[];
   content: { selected: string[]; volumes: Volumes | null; effect: string; cost: string };
 }
 
@@ -619,8 +695,12 @@ export const exchangeApi = {
     }),
   listPlans: () => request<{ items: Array<{ id: number; revision: number }> }>('/plans'),
   getPlan: (planId: number) => request<PlanView>(`/plans/${planId}`),
-  changePlan: (planId: number, revision: number, changes: PlanChange[], key: string) =>
-    request<{ revision: number }>(`/plans/${planId}`, { method: 'PATCH', body: { revision, changes }, key }),
+  changePlan: (planId: number, revision: number, changes: PlanChange[], key: string, reason = '') =>
+    request<{ revision: number }>(`/plans/${planId}`, {
+      method: 'PATCH',
+      body: { revision, changes, reason: reason || null },
+      key,
+    }),
   uploadIncome: (planId: number, file: File, key: string) =>
     request<{ id: number; repeated: boolean }>(`/imports?plan_id=${planId}`, { method: 'POST', file, key }),
   getImport: (importId: number) => request<ImportReport>(`/imports/${importId}`),
@@ -651,5 +731,14 @@ export const exchangeApi = {
       key,
       body: { verdict, reason: reason || null },
     }),
+  getExecution: (processId: string) => request<Execution>(`/processes/${id(processId)}/execution`),
+  recordFact: (runId: number, fact: Record<string, unknown>, key: string) =>
+    request<{ id: number }>(`/runs/${runId}/facts`, { method: 'POST', body: fact, key }),
+  recordPayment: (runId: number, payment: Record<string, unknown>, key: string) =>
+    request<{ id: number }>(`/runs/${runId}/payments`, { method: 'POST', body: payment, key }),
+  explain: (deviationId: number, answer: Record<string, unknown>, key: string) =>
+    request<{ status: string }>(`/deviations/${deviationId}/answers`, { method: 'POST', body: answer, key }),
+  nextYear: (planId: number, increments: Increment[]) =>
+    request<NextYear>(`/plans/${planId}/next-year`, { method: 'POST', body: { increments } }),
   listAllocations: (planId: number) => request<{ items: SignedAllocation[] }>(`/plans/${planId}/allocations`),
 };

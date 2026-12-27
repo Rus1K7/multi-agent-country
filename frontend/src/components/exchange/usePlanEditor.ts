@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { exchangeApi, type PlanChange, type PlanView } from '../../api/exchangeClient';
 import { useActionKey, useFormError } from '../../lib/actions';
+
+/** Причина корректировки подписанного плана. Одна на все формы страницы. */
+export const CorrectionReason = createContext('');
 
 /** Правка условий плана Минфином: загрузка, сохранение новой версии и ошибка рядом с формой. */
 export function usePlanEditor(
@@ -12,6 +15,7 @@ export function usePlanEditor(
   const [saving, setSaving] = useState(false);
   const [reload, setReload] = useState(0);
   const key = useActionKey();
+  const reason = useContext(CorrectionReason);
   const failure = useFormError(onError);
 
   useEffect(() => {
@@ -38,7 +42,7 @@ export function usePlanEditor(
     try {
       // Версию могли изменить в соседнем разделе, поэтому берём текущую.
       const { revision } = await exchangeApi.getPlan(planId);
-      await exchangeApi.changePlan(planId, revision, changes, key.current());
+      await exchangeApi.changePlan(planId, revision, changes, key.current(), reason.trim());
       key.reset();
       onSaved();
       return true;
