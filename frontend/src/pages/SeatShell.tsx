@@ -176,6 +176,7 @@ function LoginForm({ onLogin }: { onLogin: (token: string, user: SessionUser) =>
       </form>
       <p className="field-hint">
         Учебные логины: minfin, minzdrav, minnauki, minobr, mintrud, kazna, а также sud, sever, yug, fond, mchs и cb.
+        План утверждают kontrol, pravo, parlament и ministr.
         Пароль задан в файле .env.example.
       </p>
       <Link to="/overview" className="text-link">Вернуться к расчёту бюджета</Link>

@@ -175,3 +175,17 @@ describe('объёмы и доказательство', () => {
     expect(boundText({ certainty: 'optimal', bound: null })).toBeNull();
   });
 });
+
+describe('утверждение', () => {
+  it('показывает возврат вместе с причиной', () => {
+    const returned = describeEntry(entry({ kind: 'decision', agency: 'GOVERNMENT', step: 'government', verdict: 'returned', reason: 'Уточните срок' }));
+    expect(returned).toEqual({ title: 'Согласование правительства: план возвращён', text: 'Уточните срок', tone: 'warning' });
+    expect(describeEntry(entry({ kind: 'decision', step: 'signature', verdict: 'approved' })).title)
+      .toBe('Подпись руководителя Минфина: принято');
+  });
+
+  it('после возврата экран больше не ждёт изменений', () => {
+    expect(FINISHED).toContain('returned');
+    expect(FINISHED).not.toContain('execution');
+  });
+});

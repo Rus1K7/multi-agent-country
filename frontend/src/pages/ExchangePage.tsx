@@ -11,6 +11,7 @@ import {
 } from '../api/exchangeClient';
 import { AgencyFacts } from '../components/exchange/AgencyFacts';
 import { Income } from '../components/exchange/Income';
+import { AllocationCard, ApprovalCard } from '../components/exchange/Approval';
 import { BudgetPolicyCard, BudgetTable } from '../components/exchange/Budget';
 import { CashTable, PaymentTable } from '../components/exchange/Cash';
 import { DebtTable, LoanCard } from '../components/exchange/Debt';
@@ -73,6 +74,9 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
   const planKey = useActionKey();
   const startKey = useActionKey();
   const canStart = user.actions.includes('start_process');
+  const isAgency = user.actions.includes('edit_facts');
+  // Возвращённый план исправляют, подписанный — корректируют: обоим нужна новая версия.
+  const revised = view?.status === 'superseded' || (view?.plan_revision ?? 0) > (view?.revision ?? 0);
 
   const open = useCallback(
     (processId: string) => setParams({ process: processId }, { replace: true }),
@@ -193,19 +197,19 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             {canStart ? (
               <>
                 <Link to="/overview" className="text-link">Расчёт бюджета</Link>
-                {view?.status === 'superseded' ? (
+                {view && revised ? (
                   <Button onClick={() => void start(view.plan_id)} disabled={starting || offline}>
                     Согласовать новую версию плана
                   </Button>
                 ) : null}
                 <Button
-                  variant={view?.status === 'superseded' ? 'secondary' : 'primary'}
+                  variant={revised ? 'secondary' : 'primary'}
                   onClick={() => void start()}
                   disabled={starting || offline}
                 >
                   {starting
                     ? 'Запускаем…'
-                    : view?.status === 'superseded' ? 'Начать с учебного примера' : 'Начать согласование'}
+                    : revised ? 'Начать с учебного примера' : 'Начать согласование'}
                 </Button>
               </>
             ) : null}
@@ -226,7 +230,9 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           description={
             canStart
               ? 'Начните согласование: система создаст учебный план с четырьмя проектами и разошлёт запросы.'
-              : 'Когда вашему ведомству придёт запрос, он появится здесь сам.'
+              : isAgency
+                ? 'Когда вашему ведомству придёт запрос, он появится здесь сам.'
+                : 'Когда план будет готов к проверке, он появится здесь сам.'
           }
         />
       ) : null}
@@ -249,7 +255,7 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
           {view && status ? (
             <div className="exchange-status" role="status">
               <Badge tone={status.tone}>{status.label}</Badge>
-              <span>{status.hint}</span>
+              <span>{view.status === 'returned' && view.reason ? `${view.reason}. ${status.hint}` : status.hint}</span>
               <span className="muted-text">
                 Версия плана {view.revision}, базы знаний {view.knowledge_version}
                 {updatedAt ? ` · обновлено ${formatDateTime(updatedAt)}` : ''}
@@ -279,7 +285,21 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
               onError={report}
             />
           ) : null}
-          {view.runs ? <Runs runs={view.runs} view={view} onError={report} /> : null}
+          {view.approval ? (
+            <ApprovalCard
+              approval={view.approval}
+              isControl={user.agency === 'CONTROL'}
+              disabled={offline || view.busy}
+              onDecided={() => setPulse((value) => value + 1)}
+              onError={report}
+            />
+          ) : null}
+          {view.allocation ? (
+            <AllocationCard allocation={view.allocation} planId={view.plan_id} status={view.status} onError={report} />
+          ) : null}
+          {view.runs ? (
+            <Runs runs={view.runs} view={view} onError={report} detailed={['FINANCE', 'CONTROL'].includes(user.agency)} />
+          ) : null}
           <Conclusions view={view} />
         </>
       ) : null}
@@ -322,16 +342,16 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
             onError={report}
           />
         </>
-      ) : (
+      ) : isAgency ? (
         <AgencyFacts
           planId={view?.plan_id}
           disabled={offline}
           onSaved={() => setPulse((value) => value + 1)}
           onError={report}
         />
-      )}
-      <Risks disabled={offline} onError={report} />
-      {view ? <Journal entries={journal} /> : null}
+      ) : null}
+      {canStart || isAgency ? <Risks disabled={offline} onError={report} /> : null}
+      {view && (journal.length > 0 || canStart || isAgency) ? <Journal entries={journal} /> : null}
     </>
   );
 }
@@ -339,10 +359,13 @@ function Workspace({ user, onSessionLost }: { user: SessionUser; onSessionLost: 
 function Runs({
   runs,
   view,
+  detailed,
   onError,
 }: {
   runs: RunSummary[];
   view: ProcessView;
+  /** Подробный расчёт открыт Минфину и финконтролю. */
+  detailed: boolean;
   onError: (reason: unknown) => void;
 }) {
   const [details, setDetails] = useState<RunDetails | null>(null);
@@ -417,14 +440,16 @@ function Runs({
                   </ul>
                 </details>
               ) : null}
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void toggle(run.run_id)}
-                aria-expanded={opened === run.run_id}
-              >
-                {opened === run.run_id ? 'Скрыть наборы' : 'Все наборы и причины'}
-              </Button>
+              {detailed ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void toggle(run.run_id)}
+                  aria-expanded={opened === run.run_id}
+                >
+                  {opened === run.run_id ? 'Скрыть наборы' : 'Все наборы и причины'}
+                </Button>
+              ) : null}
             </article>
           );
         })}

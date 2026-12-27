@@ -16,8 +16,10 @@ export const AGENCIES: Record<string, string> = {
   FUND: 'Инвестиционный фонд',
   EMERGENCY: 'Служба ЧС',
   BANK: 'Центральный банк',
+  CONTROL: 'Финконтроль',
+  GOVERNMENT: 'Правительство',
+  PARLIAMENT: 'Парламент',
   SYSTEM: 'Система',
-  CONTROL: 'Контролёр',
 };
 
 export const STATUSES: Record<string, { label: string; tone: Tone; hint: string }> = {
@@ -30,6 +32,11 @@ export const STATUSES: Record<string, { label: string; tone: Tone; hint: string 
     hint: 'Не все сведения подтверждены. Предварительный вариант утвердить нельзя.',
   },
   review: { label: 'Готово к проверке', tone: 'success', hint: 'Все обязательные ответы получены.' },
+  government_approved: { label: 'Согласован правительством', tone: 'info', hint: 'Пределы должен утвердить парламент.' },
+  limits_approved: { label: 'Пределы утверждены', tone: 'info', hint: 'Роспись подписывает руководитель Минфина.' },
+  signed: { label: 'Роспись подписана', tone: 'success', hint: 'Казначейство может открыть финансирование.' },
+  execution: { label: 'Исполняется', tone: 'success', hint: 'Финансирование открыто по действующей росписи.' },
+  returned: { label: 'Возвращён', tone: 'warning', hint: 'Нужна новая версия плана.' },
   superseded: {
     label: 'План изменён',
     tone: 'neutral',
@@ -39,7 +46,16 @@ export const STATUSES: Record<string, { label: string; tone: Tone; hint: string 
 };
 
 /** Больше не изменится. «Готово к проверке» сюда не входит: ведомство может исправить ответ. */
-export const FINISHED = ['superseded', 'failed'];
+export const FINISHED = ['returned', 'superseded', 'failed'];
+
+/** Ступени утверждения в том порядке, в каком их проходит план. */
+export const STEPS: Array<{ code: string; title: string; agency: string }> = [
+  { code: 'control', title: 'Проверка финконтроля', agency: 'CONTROL' },
+  { code: 'government', title: 'Согласование правительства', agency: 'GOVERNMENT' },
+  { code: 'parliament', title: 'Утверждение пределов парламентом', agency: 'PARLIAMENT' },
+  { code: 'signature', title: 'Подпись руководителя Минфина', agency: 'FINANCE' },
+  { code: 'financing', title: 'Открытие финансирования', agency: 'TREASURY' },
+];
 
 const MESSAGES: Record<string, string> = {
   'process.started': 'согласование начато',
@@ -214,6 +230,12 @@ export function describeEntry(entry: JournalEntry): EntryText {
         text: 'Ответ не совпал с запросом.',
         tone: 'warning',
       };
+    case 'decision': {
+      const step = STEPS.find((item) => item.code === entry.step)?.title ?? entry.step ?? 'Решение';
+      return entry.verdict === 'returned'
+        ? { title: `${step}: план возвращён`, text: entry.reason, tone: 'warning' }
+        : { title: `${step}: принято`, tone: 'success' };
+    }
     case 'superseded':
       return { title: 'План изменён, процесс остановлен', tone: 'neutral' };
     case 'failed':

@@ -113,6 +113,61 @@ export interface RunSummary {
   evidence: Array<Need & { decision: string; decided_by: string; paths: string[][]; chain: string[] }>;
 }
 
+/** Проверка финконтроля. note пуста, если всё сошлось. */
+export interface ControlCheck {
+  code: string;
+  title: string;
+  ok: boolean;
+  note: string;
+}
+
+export interface ApprovalDecision {
+  run_id: number;
+  step: string;
+  verdict: 'approved' | 'returned';
+  reason: string | null;
+  author: string;
+  at: string;
+  /** Относится ли решение к последнему расчёту */
+  current: boolean;
+  checks?: ControlCheck[];
+}
+
+export interface Approval {
+  run_id: number;
+  next: { step: string; agency: string } | null;
+  actions: Array<'approved' | 'returned'>;
+  decisions: ApprovalDecision[];
+}
+
+export interface AllocationPart {
+  code: string;
+  title: string;
+  amounts: Record<string, string>;
+  share_pct: Record<string, string | null>;
+}
+
+/** Роспись: одна и та же сумма в пяти разрезах. */
+export interface Allocation {
+  scenarios: string[];
+  cap: Record<string, string>;
+  totals: Record<string, string>;
+  difference: Record<string, string>;
+  cuts: Record<'article' | 'owner' | 'territory' | 'program' | 'period', AllocationPart[]>;
+}
+
+export interface SignedAllocation {
+  id: number;
+  revision: number;
+  active: boolean;
+  signed_by: string;
+  signed_at: string;
+  opened_by: string | null;
+  opened_at: string | null;
+  replaced_at: string | null;
+  content: { selected: string[]; volumes: Volumes | null; effect: string; cost: string };
+}
+
 export interface ProcessView {
   process_id: string;
   plan_id: number;
@@ -128,6 +183,10 @@ export interface ProcessView {
   /** Вопросы, на которые ведомство уже ответило: ответ можно исправить. */
   answered?: Task[];
   runs?: RunSummary[];
+  /** Текущая версия плана. Больше revision, если план уже исправлен. */
+  plan_revision?: number;
+  approval?: Approval;
+  allocation?: Allocation | null;
 }
 
 export interface JournalEntry {
@@ -149,6 +208,8 @@ export interface JournalEntry {
   preliminary?: boolean;
   code?: string;
   attempt?: number;
+  step?: string;
+  verdict?: string;
   to?: string;
   reason?: string;
 }
@@ -256,6 +317,7 @@ export interface Obligation {
   agency: string;
   basis: string;
   source: string;
+  territory?: string;
   quantity: string;
   tariff: string;
   fixed: string;
@@ -582,4 +644,12 @@ export const exchangeApi = {
       body: { revision, reply_to: replyTo, fact },
     }),
   getRun: (runId: number) => request<RunDetails>(`/runs/${runId}`),
+  getChecks: (runId: number) => request<{ checks: ControlCheck[] }>(`/runs/${runId}/control`),
+  decide: (runId: number, verdict: string, reason: string, key: string) =>
+    request<{ status: string }>(`/runs/${runId}/decisions`, {
+      method: 'POST',
+      key,
+      body: { verdict, reason: reason || null },
+    }),
+  listAllocations: (planId: number) => request<{ items: SignedAllocation[] }>(`/plans/${planId}/allocations`),
 };

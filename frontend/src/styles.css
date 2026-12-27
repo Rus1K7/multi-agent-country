@@ -4133,3 +4133,22 @@ dialog.dialog::backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+.exchange-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.exchange-steps li {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.exchange-steps .badge {
+  justify-self: start;
+}
