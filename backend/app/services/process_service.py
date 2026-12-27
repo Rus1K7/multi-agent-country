@@ -239,6 +239,7 @@ def list_processes(user):
 def get_process(user, process_id):
     with snapshot() as conn:
         process = _visible_process(conn, user, process_id)
+        current = load_plan(conn, process.plan_id)["revision"] if user["agency"] == COORDINATOR else None
         ids = processes_dao.run_ids(conn, processes_dao.number_of(process.id))
         approval = approval_service.state(conn, process, user) if (
             user["agency"] in approval_service.READERS) else None
@@ -264,6 +265,8 @@ def get_process(user, process_id):
             and e["event_id"] not in view["tasks"]]
     if "runs" in view:
         shown["runs"] = [_run_summary(run, ids[run["run_id"]]) for run in view["runs"]]
+    if current is not None:
+        shown["plan_revision"] = current  # после возврата Минфин готовит новую версию
     if approval:
         shown["approval"] = approval
         final = process.runs[-1]

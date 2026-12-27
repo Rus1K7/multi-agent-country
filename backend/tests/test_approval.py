@@ -56,6 +56,8 @@ def test_m26_whole_way_from_return_to_execution(seats):
     assert finance.send(f"/plans/{plan_id}/processes", START, 409)["code"] == "process_exists"
     finance.send(f"/plans/{plan_id}", {"revision": 1, "changes": [
         {"object": "project:A", "field": "savings", "value": "61"}]}, 200, "PATCH")
+    view = finance.get(f"/processes/{process_id}")
+    assert (view["revision"], view["plan_revision"]) == (1, 2)
     fixed = _start_plan(seats, plan_id, 2)
     run_id = _run(seats, fixed)
     seen = []

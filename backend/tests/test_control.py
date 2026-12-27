@@ -71,6 +71,15 @@ def test_allocation_follows_the_income_book():
     assert set(_allocation(process)["difference"].values()) == {"0"} and _failed(process) == []
 
 
+def test_project_payments_follow_the_contract_share():
+    process = _started(inputs={**plan_inputs(), "june_share": "0.3"})
+    _answer(process)
+    content = _allocation(process)
+    project = next(row for row in content["rows"] if row["code"] == "B")
+    assert {day: x["S0"] for day, x in project["periods"].items()} == {JUNE: "17.01", DECEMBER: "39.69"}
+    assert set(content["difference"].values()) == {"0"} and _failed(process) == []
+
+
 def test_preliminary_plan_does_not_pass():
     process = _started()  # Миннауки ещё не ответило
     assert process.status == "waiting" and "result" in _failed(process)
