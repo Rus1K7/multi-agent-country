@@ -1,3 +1,5 @@
+# Весь проект: docker compose up -d --build, затем http://localhost:5173
+# Проверки: docker compose run --rm tests, docker compose run --rm postman
 services:
   db:
     image: postgres:15-alpine
@@ -8,11 +10,11 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
+      # Таблицы создаёт и обновляет сервер при запуске, см. backend/sql.
       - pgdata:/var/lib/postgresql/data
-      - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./backend/sql/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nordgard} -d ${POSTGRES_DB:-nordgard}"]
+      # Адрес обязателен: при первом запуске база отвечает по сокету раньше, чем начинает принимать подключения.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-nordgard} -d ${POSTGRES_DB:-nordgard}"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -20,14 +22,59 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-nordgard}:${POSTGRES_PASSWORD:-nordgard}@db:5432/${POSTGRES_DB:-nordgard}
-      # Учебные входы minfin, minzdrav, minnauki. Для общего стенда задайте свой пароль в .env.
+      DATABASE_URL: &database postgresql://${POSTGRES_USER:-nordgard}:${POSTGRES_PASSWORD:-nordgard}@db:5432/${POSTGRES_DB:-nordgard}
+      # Общий пароль учебных входов. Для общего стенда задайте свой в .env.
       DEMO_PASSWORD: ${DEMO_PASSWORD:-nordgard}
+      # Нужны только для pnpm dev: в compose интерфейс и API на одном адресе.
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://127.0.0.1:4173}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
       db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json, urllib.request as r; raise SystemExit(json.load(r.urlopen('http://127.0.0.1:8000/api/health', timeout=2))['db'] != 'ok')"
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Ниже — проверки. Сами не запускаются, только по команде run.
+  tests:
+    build: ./backend
+    profiles: [tests]
+    command: python -m pytest -q -p no:cacheprovider
+    working_dir: /repo/backend
+    environment:
+      # Тесты создают на этом сервере временную базу и удаляют её, рабочую не трогают.
+      DATABASE_URL: *database
+    volumes:
+      - .:/repo:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  postman:
+    image: postman/newman:alpine
+    profiles: [tests]
+    command: >-
+      run Nordgard_API.postman_collection.json --reporters cli
+      --env-var base_url=http://backend:8000/api --env-var password=${DEMO_PASSWORD:-nordgard}
+    volumes:
+      - .:/etc/newman:ro
+    depends_on:
+      backend:
         condition: service_healthy
 
 volumes:
