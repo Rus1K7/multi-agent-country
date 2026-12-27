@@ -30,6 +30,8 @@ test('стратегия: удорожание Г снижает занятос�
   await confirmGuarantee(science, await startPlan(finance));
   await expect(finance.getByText('Готово к проверке', { exact: true })).toBeVisible();
 
+  await finance.getByRole('button', { name: /Подготовка/ }).click();
+  await finance.getByRole('button', { name: 'Заём и кредит', exact: true }).click();
   const loan = card(finance, 'Заём и кредит подрядчика');
   await loan.getByRole('button', { name: 'Изменить условия займа' }).click();
   await loan.getByLabel('Процент по кредиту сейчас').fill('16');
@@ -38,6 +40,7 @@ test('стратегия: удорожание Г снижает занятос�
   await expect(finance.getByText('Версия плана 2,', { exact: false })).toBeVisible();
   await confirmGuarantee(science, `p${numberOf(finance)}`);
 
+  await finance.getByRole('navigation', { name: 'Этапы плана' }).getByRole('button', { name: /Расчёт/ }).click();
   const compared = card(finance, 'Сравнение версий');
   await expect(compared).toContainText('Выбор сменился: был B + D, стал B + C');
   const jobs = compared.getByRole('row', { name: /Работающие 90 дней/ });

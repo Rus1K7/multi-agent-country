@@ -776,6 +776,8 @@ export interface RiskList {
 }
 
 interface RequestOptions {
+  /** Явный сеанс для завершения и проверки входа в учебном режиме. */
+  session?: string;
   method?: string;
   body?: unknown;
   file?: File;
@@ -784,7 +786,7 @@ interface RequestOptions {
 
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = {};
-  const token = readToken();
+  const token = options.session ?? readToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.key) headers['Idempotency-Key'] = options.key;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -825,9 +827,10 @@ export const id = encodeURIComponent;
 export const exchangeApi = {
   login: (login: string, password: string) =>
     request<{ token: string; user: SessionUser }>('/sessions', { method: 'POST', body: { login, password } }),
-  me: () => request<SessionUser>('/me'),
-  logout: () => request<void>('/sessions/current', { method: 'DELETE' }),
-  createPlan: (key: string) => request<{ id: number; revision: number }>('/plans', { method: 'POST', body: {}, key }),
+  me: (session?: string) => request<SessionUser>('/me', { session }),
+  logout: (session?: string) => request<void>('/sessions/current', { method: 'DELETE', session }),
+  createPlan: (key: string, name?: string) =>
+    request<{ id: number; revision: number }>('/plans', { method: 'POST', body: { name }, key }),
   startProcess: (planId: number, revision: number, knowledgeVersion: number, key: string) =>
     request<{ process_id: string }>(`/plans/${planId}/processes`, {
       method: 'POST',
@@ -839,7 +842,7 @@ export const exchangeApi = {
         knowledge_version: knowledgeVersion,
       },
     }),
-  listPlans: () => request<{ items: Array<{ id: number; revision: number }> }>('/plans'),
+  listPlans: () => request<{ items: Array<{ id: number; revision: number; year: number; name?: string }> }>('/plans'),
   getPlan: (planId: number) => request<PlanView>(`/plans/${planId}`),
   changePlan: (planId: number, revision: number, changes: PlanChange[], key: string, reason = '') =>
     request<{ revision: number }>(`/plans/${planId}`, {

@@ -12,8 +12,8 @@ function describe(task: Task): { title: string; text: string } {
   switch (task.type) {
     case 'guarantee.request':
       return {
-        title: `Подтвердите резерв по проекту ${task.project_code}`,
-        text: `Нужно не меньше ${formatNumber(task.minimum)} пациентов. Передаётся только итоговое число и код документа, внутренние сведения остаются у вас.`,
+        title: 'Сколько пациентов останутся под наблюдением при сбое?',
+        text: `Для допуска проекта ${task.project_code} нужно не меньше ${formatNumber(task.minimum)} пациентов. Укажите число из документа о резерве.`,
       };
     case 'source.request':
       return {
@@ -204,7 +204,7 @@ export function TaskCard({
           <Button type="submit" disabled={disabled || sending || !ready}>
             {sending ? 'Отправляем…' : correction ? 'Отправить исправление' : 'Отправить ответ'}
           </Button>
-          <span className="muted-text">Решение примет агент по правилам, вы сообщаете только сведения.</span>
+          <span className="muted-text">Ответ получит {agencyName(task.sender)}. Агент проверит данные и передаст решение дальше.</span>
         </div>
       </form>
     </Card>
