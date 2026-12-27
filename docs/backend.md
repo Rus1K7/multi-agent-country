@@ -9,60 +9,44 @@ FastAPI + PostgreSQL. Сервер принимает черновики бюд�
 ```text
 backend/
   app/
-    main.py                 FastAPI-приложение, CORS, обработчик ошибок
-    config.py               DATABASE_URL, CORS_ORIGINS и DEMO_PASSWORD из окружения
-    schemas.py              Pydantic-схемы запросов
-    errors.py               AppError -> HTTP 404/409/422/500
-    utils.py                Decimal, строки денег, даты
-    model/nordgard_model.py расчётный модуль «Альфа»/«Бета», старый профиль
-    model/portfolio.py      отбор в профилях report_v2 и expanded_v2 (точные дроби)
-    data/                   учебные планы budget и cash, входы expanded_v2
-    agents/                 агенты ведомств и обмен сообщениями, см. ниже
-    adapters/
-      validation.py         проверка черновика и данных перед расчётом (422)
-      plan_adapter.py       Plan -> snapshot модели
-      result_adapter.py     результат модели -> RunResult для React
-      income_import.py      книга «Доходы.xlsx»: сверка и расчёт лимитов
-      portfolio_adapter.py  входы expanded_v2 и допуски ведомств -> snapshot portfolio
-      fixtures.py           загрузка примеров budget/cash
-    dao/                    SQL-доступ к PostgreSQL (psycopg2, без ORM)
-      plans_dao.py          сохранение/чтение плана по нормализованным таблицам
-      runs_dao.py           запуски и история, проверка revision под FOR UPDATE
-      facts_dao.py          факты
-      processes_dao.py      процессы согласования, очередь и аренда сообщений
-      knowledge_dao.py      граф знаний: версии, обход с проверкой видимости, нормы
-      migrations.py         применение миграций при запуске сервера
-    services/               бизнес-логика: plan_service, run_service, fact_service,
-                            auth_service (вход), process_service (согласование и исполнитель)
-    routers/                контроллеры: plans, runs, health и v2 (/api/v2)
-  sql/
-    schema.sql              таблицы, ключи, индексы (идемпотентно)
-    seed.sql                справочник правил
-    migrations/             изменения схемы после первой версии
-  tests/                    unit-тесты адаптеров и интеграционные тесты API
-  requirements.txt
-  Dockerfile
-docker-compose.yml          db (postgres:15) + backend
-Nordgard_API.postman_collection.json  28 запросов для проверки API
-.env.example
+    main.py             FastAPI-приложение, CORS, обработчик ошибок
+    config.py           DATABASE_URL, CORS_ORIGINS и DEMO_PASSWORD из окружения
+    agents/             агенты ведомств и обмен сообщениями, см. «Агенты»
+    model/              расчёты без базы и сети
+      nordgard_model.py   «Альфа»/«Бета» первой версии
+      portfolio.py        отбор в профилях report_v2 и expanded_v2, точные дроби
+      search.py, effect.py  объёмы делимых проектов, эффект
+      alpha.py, cash.py, debt.py  фонд и резерв ЧС, касса по срокам, проценты и пределы долга
+      control.py          независимая сверка перед утверждением
+      execution.py, periods.py  исполнение и следующий год, свёртка показателей
+      comparison.py, sensitivity.py  сравнение версий, пороги выбора
+    adapters/           данные плана -> модель -> ответ
+      portfolio_adapter.py, obligations.py, allocation.py  план expanded_v2, реестр, роспись
+      income_import.py, catalog.py, protocol.py  книга доходов, показатели, протокол
+      plan_adapter.py, result_adapter.py, validation.py, fixtures.py  первая версия
+    data/               учебные планы, баланс 2027 года, входы expanded_v2, 80 показателей
+    dao/                запросы к PostgreSQL (psycopg2, без ORM) и применение миграций
+    services/           права и действия: согласование, утверждение, исполнение, помощь при ЧС,
+                        сравнение, протокол, база знаний, риски, доходы, показатели, вход
+    routers/            health, plans и runs первой версии, v2 (/api/v2), access (вход)
+  sql/                  schema.sql и seed.sql первой версии, migrations/ — всё, что после неё
+  tests/                тесты модели, правил, API и базы
+frontend/               интерфейс, в compose его отдаёт nginx
+docker-compose.yml      db, backend, frontend и проверки tests, postman
+Nordgard_API.postman_collection.json  28 запросов к API первой версии
 ```
 
-## Запуск через Docker Compose
+## Запуск
 
-```bash
-cp .env.example .env
-docker compose up -d --build
-```
+Весь проект запускается одной командой, она описана в [README](../README.md#запуск).
 
-- Swagger UI: <http://localhost:8000/docs>
+- Интерфейс: <http://localhost:5173>. Запросы `/api` nginx передаёт серверу, поэтому адрес один.
+- Описание API: <http://localhost:8000/docs>
 - Проверка: <http://localhost:8000/api/health> → `{"status":"ok","db":"ok"}`
-- PostgreSQL с хоста: `localhost:5433`, база `nordgard`, пользователь `nordgard` / `nordgard`
-  (переопределяется в `.env`).
+- PostgreSQL с компьютера: `localhost:5433`, база, пользователь и пароль — из `.env.example`.
 
-Сервер при запуске сам приводит базу к текущей схеме, см. «Миграции».
-При первой инициализации пустого тома PostgreSQL автоматически выполняет
-`backend/sql/schema.sql` и `backend/sql/seed.sql` (монтируются в
-`/docker-entrypoint-initdb.d/`). Данные планов и история сохраняются в томе `pgdata`.
+Службы стартуют по очереди: сервер ждёт базу, интерфейс ждёт сервер. Таблицы создаёт и обновляет сервер, данные
+хранятся в томе `pgdata`.
 
 ### Миграции
 
@@ -100,51 +84,52 @@ docker compose start backend
 | `17–22. Данные` | 17–22 | PUT с пустым прогнозом A в S4 → 422 `projects.0.gross_benefit.S4`, отклонённая правка не меняет план, минимум 103 → `no_feasible_plan` |
 | `23–27. Календарь` | 23–27 | Гибкий график 0/30/30, касса 30/90/190, сокращение кассы к июню до 55 → `cash_gap` 60/55/5 на 30.06.2027, результат сохранён |
 
-Все 54 проверки находятся в скриптах Tests. Запуск из командной строки (Newman в Docker,
-сеть compose, где сервис доступен как `backend`):
+Все 54 проверки находятся в скриптах Tests. Из командной строки пароль подставится сам:
 
 ```bash
-docker run --rm --network norgard_default -v "$PWD":/etc/newman postman/newman:alpine \
-  run Nordgard_API.postman_collection.json \
-  --env-var base_url=http://backend:8000/api --env-var password="$DEMO_PASSWORD" --reporters cli
+docker compose run --rm postman
 ```
 
 Ожидаемый итог: `requests 28, failed 0, assertions 54`.
 
-## Локальный запуск backend (без Docker для Python)
+## Запуск сервера без Docker
+
+База остаётся в Docker, сервер работает из своего окружения Python 3.11:
 
 ```bash
 docker compose up -d db
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-DATABASE_URL=postgresql://nordgard:nordgard@localhost:5433/nordgard \
-  .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+DATABASE_URL=postgresql://nordgard:nordgard@localhost:5433/nordgard DEMO_PASSWORD=свой-пароль \
+  .venv/bin/uvicorn app.main:app --port 8000
 ```
 
 ## Тесты
 
-Нужна запущенная БД (`docker compose up -d db`). Тесты создают на этом сервере временную базу
-`nordgard_test_…` и удаляют её, рабочие данные не затрагиваются.
-
 ```bash
-cd backend
-.venv/bin/python -m pytest -q
+docker compose run --rm tests                                  # все
+docker compose run --rm tests python -m pytest -q tests/test_rate.py   # один файл
 ```
 
-616 тестов: адаптеры и контрольные примеры модели (16 кейсов `demo_cases.json`), сценарии
-ставки 8→10 %, выбор проектов, копия и `switch_b`, минимум 103, часы 5, касса 30/90/190 и
-разрыв 5 млн, 422 с путём к полю, 404, факт 102/99 → −3, конкурентная правка 409 и откат при
-исключении в модели. `test_regressions.py` прогоняет 12 случаев из
-`docs/acceptance/legacy_cases.json`, в том числе дефекты R01–R06. `test_portfolio.py` сверяет
-числа T01–T08 и M14–M18, `test_agents.py` — обмен ведомств, судов и регионов, `test_alpha.py` — фонд, резерв ЧС и
-лимиты, `test_cash.py` — сроки платежей и касса, `test_rate.py` — проценты
-и пределы долга, `test_search.py` — объёмы и выбор графика. Этим семи файлам база не нужна.
-`test_api_v2.py` проверяет тот же обмен через API и PostgreSQL: права, повторы, сбой исполнителя,
-сведения ведомств, риски, загрузка доходов, миграции. `test_income_import.py` проверяет книгу доходов,
-`test_knowledge.py` — базу знаний.
-Чтобы сверить тесты с настоящей книгой, укажите путь в `NORDGARD_INCOME_BOOK`, иначе один тест будет
-пропущен.
+База поднимется сама. Тесты создают на том же сервере временную базу `nordgard_test_…` и удаляют её, рабочие данные не
+затрагиваются. Из своего окружения Python то же самое делает `python -m pytest -q` в папке `backend`.
+
+| Файлы | Что проверяют | Нужна база |
+|---|---|---|
+| `test_adapters.py`, `test_api.py`, `test_regressions.py` | Первая версия: 16 примеров `demo_cases.json`, 12 случаев `legacy_cases.json`, дефекты R01–R06 | Частично |
+| `test_portfolio.py`, `test_search.py` | Наборы T01–T08 и M14–M18, объёмы, выбор графика | Нет |
+| `test_alpha.py`, `test_cash.py`, `test_rate.py` | Фонд и резерв ЧС, сроки платежей, проценты и пределы долга | Нет |
+| `test_agents.py`, `test_knowledge.py` | Обмен ведомств, правила, граф и нормы | Частично |
+| `test_api_v2.py` | Права, повторы, сбой исполнителя, риски, доходы, миграции | Да |
+| `test_control.py`, `test_approval.py` | Сверка перед утверждением, ступени и роспись | Частично |
+| `test_execution.py`, `test_next_year.py`, `test_aid.py` | Факты, платежи, корректировка, следующий год, помощь при ЧС | Частично |
+| `test_comparison.py`, `test_versions.py`, `test_protocol.py` | Сравнение версий, пороги выбора, протокол и права на него | Частично |
+| `test_income_import.py`, `test_catalog.py` | Книга доходов, каталог показателей и свёртка | Частично |
+
+Всего 616 тестов, полный прогон занимает около двух минут.
+Один тест сверяет загрузку с настоящей книгой «Доходы.xlsx». Её нет в репозитории, поэтому без пути в
+`NORDGARD_INCOME_BOOK` он пропускается.
 
 ## Агенты
 
