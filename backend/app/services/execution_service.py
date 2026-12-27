@@ -272,6 +272,8 @@ def _accuracy(conn):
 
 def next_year(user, plan_id, body):
     """Что переходит в план следующего года. Ничего не записывает."""
+    from .aid_service import totals
+
     finance_only(user)
     seen = [(row["project"], row["article"]) for row in body["increments"]]
     if len(set(seen)) != len(seen):
@@ -284,11 +286,12 @@ def next_year(user, plan_id, body):
     with connection() as conn:
         plan = load_plan(conn, plan_id)
         with cursor(conn) as cur:
-            cur.execute("SELECT content FROM allocations WHERE plan_id = %s AND replaced_at IS NULL", (plan_id,))
+            cur.execute("SELECT content, run_id FROM allocations WHERE plan_id = %s AND replaced_at IS NULL", (plan_id,))
             allocation = cur.fetchone()
         if allocation is None:
             raise ApiError(409, "not_signed", None, "Перенос считают по подписанной росписи.")
         paid, flows = execution_dao.paid(conn, plan_id), execution_dao.flows(conn, plan_id)
+        helped, claims = totals(conn, plan_id, processes_dao.get_run(conn, allocation["run_id"])["run"])
     content = allocation["content"]
     budget = plan["inputs"]["budget"]
     source = plan["inputs"].get("income") or budget
@@ -299,7 +302,7 @@ def next_year(user, plan_id, body):
                  for row in content["allocation"]["rows"]
                  if row["code"] in content["selected"] or row["code"] in budget["obligations"]}
     titles = {row["code"]: row["title"] for row in content["allocation"]["rows"]}
-    spent = sum((Fraction(x) for row in paid.values() for x in row.values()), Fraction(0))
+    spent = sum((Fraction(x) for row in paid.values() for x in row.values()), Fraction(0)) + helped
     missing = [title for code, title in FLOWS.items() if code not in flows]
     withheld = Fraction(budget["cash"]["withheld"])
     closing = None if missing else closing_balance(
@@ -311,6 +314,8 @@ def next_year(user, plan_id, body):
         # Принятый договор — обязательство следующего года, а не новая заявка.
         "obligations": [{"code": code, "title": titles[code], "amount": text(x)} for code, x in carried(contracts)],
         "not_requested_again": content["selected"],
+        # Непогашенные требования войдут в резерв следующего года как прежние (4).
+        "claims": text(claims),
         "balance": {"missing": missing, "paid": text(spent), "tied": text(withheld),
                     "closing": None if closing is None else text(closing),
                     "opening": None if closing is None else text(closing - withheld)}}

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 from ..adapters.income_import import MAX_FILE
 from ..adapters.protocol import to_csv
 from ..errors import ApiError
-from ..services import (approval_service, auth_service, comparison_service, execution_service, income_service,
+from ..services import (aid_service, approval_service, auth_service, comparison_service, execution_service, income_service,
                         knowledge_service, process_service, protocol_service, risk_service)
 
 router = APIRouter(prefix="/v2")
@@ -79,6 +79,28 @@ class NewPayment(Body):
     code: str
     due: Literal["2027-03-31", "2027-06-30", "2027-12-31"]
     amount: Amount
+    paid_on: date
+    evidence_code: Document
+    corrects: Optional[int] = None
+
+
+class NewClaim(Body):
+    source: Literal["RESERVE", "AID"] = "RESERVE"
+    event: Document
+    amount: Amount
+    due: Literal["2027-03-31", "2027-06-30", "2027-12-31"]
+    evidence_code: Document
+    corrects: Optional[int] = None
+
+
+class Authority(Body):
+    amount: Amount
+    basis: Document
+
+
+class AidPayment(Body):
+    amount: Amount
+    cash: Amount
     paid_on: date
     evidence_code: Document
     corrects: Optional[int] = None
@@ -283,6 +305,31 @@ def record_fact(run_id: int, body: NewFact, user: User, response: Response, key:
 @router.post("/runs/{run_id}/payments", status_code=201, tags=["v2: исполнение"])
 def record_payment(run_id: int, body: NewPayment, user: User, response: Response, key: Key = None):
     return _reply(response, execution_service.record_payment(user, key, run_id, body.model_dump(mode="json")))
+
+
+@router.get("/processes/{process_id}/aid", tags=["v2: помощь при ЧС"])
+def get_aid(process_id: str, user: User):
+    return aid_service.get_aid(user, process_id)
+
+
+@router.post("/runs/{run_id}/claims", status_code=201, tags=["v2: помощь при ЧС"])
+def add_claim(run_id: int, body: NewClaim, user: User, response: Response, key: Key = None):
+    return _reply(response, aid_service.add_claim(user, key, run_id, body.model_dump()))
+
+
+@router.post("/runs/{run_id}/claims/{number}/authority", status_code=201, tags=["v2: помощь при ЧС"])
+def authorize_claim(run_id: int, number: int, body: Authority, user: User, response: Response, key: Key = None):
+    return _reply(response, aid_service.authorize(user, key, run_id, number, body.model_dump()))
+
+
+@router.get("/runs/{run_id}/claims/{number}/payable", tags=["v2: помощь при ЧС"])
+def check_claim(run_id: int, number: int, cash: Amount, user: User):
+    return aid_service.check(user, run_id, number, cash)
+
+
+@router.post("/runs/{run_id}/claims/{number}/payments", status_code=201, tags=["v2: помощь при ЧС"])
+def pay_claim(run_id: int, number: int, body: AidPayment, user: User, response: Response, key: Key = None):
+    return _reply(response, aid_service.pay(user, key, run_id, number, body.model_dump(mode="json")))
 
 
 @router.post("/deviations/{deviation_id}/answers", status_code=201, tags=["v2: исполнение"])

@@ -13,7 +13,7 @@ from tests.test_execution import YEAR_FACT, _execution, _pay
 
 SECRET = "ПАЦИЕНТ-ИВАНОВ-4711"
 FULL = ["summary", "goals", "evidence", "sets", "refusals", "budget", "approval", "checks", "allocation", "facts",
-        "deviations", "payments", "versions"]
+        "deviations", "payments", "aid", "versions"]
 
 
 def _protocol(seats, name, run_id, status=200):  # noqa: F811
@@ -111,9 +111,9 @@ def test_formula_guard_spares_numbers():
 @pytest.mark.parametrize("name, codes", [
     ("CONTROL", FULL),
     ("HEAD", FULL),
-    ("GOVERNMENT", ["summary", "goals", "evidence", "approval", "allocation", "facts", "deviations", "payments"]),
-    ("PARLIAMENT", ["summary", "goals", "evidence", "approval", "allocation", "facts", "deviations", "payments"]),
-    ("TREASURY", ["summary", "goals", "approval", "allocation", "facts", "deviations", "payments"])])
+    ("GOVERNMENT", ["summary", "goals", "evidence", "approval", "allocation", "facts", "deviations", "payments", "aid"]),
+    ("PARLIAMENT", ["summary", "goals", "evidence", "approval", "allocation", "facts", "deviations", "payments", "aid"]),
+    ("TREASURY", ["summary", "goals", "approval", "allocation", "facts", "deviations", "payments", "aid"])])
 def test_m25_everyone_gets_only_the_permitted_part(seats, done, name, codes):  # noqa: F811
     assert [s["code"] for s in _protocol(seats, name, done[2])["sections"]] == codes
 

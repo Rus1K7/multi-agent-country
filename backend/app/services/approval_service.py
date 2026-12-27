@@ -47,7 +47,7 @@ def decide(user, key, run_id, body):
         _check_turn(conn, step, process, number, run_id, done)
         run, checks = process.runs[-1], []
         if verdict == "approved" and step.code == "control":
-            checks = control_checks(process)
+            checks = [*control_checks(process), aid_check(conn, process)]
             failed = [row for row in checks if not row["ok"]]
             if failed:
                 raise ApiError(409, "control_failed", None, "Проверка не пройдена. "
@@ -117,6 +117,15 @@ def control_checks(process):
         *verify(run["snapshot"], run["details"], run["details"].get("allocation"))]
 
 
+def aid_check(conn, process):
+    """Новая версия плана не может забрать помощь, которую уже разрешили или выплатили."""
+    from .aid_service import covered
+
+    ok = covered(conn, process.plan_id, process.runs[-1])
+    return {"code": "aid", "title": "Резерв покрывает разрешённую помощь", "ok": ok, "note": "" if ok
+            else "Резерв новой версии меньше уже разрешённой или выплаченной помощи."}
+
+
 def _sign(conn, cur, process, number, run_id, run, user):
     """Новая роспись вступает в силу, прежняя сохраняется в истории."""
     cur.execute("UPDATE allocations SET replaced_at = now() WHERE plan_id = %s AND replaced_at IS NULL "
@@ -180,7 +189,7 @@ def get_checks(user, run_id):
         process = processes_dao.load(conn, number)
         if processes_dao.run_ids(conn, number)[len(process.runs)] != run_id:
             raise ApiError(409, "stale_run", None, "Появились новые сведения. Откройте последний расчёт.")
-        return {"checks": control_checks(process)}
+        return {"checks": [*control_checks(process), aid_check(conn, process)]}
 
 
 def list_allocations(user, plan_id):

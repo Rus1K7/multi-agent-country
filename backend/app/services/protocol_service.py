@@ -6,7 +6,7 @@ from ..dao import knowledge_dao, processes_dao
 from ..dao.database import cursor, snapshot
 from ..errors import ApiError
 from ..model.portfolio import calculate
-from . import approval_service, execution_service
+from . import aid_service, approval_service, execution_service
 from .process_service import _visible_process, load_plan
 
 # Сметы, наборы и баланс видят те же, кто открывает сам расчёт.
@@ -75,7 +75,7 @@ def _build(conn, user, process, row, signed, last, full):
         sections.append(form.allocation(run["details"]["allocation"], agencies, _roster(signed)))
     if executed:
         sections += [form.facts(executed["indicators"]), form.deviations(executed["deviations"], agencies),
-                     form.payments(executed["payments"])]
+                     form.payments(executed["payments"]), form.aid(aid_service.view(conn, user, process))]
     if full:
         sections.append(form.versions(processes_dao.versions(conn, process.plan_id), agencies))
     return {"title": f"Протокол решения по плану № {plan['id']}, версия {process.revision}", "note": NOTE,

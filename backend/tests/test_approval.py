@@ -70,7 +70,7 @@ def test_m26_whole_way_from_return_to_execution(seats):
     assert item["content"]["allocation"]["totals"]["S0"] == "10000"
     history = finance.get(f"/processes/{fixed}")["approval"]["decisions"]
     assert [row["step"] for row in history] == ["control", "government", "parliament", "signature", "financing"]
-    assert len(history[0]["checks"]) == 17 and all(row["ok"] for row in history[0]["checks"])
+    assert len(history[0]["checks"]) == 18 and all(row["ok"] for row in history[0]["checks"])
 
 
 def test_new_signed_plan_replaces_the_previous_one(seats):

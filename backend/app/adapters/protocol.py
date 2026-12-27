@@ -217,6 +217,14 @@ def payments(data):
                      if amount != "0" or due in r["paid"]])
 
 
+def aid(data):
+    titles = {row["code"]: row["title"] for row in data["sources"]}
+    return _section("aid", "Помощь при чрезвычайных ситуациях", [
+        "Событие", "Источник", "Срок", "Требование, млн", "Принято, млн", "Разрешено, млн", "Выплачено, млн",
+        "Не покрыто, млн"], [[c["event"], titles.get(c["source"], c["source"]), day(c["due"]), c["amount"], c["accepted"],
+                              c["authority"], c["paid"], c["uncovered"]] for c in data["claims"]])
+
+
 def versions(rows, agencies):
     return _section("versions", "Версии плана", ["Версия", "Создана", "Кто изменил", "Причина корректировки",
                                                  "Набор", "Худший эффект, млн"],

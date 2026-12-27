@@ -40,3 +40,15 @@ def aid_payment(*, reserve, accepted, paid, need, cash, authority):
     free = left - (accepted - paid)
     payable = max(ZERO, min(need, free, cash, authority))
     return {"left": left, "free": free, "payable": payable, "uncovered": need - payable}
+
+
+def commitments(limit, claims):
+    """Сколько каждого требования принимает источник: по очереди, пока хватает предела.
+
+    claims — [(сумма, оплачено)]. Оплаченное не отбирают, даже если предел потом снизили."""
+    accepted, rest = [], limit
+    for amount, paid in claims:
+        part = max(paid, min(amount, max(ZERO, rest)))
+        accepted.append(part)
+        rest -= part
+    return accepted
