@@ -1,0 +1,307 @@
+// Единая спецификация архитектурной модели «Нордгард».
+// Нотация: C4 (Context, Container, Component, Code) + Deployment.
+// Цвета всех элементов заданы семантическими токенами темы LikeC4.
+
+specification {
+  // ----- C4: акторы и уровни -----
+  element actor {
+    notation "Актор C4"
+    style {
+      shape person
+      color slate
+      size small
+    }
+  }
+
+  element system {
+    notation "Система C4"
+    style {
+      shape rectangle
+      color primary
+      size large
+    }
+  }
+
+  element webapp {
+    notation "Контейнер C4 · SPA"
+    style {
+      shape browser
+      color blue
+    }
+  }
+
+  element webserver {
+    notation "Контейнер C4 · веб-сервер"
+    style {
+      shape component
+      color sky
+    }
+  }
+
+  element apiserver {
+    notation "Контейнер C4 · приложение"
+    style {
+      shape component
+      color green
+    }
+  }
+
+  element database {
+    notation "C4 · хранилище данных"
+    style {
+      shape storage
+      color gray
+      size large
+    }
+  }
+
+  // ----- C4: компоненты backend -----
+  element apiComponent {
+    notation "Компонент C4 · API"
+    style {
+      shape component
+      color blue
+    }
+  }
+
+  element securityComponent {
+    notation "Компонент C4 · безопасность"
+    style {
+      shape component
+      color gray
+    }
+  }
+
+  element serviceGroup {
+    notation "Группа компонентов · сервисы"
+    style {
+      shape rectangle
+      color green
+    }
+  }
+
+  element serviceComponent {
+    notation "Компонент C4 · сервис"
+    style {
+      shape component
+      color green
+    }
+  }
+
+  element agentGroup {
+    notation "Группа компонентов · агенты"
+    style {
+      shape rectangle
+      color amber
+    }
+  }
+
+  element agentComponent {
+    notation "Компонент C4 · агентный runtime"
+    style {
+      shape component
+      color amber
+    }
+  }
+
+  element agentRole {
+    notation "Агентная роль ведомства"
+    style {
+      shape agent
+      color amber
+      size small
+    }
+  }
+
+  element roleGroup {
+    notation "Группа агентных ролей"
+    style {
+      shape rectangle
+      color amber
+    }
+  }
+
+  element modelGroup {
+    notation "Группа компонентов · расчётная модель"
+    style {
+      shape rectangle
+      color indigo
+    }
+  }
+
+  element modelComponent {
+    notation "Компонент C4 · математическая модель"
+    style {
+      shape component
+      color indigo
+    }
+  }
+
+  element adapterGroup {
+    notation "Группа компонентов · адаптеры"
+    style {
+      shape rectangle
+      color secondary
+    }
+  }
+
+  element adapterComponent {
+    notation "Компонент C4 · адаптер"
+    style {
+      shape component
+      color secondary
+    }
+  }
+
+  element persistenceComponent {
+    notation "Компонент C4 · доступ к данным"
+    style {
+      shape component
+      color slate
+    }
+  }
+
+  element dataComponent {
+    notation "Компонент C4 · данные"
+    style {
+      shape storage
+      color gray
+    }
+  }
+
+  // ----- C4: компоненты frontend -----
+  element uiComponent {
+    notation "Компонент C4 · UI"
+    style {
+      shape component
+      color blue
+    }
+  }
+
+  element pageGroup {
+    notation "Группа экранов"
+    style {
+      shape rectangle
+      color blue
+    }
+  }
+
+  element stateComponent {
+    notation "Компонент C4 · состояние"
+    style {
+      shape component
+      color green
+    }
+  }
+
+  element clientComponent {
+    notation "Компонент C4 · API-клиент"
+    style {
+      shape component
+      color indigo
+    }
+  }
+
+  element localComponent {
+    notation "Компонент C4 · локальная логика"
+    style {
+      shape component
+      color amber
+    }
+  }
+
+  element browserStorage {
+    notation "Хранилище браузера"
+    style {
+      shape storage
+      color gray
+    }
+  }
+
+  // ----- C4 Code: элементы уровня кода -----
+  element codeComponent {
+    notation "C4 Code"
+    style {
+      shape rectangle
+      color muted
+      size xsmall
+    }
+  }
+
+  // ----- Deployment узлы -----
+  deploymentNode environment {
+    notation "Окружение"
+    style {
+      shape rectangle
+      color slate
+    }
+  }
+
+  deploymentNode host {
+    notation "Хост"
+    style {
+      shape rectangle
+      color gray
+    }
+  }
+
+  deploymentNode containerRuntime {
+    notation "Docker-контейнер"
+    style {
+      shape component
+      color green
+    }
+  }
+
+  deploymentNode networkZone {
+    notation "Сеть"
+    style {
+      shape rectangle
+      color sky
+    }
+  }
+
+  deploymentNode volumeNode {
+    notation "Том"
+    style {
+      shape storage
+      color gray
+    }
+  }
+
+  deploymentNode browserNode {
+    notation "Браузер"
+    style {
+      shape browser
+      color blue
+    }
+  }
+
+  // ----- Типы связей и их визуальная семантика -----
+  tag container
+
+  relationship http {
+    color blue
+    line solid
+  }
+
+  relationship sql {
+    color gray
+    line dashed
+  }
+
+  relationship event {
+    color amber
+    line dotted
+  }
+
+  relationship inproc {
+    color green
+    line solid
+  }
+
+  relationship local {
+    color secondary
+    line dashed
+  }
+}

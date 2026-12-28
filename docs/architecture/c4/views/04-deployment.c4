@@ -1,0 +1,50 @@
+views '04 · C4 – развёртывание' {
+  // =====================================================================
+  // Deployment. Docker Compose
+  // =====================================================================
+  deployment view deployment-compose {
+    title 'Deployment · Docker Compose'
+    order 1
+    description '''
+      **Развёртывание «Нордгарда» по `docker-compose.yml`.**
+
+      Docker-сервисы: `db` (PostgreSQL 15), `backend` (Uvicorn/FastAPI + Worker)
+      и `frontend` (nginx со статикой React SPA). Пользовательский браузер
+      исполняет SPA-контейнер и обращается к nginx; nginx проксирует `/api/`
+      на backend:8000, backend – к PostgreSQL:5432. Все host-порты привязаны
+      к 127.0.0.1: 5173 → frontend, 8000 → backend, 5433 → db.
+
+      `tests` и `postman` входят в профиль `tests`, в обычном `up` не стартуют.
+      Данные PostgreSQL хранятся в named volume `pgdata`. Явных сетей Compose
+      не объявляет – используется default bridge-сеть и DNS-имена сервисов.
+
+      Соответствие C4-контейнеров и Docker-сервисов:
+      web SPA → браузер; edge (nginx) → frontend; backend → backend; db → db.
+      См. [[view:c2-containers|C2 · Container]].
+    '''
+    routing ortho
+    include userPlace.**, dockerHost.**
+    exclude dockerHost.compose.composeNetwork.tests, dockerHost.compose.composeNetwork.postman
+    exclude * -> *
+    include * -> * where tag is #container
+    include dockerHost.compose.composeNetwork.tests -> dockerHost.compose.composeNetwork.db.dbInst
+    include dockerHost.compose.composeNetwork.postman -> dockerHost.compose.composeNetwork.backend.apiInst
+    include dockerHost.compose.composeNetwork.db.dbInst -> dockerHost.compose.pgdata
+
+    group 'Профиль tests: one-off, не входит в обычный up' {
+      color amber
+      border dashed
+      opacity 25%
+      include dockerHost.compose.composeNetwork.tests, dockerHost.compose.composeNetwork.postman
+    }
+
+    autoLayout LeftRight
+    style dockerHost.compose.composeNetwork.frontend { color sky }
+    style dockerHost.compose.composeNetwork.backend { color green }
+    style dockerHost.compose.composeNetwork.db { color gray }
+    style dockerHost.compose.composeNetwork.tests, dockerHost.compose.composeNetwork.postman { color muted;
+    opacity 55% }
+    style dockerHost.compose.pgdata { color gray }
+    style userPlace.browser { color blue }
+  }
+}
