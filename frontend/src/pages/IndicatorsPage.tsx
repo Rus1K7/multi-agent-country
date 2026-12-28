@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { catalogApi, type CatalogIndicator } from '../api/catalogClient';
-import { NumberField, SelectField, TextField } from '../components/fields';
+import { NumberField, SelectField, TextAreaField, TextField } from '../components/fields';
 import { Badge, Button, Card, CardHead, InfoNote, PageHeader } from '../components/ui';
 import { messageOf, useSend } from '../lib/actions';
 import { FIELDS, METHODS, PERIODS, gapText, partsFromText, partsToText, valueText, verdict } from '../lib/catalog';
@@ -9,6 +9,8 @@ import { moneyFromText } from '../lib/facts';
 import { formatNumber } from '../lib/money';
 import { ApiError } from '../types';
 import { useSeat } from './SeatShell';
+import '../knowledge.css';
+import '../agency-inbox.css';
 
 const STATUS: Record<CatalogIndicator['status'], { label: string; tone: Tone }> = {
   draft: { label: 'Нужны данные', tone: 'warning' },
@@ -17,13 +19,25 @@ const STATUS: Record<CatalogIndicator['status'], { label: string; tone: Tone }> 
   excluded: { label: 'Исключён', tone: 'neutral' },
 };
 const DIRECTIONS = { more: 'Чем больше, тем лучше', less: 'Чем меньше, тем лучше', watch: 'Только наблюдение' };
+const INTERVAL = { month: 'месяц', quarter: 'квартал', year: 'год' };
 
 /** Каталог показателей ведомства: паспорта, план и факт за месяц, квартал и год. */
 export default function IndicatorsPage() {
   const { user, leave } = useSeat();
   const [period, setPeriod] = useState('2027-Q1');
+  const [query, setQuery] = useState('');
   const [items, setItems] = useState<CatalogIndicator[] | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
+  const last = useRef<string | null>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (opened) {
+      last.current = opened;
+      back.current?.focus();
+    } else if (last.current) {
+      document.getElementById('indicator-' + last.current)?.focus();
+    }
+  }, [opened]);
   const [reload, setReload] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,23 +60,38 @@ export default function IndicatorsPage() {
 
   const mine = items?.some((item) => item.mine) ?? false;
   const current = items?.find((item) => item.code === opened);
+  const needle = query.trim().toLocaleLowerCase('ru');
+  const matches = items?.filter((item) =>
+    (item.code + ' ' + item.title).toLocaleLowerCase('ru').includes(needle),
+  ) ?? [];
   const saved = () => setReload((value) => value + 1);
   return (
-    <>
+    <div className="indicator-page">
       <PageHeader
-        title="Показатели"
-        description={mine
-          ? 'План и факт вносятся с той частотой, которая указана в паспорте. Квартал и год система считает сама.'
+        title={current?.mine ? current.title : 'Показатели'}
+        description={current?.mine ? `Показатель ${current.code} · ${current.unit}` : !items ? undefined : mine
+          ? 'Выберите показатель, чтобы внести план или факт. Итоги за квартал и год рассчитываются автоматически.'
           : 'Согласованные паспорта ведомств. Ряды по месяцам остаются у владельцев.'}
       />
       {error ? <InfoNote tone="danger" title="Не удалось выполнить действие">{error}</InfoNote> : null}
-      {items ? (
+      {!items && !error && <p role="status">Загружаем показатели…</p>}
+      {items && !current?.mine ? (
         <Card>
-          {mine ? (
-            <SelectField className="exchange-goals" label="Показать за" value={period} onValueChange={setPeriod}
-              options={PERIODS.map(({ value, label }) => ({ value, label }))} />
-          ) : null}
-          <div className="table-scroll exchange-table">
+          {items.length > 0 && (
+            <div className="indicator-tools">
+              <label className="field">
+                <span className="field-label">Поиск по показателям</span>
+                <input type="search" className="input" placeholder="Название или код"
+                  value={query} onChange={(event) => setQuery(event.target.value)} />
+              </label>
+              {mine && <SelectField className="exchange-goals" label="Показать за" value={period} onValueChange={setPeriod}
+                options={PERIODS.map(({ value, label }) => ({ value, label }))} />}
+            </div>
+          )}
+          {items.length > 0 && !matches.length && (
+            <p role="status">Таких показателей нет. <button className="text-link" type="button" onClick={() => setQuery('')}>Показать все</button></p>
+          )}
+          {matches.length > 0 && <div className="table-scroll exchange-table">
             <table className="data-table">
               <thead>
                 <tr>
@@ -73,28 +102,28 @@ export default function IndicatorsPage() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => {
+                {matches.map((item) => {
                   const result = verdict(item);
                   const hidden = item.plan === null;
                   return (
-                    <tr key={item.code} className={item.code === opened ? 'is-viewed' : ''}>
+                    <tr key={item.code}>
                       <th scope="row">
                         {item.mine ? (
-                          <button type="button" className="kg-link" onClick={() => setOpened(item.code === opened ? null : item.code)}>
+                          <button id={'indicator-' + item.code} type="button" className="kg-link" onClick={() => setOpened(item.code)}>
                             {item.title}
                           </button>
                         ) : item.title}
-                        <div className="muted-text">{item.code} · {item.unit} · {METHODS[item.method]}</div>
+                        <div className="muted-text">{item.code} · {item.unit} · {INTERVAL[item.size]}</div>
                       </th>
-                      <td>
+                      <td data-label="База и цель">
                         {formatNumber(item.base)}
                         <div className="muted-text">цель {formatNumber(item.target)}</div>
                       </td>
                       {mine ? (
                         <>
-                          <td>{valueText(item.plan)}<div className="muted-text">{gapText(item.plan)}</div></td>
-                          <td>{valueText(item.fact)}<div className="muted-text">{gapText(item.fact)}</div></td>
-                          <td>
+                          <td data-label="План">{valueText(item.plan)}<div className="muted-text">{gapText(item.plan)}</div></td>
+                          <td data-label="Факт">{valueText(item.fact)}<div className="muted-text">{gapText(item.fact)}</div></td>
+                          <td data-label="Итог">
                             {result ? <Badge tone={result.tone}>{result.label}</Badge> : null}
                             <div className="muted-text">
                               {item.execution_pct ? `${formatNumber(item.execution_pct)} % плана` : hidden ? 'считают реже' : ''}
@@ -102,7 +131,7 @@ export default function IndicatorsPage() {
                           </td>
                         </>
                       ) : null}
-                      <td>
+                      <td data-label="Паспорт">
                         <Badge tone={STATUS[item.status].tone}>{STATUS[item.status].label}</Badge>
                         {item.reason ? <div className="muted-text">{item.reason}</div> : null}
                       </td>
@@ -111,19 +140,22 @@ export default function IndicatorsPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </div>}
           {items.length ? null : <p className="muted-text">У ведомства «{user.agency_name}» своего каталога нет.</p>}
         </Card>
       ) : null}
       {current?.mine ? (
         <>
+          <button ref={back} type="button" className="btn btn--secondary btn--sm" onClick={() => setOpened(null)}>
+            ← Все показатели
+          </button>
           <ValueCard key={`value-${current.code}`} item={current} viewed={period} onSaved={saved} onError={report} />
           {current.in_plan ? null : (
             <PassportCard key={`passport-${current.code}-${current.version}`} item={current} onSaved={saved} onError={report} />
           )}
         </>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -158,9 +190,9 @@ function ValueCard({ item, viewed, onSaved, onError }: Shared & { viewed: string
   if (item.status === 'excluded') return null;
   return (
     <Card>
-      <CardHead title={item.title} subtitle={`${DIRECTIONS[item.direction]}. За квартал и год: ${METHODS[item.method]}.`} />
+      <CardHead title="План и факт" subtitle={`${DIRECTIONS[item.direction]}. Расчёт за квартал и год — ${METHODS[item.method]}.`} />
       <form className="exchange-riskform" onSubmit={(event) => void submit(event)}>
-        <div className="form-grid form-grid--3">
+        <div className="form-grid form-grid--4">
           <SelectField label="Период" value={period} onValueChange={setPeriod} disabled={sending}
             options={options.map(({ value, label }) => ({ value, label }))} />
           <SelectField label="Что вносим" value={kind} onValueChange={(value) => setKind(value as 'plan' | 'fact')} disabled={sending}
@@ -204,11 +236,12 @@ function PassportCard({ item, onSaved, onError }: Shared) {
   const [status, setStatus] = useState<string>(item.status === 'draft' ? 'training' : item.status);
   const [form, setForm] = useState<Record<string, string>>(() => ({
     ...Object.fromEntries(NUMBERS.map(({ name }) => [name, (item[name] ?? '').replace('.', ',')])),
-    source: item.version ? item.source : '',
+    source: item.status === 'draft' ? '' : item.source,
     reason: item.reason ?? '',
   }));
   const { sending, send, error } = useSend({ onSaved, onError });
   const excluded = status === 'excluded';
+  const needsSource = status === 'confirmed' && form.source.trim().toLocaleLowerCase('ru').startsWith('учебный пример');
   const wrong = NUMBERS.some(({ name }) => form[name].trim() && moneyFromText(form[name]) === undefined);
   const edit = (name: string) => (value: string) => setForm((previous) => ({ ...previous, [name]: value }));
 
@@ -225,7 +258,7 @@ function PassportCard({ item, onSaved, onError }: Shared) {
 
   return (
     <Card>
-      <CardHead title="Паспорт показателя" subtitle="Без базы, цели и источника показатель нельзя защищать. Если данных не будет, исключите его с обоснованием." />
+      <CardHead title="Паспорт показателя" subtitle={`Значения за ${INTERVAL[item.size]} · ${DIRECTIONS[item.direction]}`} />
       <form className="exchange-riskform" onSubmit={submit}>
         <div className="form-grid form-grid--3">
           <SelectField label="Состояние" value={status} onValueChange={setStatus} disabled={sending} options={[
@@ -238,16 +271,19 @@ function PassportCard({ item, onSaved, onError }: Shared) {
           ) : (
             <>
               {NUMBERS.map(({ name, label }) => (
-                <NumberField key={name} label={label} unit={item.unit} value={form[name]} onValueChange={edit(name)} disabled={sending}
+                <NumberField key={name} label={name === 'minimum' && item.direction === 'less' ? 'Допустимый максимум' : label} unit={item.unit} value={form[name]} onValueChange={edit(name)} disabled={sending}
                   required={name === 'base'} />
               ))}
-              <TextField label="Источник" value={form.source} onValueChange={edit('source')} disabled={sending} required />
             </>
           )}
         </div>
+        {!excluded && (
+          <TextAreaField label="Источник" value={form.source} onValueChange={edit('source')} disabled={sending} required
+            rows={3} error={needsSource ? 'Для подтверждения нужен источник ведомства' : undefined} />
+        )}
         <div className="card-footer-actions">
           <Button type="submit" variant="secondary"
-            disabled={sending || wrong || (excluded ? !form.reason.trim() : !form.source.trim() || !form.base.trim())}>
+            disabled={sending || wrong || needsSource || (excluded ? !form.reason.trim() : !form.source.trim() || !form.base.trim())}>
             {sending ? 'Сохраняем…' : 'Сохранить паспорт'}
           </Button>
         </div>

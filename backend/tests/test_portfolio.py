@@ -163,3 +163,22 @@ def test_gaps_stop_selection_before_search():
     assert (hours["status"], hours["gap"], hours["selected"]) == ("resource_gap", 5, [])
     assert _run(lambda i: i["projects"]["A"].update(savings=""))["errors"] == [
         {"path": "projects.A.savings"}]
+
+
+def test_report_balances_cash_and_hours():
+    """Числовые признаки T01–T08 сверх самого выбора победителя."""
+    base = _run(codes="AB")
+    assert base["balances"]["S3"] == "41.8"
+    assert base["progress"]["health"]["closed_pct"] == "60"
+    tie = _run(_b_income("24.40"), codes="AB")
+    assert tie["progress"]["health"]["closed_pct"] == "80"
+    assert _variant(tie, "A")["worst_effect"] == _variant(tie, "B")["worst_effect"] == "10"
+    hours = _run(_hours(70), codes="AB")
+    assert _variant(hours, "A")["violations"][0]["gap"] == "10"
+    late = _run(lambda i: i.update(june_limit="30"), codes="AB")
+    assert late["cash"][0]["required"] == "28.35"
+    assert _variant(late, "A")["violations"][0]["gap"] == "3.6"
+    assert _run(_limit("67.20"), codes="AB")["balances"]["S3"] == "0"
+    short = _run(_limit("67.19"), codes="AB")
+    assert short["balances"]["S3"] == "10.49"
+    assert _variant(short, "A")["violations"][0]["gap"] == "0.01"

@@ -40,7 +40,7 @@ def _found(conn, import_id):
 
 def get_import(user, import_id):
     finance_only(user)
-    with snapshot() as conn:
+    with snapshot(user) as conn:
         row = _found(conn, import_id)
         plan = load_plan(conn, row["plan_id"])
     current, data = plan["inputs"].get("income"), row["data"]
@@ -56,7 +56,7 @@ def get_import(user, import_id):
 
 def list_imports(user, plan_id):
     finance_only(user)
-    with connection() as conn:
+    with connection(user) as conn:
         load_plan(conn, plan_id)
         return {"items": imports_dao.for_plan(conn, plan_id)}
 

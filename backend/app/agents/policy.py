@@ -11,6 +11,6 @@ def check_grant(policies, event, now):
                 and event["payload"].get("territory") in grant["territories"]
                 and parse_time(grant["valid_from"]) <= now < parse_time(grant["valid_until"])):
             if set(event["payload"]) <= set(grant["fields"]):
-                return
+                return grant
             raise Rejected("forbidden_field")
     raise Rejected("no_grant")

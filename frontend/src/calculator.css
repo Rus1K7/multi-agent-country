@@ -1,0 +1,1040 @@
+/* Рабочее место калькулятора */
+.ng-work.ng-calculator {
+  display: block;
+  --calc-wide: calc(100% - 2 * clamp(24px, 2.4vw, 72px));
+  --ink: #172334;
+  --navy: var(--ink);
+  --muted: #566477;
+  --border: #dce2e9;
+  --surface: #fff;
+  --surface-2: #f5f7fa;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.calc-width,
+.ng-calculator.ng-work .main {
+  width: var(--calc-wide);
+  max-width: none;
+  margin-inline: auto;
+}
+.ng-calculator.ng-work .main {
+  padding: 20px 0 32px;
+  min-width: 0;
+}
+.calc-head {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.calc-mast {
+  background: var(--ink);
+  color: white;
+}
+.calc-mast .calc-width,
+.calc-back,
+.calc-mode,
+.calc-route,
+.calc-route nav,
+.calc-route a,
+.calc-context,
+.calc-panels,
+.calc-actions,
+.calc-foot,
+.calc-next,
+.calc-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.calc-mast .calc-width {
+  min-height: 56px;
+  gap: 20px;
+}
+.calc-mast strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+.calc-back,
+.calc-mode {
+  color: white;
+  background: transparent;
+  padding: 8px 12px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 8px;
+  border: 1px solid #fff6;
+  border-radius: 8px;
+}
+.calc-back svg {
+  transform: rotate(180deg);
+}
+.calc-mode {
+  margin-left: auto;
+  border-color: transparent;
+}
+.calc-mast :focus-visible {
+  outline: 2px solid white;
+}
+.calc-back:hover,
+.calc-mode:hover {
+  color: white;
+  background: #fff2;
+}
+.calc-route {
+  min-height: 52px;
+  gap: 8px;
+}
+.calc-route nav {
+  gap: 24px;
+  margin-right: auto;
+}
+.calc-route a {
+  min-height: 52px;
+  color: var(--muted);
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.calc-route a span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.calc-route a[aria-current],
+.calc-route a:hover {
+  color: var(--teal-dark);
+}
+.calc-route a[aria-current] {
+  box-shadow: inset 0 -3px var(--teal);
+}
+.calc-route a[aria-current] span {
+  background: var(--teal);
+  color: white;
+  border-color: var(--teal);
+}
+.calc-route select.input {
+  display: none;
+}
+.calc-context {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.calc-name {
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.calc-name strong {
+  display: block;
+  font-size: 15px;
+}
+.calc-name small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.calc-actions {
+  gap: 8px;
+}
+.calc-foot {
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  gap: 12px 24px;
+  padding: 20px 0 28px;
+  color: var(--muted);
+}
+.calc-foot a,
+.calc-foot button {
+  text-decoration: none;
+  color: var(--teal-dark);
+  font-weight: 500;
+}
+.ng-calculator button.text-link {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.ng-calculator .data-table .variant-details {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.ng-calculator .data-table .variant-details .effects-grid {
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+}
+.calc-foot a:hover,
+.calc-foot button:hover {
+  text-decoration: underline;
+}
+.calc-panels,
+.calc-next,
+.calc-pick,
+.calc-foot {
+  flex-wrap: wrap;
+}
+.calc-panels {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.calc-panels button {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 14px;
+  padding: 8px 16px;
+  min-height: 40px;
+}
+.calc-panels button:hover {
+  border-color: var(--teal-line);
+  color: var(--teal);
+}
+.calc-panels button[aria-pressed='true'] {
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  border-color: var(--teal-line);
+  font-weight: 600;
+}
+.calc-next {
+  gap: 20px;
+}
+.ng-calculator .page-head {
+  align-items: center;
+  margin-bottom: 16px;
+}
+.ng-calculator .page-title {
+  font-size: 24px;
+}
+.ng-calculator .page-description {
+  font-size: 14px;
+  max-width: 972px;
+  margin-top: 4px;
+}
+.ng-calculator .page-actions {
+  flex-wrap: wrap;
+}
+.ng-calculator .card {
+  padding: 20px;
+  min-width: 0;
+}
+.ng-calculator .card-head {
+  margin-bottom: 16px;
+}
+.ng-calculator .card-title {
+  font-size: 18px;
+}
+.ng-calculator .card-subtitle,
+.ng-calculator .stat-note {
+  font-size: 14px;
+}
+.ng-calculator .calc-totals {
+  margin-bottom: 20px;
+}
+.ng-calculator .recommended-project:only-child {
+  grid-column: 1/-1;
+}
+.ng-calculator .limit-bars {
+  gap: 12px;
+  padding: 8px 0;
+}
+.ng-calculator .limit-bar {
+  flex: 1 1 48px;
+  min-width: 0;
+}
+.ng-calculator .limit-bar-value {
+  overflow-wrap: anywhere;
+}
+.ng-calculator .data-table .variant-reason {
+  min-width: 0;
+}
+.ng-calculator .result-scenario-table :is(td, th):nth-child(n + 3) {
+  text-align: right;
+}
+.ng-calculator .stat-label {
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: normal;
+  font-size: 14px;
+}
+.ng-calculator .stat-card {
+  background: white;
+  border-color: var(--border);
+}
+.ng-calculator .stat-card--highlight {
+  background: var(--teal-soft);
+  border-color: var(--teal-line);
+}
+.ng-calculator .calc-totals .stat-value {
+  font-size: 24px;
+}
+.ng-calculator .data-table thead th {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+  white-space: normal;
+  background: #f6f7f9;
+}
+.ng-calculator .data-table tbody :is(th, td) {
+  vertical-align: middle;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 12px 12px;
+}
+.ng-calculator .data-table .is-viewed {
+  background: var(--teal-soft);
+}
+.ng-calculator
+  .data-table
+  :is(.scenario-description, .scenario-table-code span, .obligation-dates, .obligation-basis) {
+  font-size: 14px;
+  color: var(--muted);
+}
+.ng-calculator .data-table .view-button {
+  min-height: 36px;
+  border: 1px solid var(--teal-line);
+  color: var(--teal-dark);
+  background: var(--surface);
+}
+.ng-calculator .data-table .view-button:hover {
+  background: var(--teal-soft);
+}
+.ng-calculator .scenario-table .view-button {
+  white-space: nowrap;
+}
+.ng-calculator .data-table :is(.view-button, .checkbox-inline) {
+  font-size: 14px;
+}
+.ng-calculator .scenario-table thead th:last-child,
+.ng-calculator .obligations-table thead th:nth-child(n + 3):nth-child(-n + 5) {
+  text-align: right;
+}
+.ng-calculator .scenario-table thead th:last-child {
+  width: 160px;
+}
+.ng-calculator .editor-section .form-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.ng-calculator .editor-section .field-label {
+  font-size: 14px;
+}
+.ng-calculator .editor-section .field-hint {
+  font-size: 12px;
+}
+.ng-calculator .editor-section .income-table .input--cell {
+  font-size: 14px;
+  min-width: 92px;
+}
+.ng-calculator .editor-section .budget-mini-summary {
+  margin-top: 24px;
+}
+
+.ng-calculator
+  :is(
+    strong,
+    b,
+    .btn,
+    .page-title,
+    .card-title,
+    .stat-value,
+    .limit-bar-value,
+    .empty-title,
+    .project-code,
+    .data-table tbody th,
+    .recommended-project h3
+  ) {
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.ng-calculator
+  :is(
+    .kicker,
+    .scenario-chips-label,
+    .history-run-values small,
+    .recommended-project-kicker,
+    .recommended-metrics span,
+    .limit-bar-label,
+    .form-readonly-label
+  ) {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.ng-calculator
+  :is(
+    .badge,
+    .field-hint,
+    .history-run-meta,
+    .checks-table code,
+    .muted-text,
+    .chart-legend,
+    .obligation-kind
+  ) {
+  font-size: 12px;
+}
+.ng-calculator :is(.history-run-values strong, .data-table .muted-text, .card-subtitle, .stat-note) {
+  font-size: 14px;
+}
+.ng-calculator :is(.btn, .input, .view-button, .table-scroll) {
+  border-radius: 8px;
+}
+.ng-calculator :is(.btn, .view-button, .icon-btn) {
+  gap: 8px;
+  min-height: 36px;
+}
+.ng-calculator :is(.card, .empty-state, .stat-card) {
+  border-radius: 12px;
+  box-shadow: none;
+}
+.ng-calculator .empty-state {
+  max-width: none;
+  padding: 32px;
+  text-align: left;
+  border: 1px solid var(--border);
+  margin: 20px 0;
+}
+.ng-calculator .empty-icon {
+  display: none;
+}
+.ng-calculator .empty-title {
+  font-size: 20px;
+}
+.ng-calculator .empty-description {
+  margin: 0 0 20px;
+  max-width: 68ch;
+}
+.ng-calculator .empty-actions {
+  justify-content: start;
+  gap: 8px;
+}
+.ng-calculator .scenario-chips {
+  gap: 8px 16px;
+}
+.ng-calculator .scenario-chips-label {
+  font-size: 14px;
+}
+.ng-calculator .scenario-chip {
+  background: none;
+  border: none;
+  padding: 0;
+  gap: 8px;
+  font-size: 14px;
+}
+.ng-calculator .scenario-chip strong {
+  color: var(--ink);
+}
+.ng-calculator .calc-ledger {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ng-calculator .calc-ledger .stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px;
+  border: 0;
+  border-radius: 0;
+}
+.ng-calculator .calc-ledger .stat-card + .stat-card {
+  border-left: 1px solid var(--border);
+}
+.ng-calculator .stat-value {
+  font-size: 24px;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.ng-calculator .stat-card--highlight .stat-value {
+  color: var(--teal-dark);
+}
+.ng-calculator .calc-ledger .stat-note {
+  margin-bottom: auto;
+}
+.ng-calculator .calc-totals {
+  gap: 12px;
+}
+.ng-calculator .toast {
+  box-shadow: 0 2px 8px #17233417;
+}
+.ng-calculator
+  .data-table
+  tbody
+  :is(.scenario-description, .scenario-table-code span, .obligation-dates, .obligation-basis) {
+  font-size: 14px;
+}
+.ng-calculator .data-table th {
+  padding: 12px;
+}
+.ng-calculator .data-table .numeric-cell,
+.ng-calculator .project-table thead th:is(:nth-child(4), :nth-child(6), :nth-child(7)),
+.ng-calculator .cash-table thead th:not(:first-child) {
+  text-align: right;
+}
+.ng-calculator .limit-bar-track {
+  background: var(--surface-2);
+  border-radius: 4px 4px 0 0;
+  width: min(44px, 100%);
+}
+.ng-calculator .limit-bar-fill {
+  transition: none;
+  border-radius: 4px 4px 0 0;
+}
+.ng-calculator .limit-bar-label {
+  font-size: 14px;
+}
+.calc-limit-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding-top: 16px;
+  font-size: 14px;
+}
+.calc-limit-total strong {
+  font-size: 20px;
+  color: var(--teal-dark);
+}
+.ng-calculator .recommended-project {
+  background: var(--surface);
+  border-radius: 8px;
+}
+.ng-calculator .history-list {
+  gap: 0;
+  border-block: 1px solid var(--border);
+}
+.ng-calculator .history-run {
+  background: var(--surface);
+  border: none;
+  border-radius: 0;
+  padding: 16px 8px;
+  align-items: center;
+}
+.ng-calculator .history-run + .history-run {
+  border-top: 1px solid var(--border);
+}
+.ng-calculator .history-run:has(input:checked),
+.ng-calculator .history-run.is-detail {
+  background: var(--teal-soft);
+}
+.ng-calculator .history-run-actions,
+.ng-calculator .checks-links {
+  gap: 8px;
+}
+.ng-calculator .checks-table code {
+  color: var(--muted);
+}
+.ng-calculator .checks-table .badge--success {
+  background: none;
+  border: none;
+  color: var(--muted);
+}
+.ng-calculator .checks-table .badge--success svg {
+  color: var(--success);
+}
+.ng-calculator :is(.checks-links, .calc-panels) .btn {
+  white-space: normal;
+}
+.ng-calculator :is(button, a, select, input):focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.ng-calculator .calc-mast :focus-visible {
+  outline-color: white;
+}
+@media (min-width: 1121px) {
+  .ng-calculator .history-run-main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 4px 16px;
+  }
+  .ng-calculator .history-run-meta {
+    margin: 0;
+  }
+  .ng-calculator .history-run-values {
+    grid-area: 1/2/3/3;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    text-align: right;
+    gap: 12px;
+    margin: 0;
+  }
+}
+@media (max-width: 1120px) {
+  .ng-calculator .calc-ledger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ng-calculator .calc-ledger .stat-card:last-child {
+    grid-column: 1/-1;
+  }
+  .ng-calculator .calc-ledger .stat-card:nth-child(odd) {
+    border-left: 0;
+  }
+  .ng-calculator .calc-ledger .stat-card:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 1120px) {
+  .calc-route nav {
+    gap: 16px;
+  }
+  .calc-route a span {
+    display: none;
+  }
+  .ng-calculator .editor-section .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .calc-route nav {
+    display: none;
+  }
+  .calc-route select.input {
+    display: block;
+    width: auto;
+    min-width: 0;
+    margin-right: auto;
+    height: 36px;
+  }
+  .ng-calculator .calc-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ng-calculator .calc-totals .stat-value {
+    font-size: 21px;
+  }
+}
+@media (max-width: 720px) {
+  .ng-calculator .empty-state {
+    padding: 20px;
+  }
+  .ng-calculator .empty-actions .btn {
+    width: 100%;
+  }
+  .ng-calculator .calc-ledger .stat-card {
+    padding: 12px;
+  }
+  .ng-calculator .calc-ledger :is(.stat-note, .stat-label, .text-link) {
+    font-size: 12px;
+  }
+  .ng-calculator .calc-ledger .stat-value {
+    font-size: 20px;
+  }
+  .ng-calculator .history-run {
+    gap: 8px;
+    align-items: start;
+    padding-inline: 0;
+  }
+  .ng-calculator .history-run-actions {
+    grid-column: 1/-1;
+    justify-content: start;
+  }
+
+  .ng-calculator .scenario-chips {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .ng-calculator .scenario-chips-label {
+    grid-column: 1/-1;
+  }
+  .ng-calculator .scenario-chip {
+    flex-direction: column;
+    align-items: start;
+    font-size: 12px;
+    gap: 0;
+  }
+  .ng-calculator .project-table.data-table:not(.compare-table) tbody tr {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ng-calculator .project-table .project-code {
+    max-width: 60px;
+    height: auto;
+    min-height: 28px;
+    overflow-wrap: anywhere;
+  }
+  .ng-calculator .project-table tbody td:nth-child(2) {
+    grid-column: 2/-1;
+  }
+  .ng-calculator .project-table tbody td:nth-child(odd) {
+    grid-column: 1/3;
+  }
+  .ng-calculator .project-table tbody td:nth-child(3)::before {
+    content: 'Ведомство';
+  }
+  .ng-calculator .project-table tbody td:nth-child(5)::before {
+    content: 'Территория';
+  }
+
+  .ng-calculator .obligations-table tbody td:nth-child(6) {
+    grid-column: 1/-1;
+  }
+  .ng-calculator .obligations-table tbody td:last-child {
+    grid-area: 4/2;
+  }
+  .ng-calculator .calc-panels button {
+    font-size: 13px;
+  }
+
+  .ng-calculator .dialog-inner:has(.calc-leave-note) .dialog-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ng-work.ng-calculator {
+    --calc-wide: calc(100% - 24px);
+  }
+  .calc-mast .calc-width {
+    min-height: 56px;
+    gap: 8px;
+  }
+  .calc-mast strong {
+    font-size: 15px;
+    line-height: 1.16;
+  }
+  .calc-mode,
+  .calc-back {
+    padding: 8px;
+    gap: 4px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .calc-route {
+    gap: 4px;
+  }
+  .calc-route select.input {
+    font-size: 13px;
+    flex: 1;
+    padding-inline: 4px;
+  }
+  .calc-route .btn {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .calc-route .btn svg,
+  .calc-mode svg {
+    display: none;
+  }
+  .calc-context {
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .calc-name {
+    flex-basis: 100%;
+  }
+  .calc-name strong,
+  .calc-name small {
+    font-size: 14px;
+  }
+  .calc-actions {
+    margin-left: auto;
+  }
+  .calc-actions .btn {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .ng-calculator.ng-work .main {
+    padding-top: 16px;
+  }
+  .ng-calculator .page-title {
+    font-size: 22px;
+  }
+  .ng-calculator .page-description {
+    font-size: 14px;
+  }
+  .ng-calculator .page-head {
+    align-items: stretch;
+    gap: 8px;
+  }
+  .ng-calculator .page-actions .btn {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .calc-panels {
+    gap: 4px;
+  }
+  .calc-panels button {
+    flex: 1 0 auto;
+    padding: 8px 8px;
+    font-size: 14px;
+  }
+  .ng-calculator .card {
+    padding: 16px;
+  }
+  .ng-calculator .card-title {
+    font-size: 17px;
+  }
+  .ng-calculator .calc-totals {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .ng-calculator .calc-totals .stat-card {
+    padding: 12px;
+  }
+  .ng-calculator .calc-totals .stat-label,
+  .ng-calculator .calc-totals .stat-note {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .ng-calculator .editor-section .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .ng-calculator .data-table:not(.compare-table) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .ng-calculator .data-table:not(.compare-table) thead {
+    position: absolute;
+    clip-path: inset(100%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .ng-calculator .data-table:not(.compare-table) :is(tbody, tfoot) {
+    display: block;
+  }
+  .ng-calculator .data-table:not(.compare-table) tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ng-calculator .data-table:not(.compare-table) tr > :is(td, th) {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .ng-calculator .data-table:not(.compare-table) :is(tfoot tr, tbody tr:last-child) {
+    border-bottom: none;
+  }
+  .ng-calculator .data-table:not(.compare-table) tfoot tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: #f6f7f9;
+  }
+  .ng-calculator .data-table:not(.compare-table) tfoot td:empty {
+    display: none;
+  }
+  .ng-calculator .scenario-table td:nth-child(2) {
+    grid-area: 1/1;
+  }
+  .ng-calculator .scenario-table td:nth-child(1) {
+    grid-area: 1/2;
+    justify-self: end;
+  }
+  .ng-calculator .scenario-table .scenario-description,
+  .ng-calculator :is(.obligations-table, .income-table) tbody th,
+  .ng-calculator .obligations-table tbody td:nth-child(2) {
+    grid-column: span 2;
+  }
+  .ng-calculator .data-table td::before {
+    display: block;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .ng-calculator .scenario-table tbody td:last-child::before {
+    content: 'Лимит';
+  }
+  .ng-calculator .obligations-table tbody td:nth-child(3)::before {
+    content: 'Объём × тариф';
+  }
+  .ng-calculator .obligations-table tbody td:nth-child(4)::before {
+    content: 'Фиксированная часть';
+  }
+  .ng-calculator .obligations-table tbody td:nth-child(5)::before {
+    content: 'Итого';
+  }
+  .ng-calculator .obligations-table tbody td:last-child {
+    justify-self: end;
+  }
+  .ng-calculator .income-table tbody td:nth-child(2):not([colspan])::before {
+    content: 'База';
+  }
+  .ng-calculator .income-table tbody td:nth-child(3):not(:last-child)::before {
+    content: 'Ставка';
+  }
+  .ng-calculator .income-table tbody td:nth-child(4)::before {
+    content: 'Собираемость';
+  }
+  .ng-calculator .income-table tbody td:last-child::before {
+    content: 'Сумма';
+  }
+  .ng-calculator .project-table tbody td:nth-child(4)::before {
+    content: 'Стоимость';
+  }
+  .ng-calculator .project-table tbody td:nth-child(6)::before {
+    content: 'Ресурс';
+  }
+  .ng-calculator .project-table tbody td:nth-child(7)::before {
+    content: 'Прирост';
+  }
+
+  .ng-calculator .data-table:not(.compare-table) tr > th {
+    font-weight: 600;
+  }
+  .ng-calculator .data-table:not(.compare-table) tfoot th,
+  .ng-calculator .data-table:not(.compare-table) tfoot .numeric-cell,
+  .ng-calculator
+    :is(.result-scenario-table, .facts-table, .cash-table, .distribution-table, .checks-table)
+    tbody
+    th,
+  .ng-calculator .variant-details-row td,
+  .ng-calculator .variants-table .variant-reason,
+  .ng-calculator .checks-table tbody td:nth-child(2) {
+    grid-column: span 2;
+  }
+  .ng-calculator .variant-details-row .variant-details {
+    gap: 12px;
+    padding: 4px;
+  }
+  .ng-calculator .income-table .cell-with-unit input.input--cell {
+    min-width: 0;
+    width: 100%;
+  }
+  .ng-calculator .calc-panels:has(button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ng-calculator .page-actions:has(.btn:nth-child(2):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ng-calculator .page-actions .btn {
+    white-space: normal;
+    height: auto;
+  }
+  .ng-calculator .compare-table tr > :is(td, th) {
+    font-size: 12px;
+    padding: 8px;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .ng-calculator .compare-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .ng-calculator .calc-next {
+    gap: 16px;
+  }
+  .ng-calculator .data-table .numeric-cell {
+    font-weight: 500;
+  }
+  .ng-calculator .data-table tr > .variant-reason {
+    font-size: 14px;
+  }
+  .ng-calculator .result-scenario-table tbody td:nth-child(2)::before {
+    content: 'Ставка';
+  }
+  .ng-calculator .result-scenario-table tbody td:nth-child(3)::before {
+    content: 'Лимит';
+  }
+  .ng-calculator .result-scenario-table tbody td:nth-child(4)::before {
+    content: 'Стоимость набора';
+  }
+  .ng-calculator .result-scenario-table tbody td:nth-child(5)::before {
+    content: 'Выгода';
+  }
+  .ng-calculator .result-scenario-table tbody td:nth-child(6)::before {
+    content: 'Эффект';
+  }
+  .ng-calculator .result-scenario-table tbody td:nth-child(7)::before {
+    content: 'Остаток';
+  }
+  .ng-calculator .facts-table tbody td:nth-child(2)::before {
+    content: 'Сценарий';
+  }
+  .ng-calculator .facts-table tbody td:nth-child(3)::before {
+    content: 'Дата';
+  }
+  .ng-calculator .facts-table tbody td:nth-child(4)::before {
+    content: 'Прогноз';
+  }
+  .ng-calculator .facts-table tbody td:nth-child(5)::before {
+    content: 'Факт';
+  }
+  .ng-calculator .facts-table tbody td:nth-child(6)::before {
+    content: 'Отклонение';
+  }
+  .ng-calculator .facts-table tbody td:nth-child(7)::before {
+    content: 'Источник';
+  }
+  .ng-calculator .checks-table tbody td:nth-child(3)::before {
+    content: 'Ожидание';
+  }
+  .ng-calculator .checks-table tbody td:nth-child(4)::before {
+    content: 'Фактически';
+  }
+  .ng-calculator .cash-table tbody td:nth-child(2)::before {
+    content: 'Доступно';
+  }
+  .ng-calculator .cash-table tbody td:nth-child(3)::before {
+    content: 'Фиксированные';
+  }
+  .ng-calculator .cash-table tbody td:nth-child(4)::before {
+    content: 'Гибкие';
+  }
+  .ng-calculator .cash-table tbody td:nth-child(5)::before {
+    content: 'Проценты';
+  }
+  .ng-calculator .distribution-table tbody td:nth-child(2)::before {
+    content: 'Статья';
+  }
+  .ng-calculator .distribution-table tbody td:nth-child(3)::before {
+    content: 'Территория';
+  }
+  .ng-calculator .distribution-table tbody td:nth-child(4)::before {
+    content: 'Дата платежа';
+  }
+  .ng-calculator .distribution-table tbody td:nth-child(5)::before {
+    content: 'Сумма';
+  }
+  .ng-calculator .variants-table tbody td:nth-child(3)::before {
+    content: 'Стоимость';
+  }
+  .ng-calculator .variants-table tbody td:nth-child(4)::before {
+    content: 'Часы';
+  }
+  .ng-calculator .variants-table tbody td:nth-child(5)::before {
+    content: 'Услуга';
+  }
+  .ng-calculator .variants-table tbody td:nth-child(6)::before {
+    content: 'Худший эффект';
+  }
+  .ng-calculator .cash-table tbody td:nth-child(6):nth-last-child(3)::before {
+    content: 'Итого за дату';
+  }
+  .ng-calculator .cash-table tbody td:nth-last-child(2)::before {
+    content: 'Накоплено';
+  }
+  .ng-calculator .cash-table tbody td:last-child::before {
+    content: 'Остаток';
+  }
+  .ng-calculator .chart-caption::after {
+    content: 'Прокрутите график вправо, чтобы увидеть конец года →';
+    color: var(--muted);
+    font-size: 12px;
+    flex-basis: 100%;
+  }
+}

@@ -60,15 +60,15 @@ export function Risks({ disabled, onError }: { disabled: boolean; onError: (reas
   }
 
   return (
-    <Card>
+    <Card className="risk-register">
       <CardHead
         title="Риски ведомства"
         subtitle={`${list.method.name}. Баллы показывают срочность реакции и в расчёт бюджета не входят.`}
-        actions={
+        actions={editing ? undefined : (
           <Button variant="secondary" size="sm" onClick={() => setEditing({ risk: EMPTY, version: 0 })} disabled={disabled}>
             Добавить риск
           </Button>
-        }
+        )}
       />
       {editing ? (
         <RiskForm
@@ -84,7 +84,7 @@ export function Risks({ disabled, onError }: { disabled: boolean; onError: (reas
           }}
         />
       ) : null}
-      {list.items.length ? (
+      {!editing && list.items.length ? (
         <div className="table-scroll">
           <table className="data-table">
             <thead>
@@ -105,12 +105,12 @@ export function Risks({ disabled, onError }: { disabled: boolean; onError: (reas
                       {risk.code} · {risk.category}{risk.project_code ? ` · проект ${risk.project_code}` : ''}
                     </div>
                   </th>
-                  <td className="exchange-score">{score(risk.assessment)}</td>
-                  <td>
+                  <td data-label="Оценка" className="exchange-score">{score(risk.assessment)}</td>
+                  <td data-label="Мера и срок">
                     {risk.measure ?? '—'}
-                    {risk.owner_name ? <div className="muted-text">{risk.owner_name}, до {risk.review_date?.split('-').reverse().join('.')}</div> : null}
+                    {risk.owner_name || risk.review_date ? <div className="muted-text">{[risk.owner_name, risk.review_date && `до ${risk.review_date.split('-').reverse().join('.')}`].filter(Boolean).join(' · ')}</div> : null}
                   </td>
-                  <td>
+                  <td data-label="Что дальше">
                     {NEXT_STEPS[risk.assessment.next_step]}
                     {risk.assessment.check_required ? <div>Угроза гарантии: проверка обязательна.</div> : null}
                   </td>
@@ -127,7 +127,7 @@ export function Risks({ disabled, onError }: { disabled: boolean; onError: (reas
       ) : editing ? null : (
         <p className="muted-text">Рисков пока нет.</p>
       )}
-      {list.shared?.length ? (
+      {!editing && list.shared?.length ? (
         <section className="exchange-shared">
           <h3>Сводки других ведомств</h3>
           <ul className="exchange-decisions">
@@ -195,26 +195,40 @@ function RiskForm({
 
   return (
     <form className="exchange-riskform" onSubmit={(event) => void submit(event)}>
-      <div className="form-grid form-grid--3">
-        <TextField label="Код" value={risk.code} onValueChange={(code) => patch({ code: code.toUpperCase() })}
-          disabled={locked || version > 0} hint="Латинские буквы, цифры и дефис" required />
-        <TextField label="Что может случиться" value={risk.event} onValueChange={(event) => patch({ event })} disabled={locked} required />
-        <SelectField label="Категория" value={risk.category} onValueChange={(category) => patch({ category })}
-          options={CATEGORIES.map((value) => ({ value, label: value }))} disabled={locked} />
-        <NumberField label="Вероятность" unit="%" value={risk.probability_pct ?? ''}
-          onValueChange={(value) => patch({ probability_pct: value || null })} disabled={locked}
-          hint="Нет истории — оставьте пустым" />
-        <TextField label="Основание вероятности" {...text('probability_basis')} />
-        <SelectField label="Последствие" value={String(risk.impact_class ?? '')}
-          onValueChange={(value) => patch({ impact_class: value ? Number(value) : null })} disabled={locked}
-          options={[
-            { value: '', label: 'не оценено' },
-            { value: '1', label: '1 — в пределах запаса' },
-            { value: '2', label: '2 — нужно перераспределение' },
-            { value: '3', label: '3 — срывает гарантию или срок' },
-          ]} />
-        <TextField label="Возможный ущерб по сценариям, млн" value={damages} disabled={locked}
-          onValueChange={(value) => { key.reset(); setDamages(value); }} hint="Через точку с запятой: 10; 35" />
+      <fieldset>
+        <legend>{version ? 'Изменить риск' : 'Новый риск'}</legend>
+        <div className="form-grid form-grid--3">
+          <TextField label="Код" value={risk.code} onValueChange={(code) => patch({ code: code.toUpperCase() })}
+            disabled={locked || version > 0} hint="Латинские буквы, цифры и дефис" required />
+          <TextField label="Что может случиться" value={risk.event} onValueChange={(event) => patch({ event })} disabled={locked} required />
+          <SelectField label="Категория" value={risk.category} onValueChange={(category) => patch({ category })}
+            options={CATEGORIES.map((value) => ({ value, label: value }))} disabled={locked} />
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Вероятность и ущерб</legend>
+        <div className="form-grid form-grid--4">
+          <NumberField label="Вероятность" unit="%" value={risk.probability_pct ?? ''}
+            onValueChange={(value) => patch({ probability_pct: value || null })} disabled={locked}
+            hint="Нет истории — оставьте пустым" />
+          <TextField label="Основание вероятности" {...text('probability_basis')} />
+          <SelectField label="Последствие" value={String(risk.impact_class ?? '')}
+            onValueChange={(value) => patch({ impact_class: value ? Number(value) : null })} disabled={locked}
+            options={[
+              { value: '', label: 'не оценено' },
+              { value: '1', label: '1 — в пределах запаса' },
+              { value: '2', label: '2 — нужно перераспределение' },
+              { value: '3', label: '3 — срывает гарантию или срок' },
+            ]} />
+          <TextField label="Ущерб по сценариям, млн" value={damages} disabled={locked}
+            onValueChange={(value) => { key.reset(); setDamages(value); }} hint="Через точку с запятой: 10; 35" />
+        </div>
+        <CheckboxField label="Угрожает гарантированному минимуму" checked={risk.threatens_guarantee}
+          onChange={(threatens_guarantee) => patch({ threatens_guarantee })} disabled={locked} />
+      </fieldset>
+      <fieldset>
+        <legend>Как снизить риск</legend>
+        <div className="form-grid form-grid--3">
         <TextField label="Ответственный" {...text('owner_name')} />
         <div className="field">
           <label htmlFor="risk-review" className="field-label">Срок пересмотра</label>
@@ -225,10 +239,9 @@ function RiskForm({
         </div>
         <TextAreaField label="Мера" {...text('measure')} rows={2} />
         <TextAreaField label="Остаточный риск" {...text('residual')} rows={2} />
-        <TextAreaField label="Сводка для Минфина" {...text('shared_summary')} rows={2} hint="Только это увидят вне ведомства" />
+        <TextAreaField className="risk-summary" label="Сводка для Минфина" {...text('shared_summary')} rows={2} hint="Минфин получит сводку и оценку риска" />
       </div>
-      <CheckboxField label="Угрожает гарантированному минимуму" checked={risk.threatens_guarantee}
-        onChange={(threatens_guarantee) => patch({ threatens_guarantee })} disabled={locked} />
+      </fieldset>
       {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
       <div className="card-footer-actions">
         <Button type="submit" disabled={locked || !risk.code || !risk.event}>{saving ? 'Сохраняем…' : 'Сохранить риск'}</Button>

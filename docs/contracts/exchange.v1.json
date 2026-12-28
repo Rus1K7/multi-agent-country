@@ -1,0 +1,58 @@
+{
+  "$schema": "exchange.v1.schema.json",
+  "version": "1.0",
+  "messages": {
+    "flow": "flow.json", "forbidden": "forbidden_event.json",
+    "envelope": "event.schema.json", "payloads": "stage2.schema.json",
+    "request": "e1", "waiting": "e4", "response": "e2",
+    "allowed": "e3", "insufficient": "e5", "denied": "e6"
+  },
+  "graph": {
+    "root": "risk:OUTAGE", "version": 1, "complete": false,
+    "nodes": [
+      {"id": "risk:OUTAGE", "kind": "risk", "title": "Сбой", "attrs": {}},
+      {"id": "project:B", "kind": "project", "title": "Проект Б", "attrs": {}},
+      {"id": "kpi:HEALTH01", "kind": "kpi", "title": "Наблюдение после выписки", "attrs": {}},
+      {"id": "agency:HEALTH", "kind": "agency", "title": "Минздрав", "attrs": {}}
+    ],
+    "edges": [
+      {"id": 1, "relation": "affects", "from": "risk:OUTAGE", "to": "project:B", "since": 1,
+       "title": "угрожает проекту", "reverse_title": "под угрозой риска", "note": null},
+      {"id": 2, "relation": "changes", "from": "project:B", "to": "kpi:HEALTH01", "since": 1,
+       "title": "меняет показатель", "reverse_title": "зависит от проекта", "note": null},
+      {"id": 3, "relation": "owned_by", "from": "kpi:HEALTH01", "to": "agency:HEALTH", "since": 1,
+       "title": "за показатель отвечает", "reverse_title": "отвечает за показатель", "note": null}
+    ]
+  },
+  "state": {
+    "agency": "SCIENCE", "step": 2, "sent": [], "received": ["e1"],
+    "projects": {"B": {
+      "accepted_count": {"value": 0, "rule": "S04"},
+      "answer": {"value": "awaiting_evidence", "rule": "S02"}
+    }}
+  },
+  "fact": {
+    "object": "fact:reserve:B", "title": "reserve", "projects": ["B"], "version": 2,
+    "source": "RES-7", "editable": {},
+    "values": {"confirmation": "confirmed", "evidence_code": "RES-7",
+               "evidence_valid_until": "2027-12-31T23:59:59Z", "guaranteed": 9000}
+  },
+  "constraints": [
+    {"code": "project_limit", "rule": "(10)", "scenarios": ["S3"], "unit": "mln",
+     "required": "123.9", "available": "109", "gap": "14.9"},
+    {"code": "incompatible", "rule": "(10)", "projects": ["C", "D"], "unit": "permission"}
+  ],
+  "results": [
+    {"run_id": 101, "number": 1, "status": "waiting", "result": "insufficient_data",
+     "preliminary": true, "chosen": ["A"], "effect": "10.00", "next_action": "wait_for_response",
+     "pending": ["B"], "waiting_for": [{"kind": "admission", "subject": "B"}], "evidence": []},
+    {"run_id": 102, "number": 2, "status": "review", "result": "ok",
+     "preliminary": false, "chosen": ["B", "D"], "effect": "17.50", "next_action": "review_ok",
+     "pending": [], "waiting_for": [], "evidence": [
+       {"kind": "admission", "subject": "B", "decision": "allowed", "decided_by": "H03",
+        "paths": [["risk:OUTAGE", "project:B", "kpi:HEALTH01", "agency:HEALTH"]], "chain": ["e1", "e2", "e3"]}
+     ]}
+  ],
+  "rejected": {"kind": "rejected", "type": "guarantee.response", "sender": "SCIENCE",
+               "recipient": "HEALTH", "code": "forbidden_field"}
+}

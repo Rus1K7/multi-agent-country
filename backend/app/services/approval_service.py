@@ -186,6 +186,8 @@ def get_checks(user, run_id):
         raise ApiError(403, "forbidden", None, "Проверку проводит финансовый контроль.")
     with snapshot() as conn:
         number = _process_of(conn, run_id)
+        if not processes_dao.ready_for_review(conn, number):
+            raise ApiError(404, "not_found", None, "Расчёт не найден.")
         process = processes_dao.load(conn, number)
         if processes_dao.run_ids(conn, number)[len(process.runs)] != run_id:
             raise ApiError(409, "stale_run", None, "Появились новые сведения. Откройте последний расчёт.")

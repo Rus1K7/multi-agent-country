@@ -1,4 +1,5 @@
 import logging
+import os
 import uuid
 from contextlib import asynccontextmanager
 
@@ -12,7 +13,7 @@ from fastapi.responses import JSONResponse
 from .config import cors_origins, demo_password
 from .dao.migrations import migrate
 from .errors import ApiError, AppError
-from .routers import health, plans, runs, v2
+from .routers import health, plans, rule_editions, runs, v2
 from .services import auth_service, process_service
 
 log = logging.getLogger("nordgard")
@@ -22,9 +23,13 @@ log = logging.getLogger("nordgard")
 async def lifespan(_: FastAPI):
     worker = None
     try:
-        migrate()
-        if demo_password():
-            auth_service.ensure_demo_users(demo_password())
+        if os.getenv("DATABASE_PREPARED") == "1":
+            from .prepare_database import check_runtime
+            check_runtime()
+        else:
+            migrate()
+            if demo_password():
+                auth_service.ensure_demo_users(demo_password())
         worker = process_service.Worker()
         worker.start()
     except psycopg2.OperationalError:
@@ -87,6 +92,7 @@ app.include_router(health.router, prefix="/api")
 app.include_router(plans.router, prefix="/api")
 app.include_router(runs.router, prefix="/api")
 app.include_router(v2.router, prefix="/api")
+app.include_router(rule_editions.router, prefix="/api")
 
 
 @app.get("/")

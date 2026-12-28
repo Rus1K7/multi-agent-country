@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { exchangeApi, type ProcessView, type Task } from '../../api/exchangeClient';
 import { parseList, useActionKey, useFormError } from '../../lib/actions';
 import { agencyName, fieldValue } from '../../lib/exchange';
 import { formatNumber, parseDecimal } from '../../lib/money';
 import { NumberField, SelectField, TextField } from '../fields';
-import { Badge, Button, Card, CardHead } from '../ui';
+import { Badge, Button, Card, Icon } from '../ui';
+import { MessageRoute } from './ExchangeLog';
 
 const DEFAULT_UNTIL = '2027-12-31';
 
@@ -12,13 +14,13 @@ function describe(task: Task): { title: string; text: string } {
   switch (task.type) {
     case 'guarantee.request':
       return {
-        title: `Подтвердите резерв по проекту ${task.project_code}`,
-        text: `Нужно не меньше ${formatNumber(task.minimum)} пациентов. Передаётся только итоговое число и код документа, внутренние сведения остаются у вас.`,
+        title: 'Подтвердите резерв на случай сбоя',
+        text: 'Сколько пациентов останется под наблюдением при сбое системы? Укажите число из документа о резерве.',
       };
     case 'source.request':
       return {
         title: `Источник ${task.source_code} для проекта ${task.project_code}`,
-        text: `Проект просит деньги на цель «${task.purpose}». Укажите, какие цели разрешены в перечне. Пустой перечень значит, что не разрешено ничего.`,
+        text: `Проект просит деньги на цель «${task.purpose}». Укажите, какие цели разрешены в перечне. Если оставить поле пустым, агент сообщит об отсутствии разрешённых целей.`,
       };
     case 'overlap.request':
       return {
@@ -61,18 +63,54 @@ export function TaskCard({
   const [evidence, setEvidence] = useState('');
   const [validUntil, setValidUntil] = useState(task.deadline ?? DEFAULT_UNTIL);
   const [sending, setSending] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const location = useLocation();
+  useEffect(() => {
+    if (correction || location.state?.requestId !== task.request_id) return;
+    // После перехода из журнала оболочка прокручивает страницу вверх.
+    const frame = requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [correction, location, task.request_id]);
   const key = useActionKey();
   const failure = useFormError(onError);
   const { title, text } = describe(task);
   const count = parseDecimal(amount);
+  const isGuarantee = task.type === 'guarantee.request';
   const isMoney = task.type === 'cofinancing.request';
-  const needsCount = isMoney || task.type === 'guarantee.request' || task.type === 'overlap.request';
-  const countValid = count >= 0 && (isMoney ? /^\d+([.,]\d{1,6})?$/.test(amount.trim()) : Number.isInteger(count));
+  const needsCount = isMoney || isGuarantee || task.type === 'overlap.request';
+  const countValid =
+    count >= 0 && (isMoney ? /^\d+([.,]\d{1,6})?$/.test(amount.trim()) : Number.isInteger(count));
   const ready =
     Boolean(evidence.trim() && validUntil) &&
     (!needsCount || countValid) &&
     (task.type !== 'overlap.request' || overlap !== '') &&
     (task.type !== 'supply.request' || delivery !== '');
+  const canShowExample =
+    isGuarantee && !correction && task.project_code === 'B' && task.minimum === 9000 && !amount && !evidence;
+  const minimum = isGuarantee ? task.minimum : isMoney ? parseDecimal(task.required_regional) : undefined;
+  const belowMinimum = minimum != null && countValid && count < minimum;
+
+  function feedback() {
+    if (belowMinimum) {
+      return isGuarantee
+        ? 'Охват ниже минимума. Отправьте фактическое число, даже если его недостаточно для допуска.'
+        : 'Сумма меньше требуемой доли. Укажите сумму, которую регион действительно может выделить.';
+    }
+    if (isGuarantee && countValid && minimum != null) {
+      return evidence.trim() && validUntil
+        ? 'Охвата достаточно. Минздрав проверит подтверждение и сообщит решение Минфину.'
+        : 'Охвата достаточно. Укажите код документа и проверьте срок действия.';
+    }
+    if (task.type === 'source.request' && !purposes.trim()) {
+      return 'С пустым перечнем вы сообщите, что для этого источника нет разрешённых целей.';
+    }
+    return isGuarantee
+      ? 'Минздрав проверит охват и сообщит Минфину, можно ли допустить проект.'
+      : `Ответ получит ${agencyName(task.sender)}. Сведения будут учтены при проверке плана.`;
+  }
 
   function edit(setter: (value: string) => void): (value: string) => void {
     return (next) => {
@@ -91,15 +129,22 @@ export function TaskCard({
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
+    if (disabled || sending || !ready) return;
     setSending(true);
     failure.clear();
     try {
-      await exchangeApi.respond(view.process_id, view.revision, task.request_id, {
-        ...answer(),
-        evidence_code: evidence.trim(),
-        territory: task.territory,
-        valid_until: `${validUntil}T23:59:59Z`,
-      }, key.current());
+      await exchangeApi.respond(
+        view.process_id,
+        view.revision,
+        task.request_id,
+        {
+          ...answer(),
+          evidence_code: evidence.trim(),
+          territory: task.territory,
+          valid_until: `${validUntil}T23:59:59Z`,
+        },
+        key.current(),
+      );
       key.reset();
       // Поля очищаются: если вопрос останется открытым, второй ответ не уйдёт случайно.
       setAmount('');
@@ -116,15 +161,31 @@ export function TaskCard({
   }
 
   return (
-    <Card className="exchange-task">
-      <CardHead
-        kicker={correction ? 'Исправить ответ' : `Запрос: ${agencyName(task.sender)}`}
-        title={title}
-        subtitle={text}
-        actions={task.escalated ? <Badge tone="warning">Срок ответа истёк</Badge> : undefined}
-      />
+    <Card className="exchange-task agency-request">
+      <div className="request-route">
+        <strong>{correction ? 'Исправление' : 'Входящий запрос'}</strong>
+        <MessageRoute
+          sender={correction ? view.agency : task.sender}
+          recipient={correction ? task.sender : view.agency}
+        />
+        {isGuarantee && <span>Проект {task.project_code}</span>}
+        {task.escalated && <Badge tone="warning">Ответ просрочен, его можно отправить</Badge>}
+      </div>
+      <div className="request-heading">
+        <div>
+          <h2 ref={heading} tabIndex={-1} className="card-title">
+            {title}
+          </h2>
+          <p>{text}</p>
+        </div>
+        {isGuarantee && minimum != null && (
+          <div className="request-limit">
+            Минимум для допуска <strong>{formatNumber(minimum)} чел.</strong>
+          </div>
+        )}
+      </div>
       <form onSubmit={(event) => void submit(event)}>
-        <div className="form-grid form-grid--3">
+        <div className={'form-grid ' + (task.type === 'overlap.request' ? 'form-grid--4' : 'form-grid--3')}>
           {task.type === 'source.request' ? (
             <TextField
               label="Разрешённые цели через запятую"
@@ -151,24 +212,32 @@ export function TaskCard({
               label={
                 isMoney
                   ? 'Регион подтверждает'
-                  : task.type === 'overlap.request' ? 'Человек в группе' : 'Гарантированный охват'
+                  : task.type === 'overlap.request'
+                    ? 'Человек в группе'
+                    : 'Гарантированный охват'
               }
               value={amount}
+              placeholder={isGuarantee ? 'Число пациентов' : undefined}
               onValueChange={edit(setAmount)}
               unit={isMoney ? 'млн' : 'чел.'}
               inputMode={isMoney ? 'decimal' : 'numeric'}
-              error={amount && !countValid ? (isMoney ? 'Укажите сумму.' : 'Укажите целое число.') : undefined}
+              error={
+                amount && !countValid ? (isMoney ? 'Укажите сумму.' : 'Укажите целое число.') : undefined
+              }
               disabled={sending}
               required
             />
           ) : null}
           {task.type === 'supply.request' ? (
             <div className="field">
-              <label htmlFor={`delivery-${task.request_id}`} className="field-label">Дата поставки</label>
+              <label htmlFor={`delivery-${task.request_id}`} className="field-label">
+                Дата поставки
+              </label>
               <div className="input-wrap">
                 <input
                   id={`delivery-${task.request_id}`}
                   type="date"
+                  required
                   className="input"
                   value={delivery}
                   onChange={(event) => edit(setDelivery)(event.target.value)}
@@ -186,11 +255,14 @@ export function TaskCard({
             required
           />
           <div className="field">
-            <label htmlFor={`until-${task.request_id}`} className="field-label">Действует до</label>
+            <label htmlFor={`until-${task.request_id}`} className="field-label">
+              Действует до <span aria-hidden="true" className="required">*</span>
+            </label>
             <div className="input-wrap">
               <input
                 id={`until-${task.request_id}`}
                 type="date"
+                required
                 className="input"
                 value={validUntil}
                 onChange={(event) => edit(setValidUntil)(event.target.value)}
@@ -199,12 +271,34 @@ export function TaskCard({
             </div>
           </div>
         </div>
-        {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
-        <div className="card-footer-actions">
+        {failure.error ? (
+          <p className="field-error" role="alert">
+            {failure.error}
+          </p>
+        ) : null}
+        <div className="request-actions">
+          <div className="request-context">
+            {canShowExample && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  edit(setAmount)('9000');
+                  edit(setEvidence)('RES-7');
+                }}
+              >
+                Заполнить пример
+              </Button>
+            )}
+            <p className={belowMinimum ? 'is-below' : ''} role="status">
+              {belowMinimum && <Icon name="warning" size={16} />}
+              {feedback()}
+            </p>
+          </div>
           <Button type="submit" disabled={disabled || sending || !ready}>
             {sending ? 'Отправляем…' : correction ? 'Отправить исправление' : 'Отправить ответ'}
+            <Icon name="arrow" size={16} />
           </Button>
-          <span className="muted-text">Решение примет агент по правилам, вы сообщаете только сведения.</span>
         </div>
       </form>
     </Card>

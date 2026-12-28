@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import type { ProjectInput } from '../../api/exchangeClient';
-import { moneyFromText } from '../../lib/facts';
+import { formatVolume, projectVolumes } from '../../lib/projectVolumes';
+import '../../insights.css';
 import { formatNumber } from '../../lib/money';
 import { NumberField, SelectField } from '../fields';
-import { Button, Card, CardHead } from '../ui';
+import { Button, Card, CardHead, Modal } from '../ui';
 import { usePlanEditor } from './usePlanEditor';
 
 interface Draft {
@@ -25,15 +26,17 @@ export function ProjectsCard({
   onSaved: () => void;
   onError: (reason: unknown) => void;
 }) {
+  const formId = useId();
   const [draft, setDraft] = useState<Draft | null>(null);
-  const { plan, saving, save, error, touched } = usePlanEditor(planId, onSaved, onError);
+  const { plan, saving, save, error, touched, blocked } = usePlanEditor(planId, onSaved, onError);
 
   const projects = plan?.inputs?.projects;
-  if (!projects) return null;
-  const locked = disabled || saving;
-  const min = draft ? moneyFromText(draft.min) : undefined;
-  const step = draft ? moneyFromText(draft.step) : undefined;
-  const ready = draft?.mode === 'whole' || (min !== undefined && step !== undefined);
+  if (!plan) return <p role="status">Загружаем заявки…</p>;
+  if (!projects) return <p>В этом плане нет заявок</p>;
+  const locked = disabled || saving || blocked;
+  const preview = projectVolumes(
+    draft?.mode === 'parts' ? { min_pct: draft.min, step_pct: draft.step } : null,
+  );
 
   function edit(patch: Partial<Draft>): void {
     touched();
@@ -52,8 +55,8 @@ export function ProjectsCard({
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
-    if (!draft || !ready) return;
-    const value = draft.mode === 'whole' ? null : { min_pct: min!, step_pct: step! };
+    const { value } = preview;
+    if (!draft || locked || value === undefined) return;
     if (await save([{ object: `project:${draft.code}`, field: 'volume', value }])) setDraft(null);
   }
 
@@ -61,17 +64,19 @@ export function ProjectsCard({
     <Card>
       <CardHead
         title="Заявки на отбор"
-        subtitle="Проект запускают целиком или частями. У частичного запуска цена, часы и результат пропорциональны объёму."
+        subtitle="Цена и часы указаны за весь проект. При частичном запуске затраты, часы и эффект уменьшаются пропорционально объёму."
       />
       <div className="table-scroll">
-        <table className="data-table">
+        <table className="data-table preparation-list">
           <thead>
             <tr>
               <th scope="col">Заявка</th>
               <th scope="col">Цена, млн</th>
               <th scope="col">Часы</th>
-              <th scope="col">Объём</th>
-              <th scope="col"><span className="visually-hidden">Действия</span></th>
+              <th scope="col">Допустимый объём</th>
+              <th scope="col">
+                <span className="visually-hidden">Действия</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -81,48 +86,125 @@ export function ProjectsCard({
                   {code}. {row.name}
                   <div className="muted-text">{row.agency}</div>
                 </th>
-                <td>{costText(row)}</td>
-                <td>{formatNumber(row.hours)}</td>
-                <td>
-                  {row.volume
-                    ? `От ${formatNumber(row.volume.min_pct)} %, шаг ${formatNumber(row.volume.step_pct)} %`
-                    : 'Только целиком'}
+                <td data-label="Цена, млн">{costText(row)}</td>
+                <td data-label="Часы">{formatNumber(row.hours)}</td>
+                <td data-label="Допустимый объём">
+                  <span>{volumeSummary(row.volume)}</span>
                 </td>
                 <td>
-                  <Button variant="ghost" size="sm" disabled={locked} onClick={() => open(code, row)}>Изменить объём</Button>
+                  <Button variant="ghost" size="sm" disabled={locked} onClick={() => open(code, row)}>
+                    Изменить объём
+                  </Button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {draft ? (
-        <form className="exchange-riskform" onSubmit={(event) => void submit(event)}>
-          <div className="form-grid form-grid--3">
-            <SelectField label={`Проект ${draft.code}`} value={draft.mode} onValueChange={(mode) => edit({ mode })} disabled={locked}
-              options={[{ value: 'whole', label: 'Только целиком' }, { value: 'parts', label: 'Можно частями' }]} />
-            {draft.mode === 'parts' ? (
-              <>
-                <NumberField label="Наименьший объём" unit="%" value={draft.min} onValueChange={(value) => edit({ min: value })} disabled={locked}
-                  error={min === undefined ? 'Укажите число.' : undefined} />
-                <NumberField label="Шаг" unit="%" value={draft.step} onValueChange={(value) => edit({ step: value })} disabled={locked}
-                  error={step === undefined ? 'Укажите число.' : undefined} />
-              </>
-            ) : null}
-          </div>
-          <div className="card-footer-actions">
-            <Button type="submit" disabled={locked || !ready}>{saving ? 'Сохраняем…' : 'Сохранить новую версию плана'}</Button>
-            <Button variant="ghost" onClick={() => setDraft(null)} disabled={saving}>Отмена</Button>
-          </div>
-        </form>
-      ) : null}
-      {error ? <p className="field-error" role="alert">{error}</p> : null}
+      {draft && (
+        <Modal
+          title={`${draft.code}. ${projects[draft.code]?.name}`}
+          onClose={() => {
+            if (!saving) setDraft(null);
+          }}
+          footer={
+            <div className="volume-actions">
+              <Button variant="ghost" onClick={() => setDraft(null)} disabled={saving}>
+                Отмена
+              </Button>
+              <Button type="submit" form={formId} disabled={locked || preview.value === undefined}>
+                {saving ? 'Сохраняем…' : 'Сохранить новую версию плана'}
+              </Button>
+            </div>
+          }
+        >
+          <form className="volume-editor" id={formId} onSubmit={(event) => void submit(event)}>
+            <SelectField
+              label="Объём проекта"
+              value={draft.mode}
+              onValueChange={(mode) => edit({ mode })}
+              disabled={locked}
+              options={[
+                { value: 'whole', label: 'Только целиком' },
+                { value: 'parts', label: 'Можно частями' },
+              ]}
+            />
+            {draft.mode === 'parts' && (
+              <div className="volume-fields">
+                <NumberField
+                  label="Наименьший объём"
+                  unit="%"
+                  value={draft.min}
+                  onValueChange={(value) => edit({ min: value })}
+                  disabled={locked}
+                  error={preview.minError}
+                />
+                <NumberField
+                  label="Шаг"
+                  unit="%"
+                  value={draft.step}
+                  onValueChange={(value) => edit({ step: value })}
+                  disabled={locked}
+                  error={preview.stepError}
+                />
+              </div>
+            )}
+            <div role="status" className="project-volume-preview">
+              {preview.value && <VolumeSeries values={preview.values} />}
+              {preview.value?.min_pct === '0' && <p>При минимуме 0 % первый объём равен шагу.</p>}
+              <p>
+                {draft.mode === 'parts'
+                  ? `Минфин выберет один из объёмов или исключит проект ${draft.code} из плана.`
+                  : `Минфин включит проект ${draft.code} целиком (100 %) или исключит его из плана.`}
+              </p>
+            </div>
+            {error && (
+              <p className="field-error" role="alert">
+                {error}
+              </p>
+            )}
+          </form>
+        </Modal>
+      )}
+      {!draft && error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
     </Card>
   );
 }
 
+function VolumeSeries({ values }: { values: number[] }) {
+  const visible = values.length <= 12 ? values : [...values.slice(0, 5), null, ...values.slice(-2)];
+  const last = values[values.length - 1];
+  return (
+    <>
+      <strong>Допустимые объёмы · {values.length}</strong>
+      <div className="volume-series">
+        {visible.map((n) => (
+          <span key={n ?? 'skip'}>{n === null ? '…' : formatVolume(n)}</span>
+        ))}
+      </div>
+      {last < 100 && <p>Максимум при таком шаге — {formatVolume(last)}. Следующий шаг превысит 100 %.</p>}
+    </>
+  );
+}
+
+function volumeSummary(volume: ProjectInput['volume']) {
+  if (!volume) return '100 % · целиком';
+  const { values, value } = projectVolumes(volume);
+  if (!value) return 'Проверьте объём';
+  const first = values[0];
+  const last = values[values.length - 1];
+  const range = first === last ? formatVolume(first) : `${formatVolume(first)} – ${formatVolume(last)}`;
+  return `${range} · шаг ${formatVolume(Number(value.step_pct))}`;
+}
+
 function costText(row: ProjectInput): string {
-  const known = Object.values(row.nominal_cost).filter((value): value is string => value !== null).map(Number);
+  const known = Object.values(row.nominal_cost)
+    .filter((value): value is string => value !== null)
+    .map(Number);
   if (known.length === 0) return 'нет сметы';
   const [low, high] = [Math.min(...known), Math.max(...known)];
   return low === high ? formatNumber(low) : `${formatNumber(low)}–${formatNumber(high)}`;

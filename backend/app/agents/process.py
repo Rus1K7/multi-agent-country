@@ -26,8 +26,6 @@ from .policy import check_grant
 from .rules import publish
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-WAIT = timedelta(seconds=30)
-RETRIES = 1
 MAX_DELIVERIES = 200  # предел сообщений в ответ на одно действие
 # Условия баланса: вид решения -> объект графа и вопрос тому, кто за него отвечает.
 BALANCE = {"rate": ("kpi:RATE", "rate.check"), "fund": ("source:FUND", "fund.check"),
@@ -51,6 +49,8 @@ class Response(Strict):
 
 
 def load(name):
+    if name == "report_v2":
+        return {**load("expanded_v2"), "profile": name}
     return json.loads((DATA_DIR / f"{name}.json").read_text(encoding="utf-8"))
 
 
@@ -72,6 +72,13 @@ class Process:
         self.policies = copy.deepcopy(policies or load("policies"))
         self.inputs = copy.deepcopy(inputs or plan_inputs())
         self.setup, self.clock, self.auto = setup, clock, auto
+        # Настройка хранится в снимке процесса. Старые процессы получают параметры демо.
+        delay, retries = setup.get("wait_seconds", 30), setup.get("retries", 1)
+        if type(delay) is not int or not 1 <= delay <= 31_536_000:
+            raise ValueError("Срок ожидания задаётся в секундах от 1 до 31 536 000.")
+        if type(retries) is not int or not 0 <= retries <= 100:
+            raise ValueError("Количество повторов задаётся целым числом от 0 до 100.")
+        self.wait, self.retries = timedelta(seconds=delay), retries
         self.facts = setup["facts"]
         self.fact_version = max((f["version"] for f in self.facts), default=1)
         self.status, self.reason = "created", None
@@ -171,7 +178,12 @@ class Process:
             raise ProcessError("revision_conflict", "revision",
                                "План изменён. Откройте актуальную версию.")
         name, model, added = ANSWERS[request["type"]]
-        fact = _parse(model, answer.fact, "fact")
+        try:
+            fact = _parse(model, answer.fact, "fact")
+        except ProcessError as refusal:
+            # Ошибка формы не запускает обмен. Имя и значение закрытого поля не сохраняем.
+            self._log("rejected", sender=agency, type="evidence.recorded", code=refusal.code)
+            raise
         if fact.territory != request["payload"]["territory"]:
             raise ProcessError("invalid_fact", "fact.territory", "Ответ относится к другой территории.")
         if parse_time(fact.valid_until) <= self.clock():
@@ -199,15 +211,15 @@ class Process:
         return self._settle()
 
     def tick(self):
-        """Срок ожидания: один повтор запроса, затем вопрос уходит человеку."""
+        """После заданного числа повторов вопрос уходит человеку."""
         now = self.clock()
         for request_id, wait in list(self.waits.items()):
             if self.status not in ACTIVE or wait["escalated"] or now < wait["deadline"]:
                 continue
             request = next(e for e in self.events if e["event_id"] == request_id)
-            if wait["attempt"] <= RETRIES:
+            if wait["attempt"] <= self.retries:
                 wait["attempt"] += 1
-                wait["deadline"] = now + WAIT
+                wait["deadline"] = now + self.wait
                 self._log("retry", request, attempt=wait["attempt"])
                 self.queue.append({"id": None, "event": request})
             else:
@@ -223,7 +235,11 @@ class Process:
 
     def rebuild(self):
         """Снимок входов отбора по тем же сведениям, без записи."""
-        return self._inputs()[0]
+        snapshot = self._inputs()[0]
+        # У старых запусков нет паспорта, сравниваем по их исходному формату.
+        if self.runs and "provenance" in self.runs[-1]["snapshot"]:
+            snapshot["provenance"] = self._provenance()
+        return snapshot
 
     def supersede(self):
         """План изменён: процесс прежней ревизии больше ничего не решает."""
@@ -236,6 +252,8 @@ class Process:
         def mine(row):
             # Об отклонённом сообщении узнаёт только отправитель.
             parties = [row.get("agency"), row.get("sender")]
+            if row["kind"] == "escalated" and row.get("to") == agency:
+                return True
             return agency in (parties if row["kind"] == "rejected"
                               else [*parties, row.get("recipient")])
         shown = {
@@ -274,7 +292,7 @@ class Process:
         """Структура и права проверяются до доставки. В журнал идёт только код отказа."""
         try:
             check_event(event)
-            if event["process_id"] != self.id:
+            if event["process_id"] != self.id or event["plan_id"] != self.plan_id:
                 raise Rejected("other_process")
             if event["type"] not in INTERNAL:
                 check_grant(self.policies, event, self.clock())
@@ -283,9 +301,39 @@ class Process:
             safe = {key: event.get(key) for key, known in
                     (("sender", agencies), ("recipient", agencies), ("type", set(PAYLOADS)))
                     if isinstance(event.get(key), str) and event[key] in known}
+            if refusal.code in ("invalid_message", "forbidden_field") and safe.get("type") in FINAL_REPLIES:
+                self._request_aggregate(event)
             self._log("rejected", code=refusal.code, **safe)
             return
         self.queue.append({"id": None, "event": event})
+
+    def _request_aggregate(self, event):
+        """§9. Только для открытого диалога и с отдельным разрешением на сводку.
+
+        Переносим штатный ограниченный повтор на ближайший такт. Повторяется
+        сохранённый разрешённый запрос. Данные отклонённого ответа не пересылаются.
+        """
+        key = event.get("reply_to")
+        wait = self.waits.get(key) if isinstance(key, str) else None
+        if not wait or wait["escalated"] or wait["attempt"] > self.retries or self.status not in ACTIVE:
+            return
+        request, now = self._event(key), self.clock()
+        if (event.get("sender") != request["recipient"] or event.get("recipient") != request["sender"]
+                or any(event.get(k) != request[k] for k in ("process_id", "plan_id", "revision", "purpose",
+                                                            "correlation_id", "policy_version"))
+                or parse_time(request["valid_until"]) <= now):
+            return
+        # Проверяем разрешение на набор полей контракта, не на значения из отказа.
+        route = {k: event[k] for k in ("sender", "recipient", "type", "purpose")}
+        fields = dict.fromkeys(PAYLOADS[event["type"]].model_fields)
+        fields["territory"] = request["payload"]["territory"]
+        try:
+            check_grant(self.policies, request, now)
+            grant = check_grant(self.policies, {**route, "payload": fields}, now)
+        except Rejected:
+            return
+        if grant.get("request_aggregate") == request["type"]:
+            wait["deadline"] = now
 
     def _settle(self):
         """Действие снаружи закончено: в памяти сразу разобрать очередь."""
@@ -303,6 +351,10 @@ class Process:
             return
         self._deliver(item["event"])
         if self.queue:
+            return
+        # Спорное исправление не должно вернуть план к ранее пройденному допуску.
+        if self.status in ACTIVE and any(s.get("reviews") for s in self.states.values()):
+            self.status = "waiting"
             return
         if self.recalculate:
             self.recalculate = False
@@ -323,8 +375,7 @@ class Process:
 
     def _obstacle(self, event, now):
         """Почему сообщение остаётся в журнале без влияния на решение."""
-        if any((e["recipient"], e["event_id"]) == (event["recipient"], event["event_id"])
-               for e in self.events):
+        if any(e["event_id"] == event["event_id"] for e in self.events):
             return "duplicate"
         if self.status not in ACTIVE or event["revision"] != self.revision:
             return "stale"
@@ -333,33 +384,66 @@ class Process:
         if event["type"] in REPLIES:
             asked = next((e for e in self.events if e["event_id"] == event["reply_to"]
                           and e["type"] in REQUESTS), None)
-            parties = {event["recipient"]} if event["sender"] == SYSTEM else {
-                event["recipient"], event["sender"]}
-            if asked is None or not parties <= {asked["sender"], asked["recipient"]}:
+            if asked is None:
                 return "unlinked"
             if event["fact_version"] <= self.applied.get(
                     (event["recipient"], event["reply_to"]), 0):
                 return "old_fact"
+            internal = event["sender"] == SYSTEM
+            if internal:
+                # Новый факт сотрудника доставляется собственному агенту.
+                if event["recipient"] != asked["recipient"]:
+                    return "unlinked"
+            elif (event["recipient"] != asked["sender"] or event["sender"] != asked["recipient"]
+                  or event["purpose"] != asked["purpose"]
+                  or event["type"].split(".", 1)[0] != asked["type"].split(".", 1)[0]):
+                return "unlinked"
+            if (event["correlation_id"] != asked["correlation_id"]
+                    or subject(event["payload"]) != subject(asked["payload"])
+                    or (not internal and any(event["payload"].get(key) != asked["payload"].get(key)
+                                             for key in ("territory", "unit", "resource_code",
+                                                         "source_code", "group_code")))):
+                return "rule_skipped"
+        if (event["knowledge_version"] != self.knowledge_version
+                or event["rules_version"] != self.rules["version"]
+                or event["policy_version"] != self.policies["version"]):
+            return "stale"
         return None
 
     def _deliver(self, event):
         now, agency = self.clock(), event["recipient"]
+        if event["type"] not in INTERNAL:
+            # Между постановкой в очередь и повторной доставкой разрешение могло истечь.
+            try:
+                check_grant(self.policies, event, now)
+            except Rejected as refusal:
+                self._log("rejected", event, code=refusal.code)
+                return
         obstacle = self._obstacle(event, now)
         if obstacle:
-            self._log(obstacle, event)
+            if obstacle == "rule_skipped":
+                self._log(obstacle, event, rule="reply_to", failed=["request_mismatch"])
+            else:
+                self._log(obstacle, event)
             return
         state = self.states.get(agency) or new_state(agency)
         result = handle(state, event, self._permitted(agency, event, now), self.rules["rules"])
 
         # Состояние, событие и исходящие фиксируются вместе: в базе это одна транзакция.
-        self.states[agency] = result["state"]
+        updated = result["state"]
+        review = event["reply_to"] or f"{event['type']}:{subject(event['payload'])}"
+        if result["escalation"]:
+            updated.setdefault("reviews", {})[review] = event["event_id"]
+        elif result["explanations"]:
+            updated.get("reviews", {}).pop(review, None)
+        self.states[agency] = updated
         self.events.append(event)
-        if event["type"] in REPLIES and result["explanations"]:
+        if event["type"] in REPLIES and result["explanations"] and not result["escalation"]:
             self.applied[(agency, event["reply_to"])] = event["fact_version"]
             if event["type"] in FINAL_REPLIES:
                 self.waits.pop(event["reply_to"], None)
         if event["type"] in REQUESTS:
-            self.waits[event["event_id"]] = {"deadline": now + WAIT, "attempt": 1,
+            self.waits[event["event_id"]] = {"deadline": now + self.wait, "attempt": 1,
                                              "escalated": False}
         self._log("delivered", event)
         for row in result["explanations"]:
@@ -438,7 +522,8 @@ class Process:
                        for code in decisions["cash"] if "cash" in known.get(code, {})]
             cash = {answer["date"]: answer for answer in answers}
         snapshot = build_portfolio_snapshot(
-            self.inputs, admissions, fund=reports.get("fund"), emergency=reports.get("reserve"),
+            {**self.inputs, "selected_scenarios": self.scenario_codes}, admissions,
+            fund=reports.get("fund"), emergency=reports.get("reserve"),
             cash=cash, rate=reports.get("rate"), executed=self.setup.get("executed"),
             accepted=accepted, supply=decisions.get("supply"),
             subsidies={code: {"decision": value, "regional": regional[code]}
@@ -446,13 +531,36 @@ class Process:
             readiness=decisions.get("readiness"),
             sources=decisions.get("source"), conflicts=decisions.get("joint_choice"),
             **self.setup["guarantee"])
+        # Ограничения зафиксированной версии графа обязательны и при повторном расчёте.
+        # Запрет совместного выбора сильнее неизвестного ответа о группе участников.
+        projects = snapshot["projects"]
+        for project, predecessor in self.knowledge.project_pairs("depends_on", self.knowledge_version):
+            if project in projects and predecessor in projects:
+                predecessors = projects[project].setdefault("requires", [])
+                if predecessor not in predecessors:
+                    predecessors.append(predecessor)
+        for pair in self.knowledge.project_pairs("conflicts_with", self.knowledge_version):
+            if set(pair) <= projects.keys():
+                match = sorted(pair)
+                if match not in snapshot["incompatible"]:
+                    snapshot["incompatible"].append(match)
+                snapshot["unclear_pairs"] = [p for p in snapshot["unclear_pairs"] if sorted(p) != match]
         if snapshot["reserve"] and snapshot["reserve"]["basis"] == "needs_approval":
             waiting_for.append({"kind": "reserve_approval", "subject": "RESERVE"})
         return snapshot, evidence, waiting_for
 
+    def _provenance(self):
+        return {
+            "profile": self.setup["profile"], "scenarios": list(self.scenario_codes),
+            "algorithm": "portfolio-2.1", "data": self.inputs.get("version"),
+            "income_import": (self.inputs.get("income") or {}).get("import_id"),
+            "weights": (self.inputs.get("goal_weights") or {}).get("version"),
+        }
+
     def _calculate(self):
         self.status = "calculating"
         snapshot, evidence, waiting_for = self._inputs()
+        snapshot["provenance"] = self._provenance()
         result = calculate(copy.deepcopy(snapshot), self.scenario_codes)
         if "gap" not in result and result["status"] != "invalid_input":
             result["payments"] = payment_plan(self.inputs, snapshot, result)
@@ -507,9 +615,9 @@ class Process:
         """От причины к решению: риск, запрос, новый факт, ответ, допуск."""
         known, chain = {e["event_id"]: e for e in self.events}, []
         while event_id in known:
-            chain.insert(0, event_id)
-            event_id = known[event_id]["causation_id"]
-        return chain
+            chain.append(event_id)
+            event_id = known.pop(event_id)["causation_id"]
+        return chain[::-1]
 
 
 def _parse(model, data, prefix=None):

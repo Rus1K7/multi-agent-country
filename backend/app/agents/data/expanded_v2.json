@@ -16,6 +16,8 @@
     "BANK"
   ],
   "coordinator": "FINANCE",
+  "wait_seconds": 30,
+  "retries": 1,
   "valid_until": "2027-12-31T23:59:59Z",
   "risks": ["OUTAGE"],
   "guarantee": {"goal": "health", "scale": 100},

@@ -14,22 +14,17 @@ def _shown(row):
 
 
 def list_risks(user):
-    with connection() as conn:
+    with connection(user) as conn:
         own = [_shown(r) for r in risks_dao.latest(conn, user["agency"])]
         result = {"method": METHOD, "items": own}
         if user["agency"] == COORDINATOR:
             # Первичная карточка остаётся у владельца.
-            result["shared"] = [{
-                "agency": r["agency_code"], "code": r["code"],
-                "project_code": r["risk"]["project_code"], "summary": r["risk"]["shared_summary"],
-                **{k: v for k, v in assess(r["risk"]).items() if k in ("score", "reaction")}}
-                for r in risks_dao.latest(conn) if r["agency_code"] != COORDINATOR
-                and r["risk"]["shared_summary"]]
+            result["shared"] = risks_dao.summaries(conn)
     return result
 
 
 def risk_history(user, code):
-    with connection() as conn:
+    with connection(user) as conn:
         rows = risks_dao.history(conn, user["agency"], code)
     if not rows:
         raise ApiError(404, "not_found", None, "Риск не найден.")

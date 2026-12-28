@@ -1,195 +1,492 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { exchangeApi, type SessionUser } from '../api/exchangeClient';
 import { readToken, writeToken } from '../api/session';
-import { TextField } from '../components/fields';
-import { Button, Card, CardHead, Icon } from '../components/ui';
+import { Button, Icon, Modal } from '../components/ui';
+import { City, DeskIcon, deskColor, deskOf } from '../components/DeskIdentity';
+import { Panorama, Wordmark } from '../components/Identity';
 import { messageOf } from '../lib/actions';
+import { DEMO_SEATS } from '../lib/seats';
+import { SeatDirectory } from '../components/SeatDirectory';
+import { planPath, seatPath } from '../lib/workspace';
 import { ApiError } from '../types';
 
-/** Свой каталог есть у четырёх отраслей, Минфин видит согласованные паспорта. */
 const CATALOG_SEATS = ['HEALTH', 'SCIENCE', 'EDU', 'LABOUR', 'FINANCE'];
-
+interface SwitchTarget {
+  login: string;
+  delivery?: string;
+  path?: string;
+}
 interface Seat {
   user: SessionUser;
-  /** Сессия закончилась: данные ведомства убираются с экрана. */
   leave: () => void;
+  switchRole: (login?: string, delivery?: string, path?: string) => void;
 }
-
 export function useSeat(): Seat {
   return useOutletContext<Seat>();
 }
+interface Account {
+  token: string;
+  user: SessionUser;
+}
 
-/** Рабочее место ведомства: вход, шапка и разделы. Общее для обмена и базы знаний. */
 export function SeatShell() {
+  const [menu, setMenu] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [checking, setChecking] = useState(() => Boolean(readToken()));
-
   const [failure, setFailure] = useState<string | null>(null);
+  const [switching, setSwitching] = useState<SwitchTarget | null>(null);
+  const navigate = useNavigate();
+  const loc = useLocation();
+  const params = new URLSearchParams(loc.search);
+  const process = params.get('process') ?? params.get('focus');
+  const requested = deskOf(params.get('seat') ?? '')?.login;
+  const lastPath = useRef('/exchange');
+  if (loc.pathname === '/exchange') lastPath.current = loc.pathname + loc.search;
+  // Только кабинеты, в которые вошли в этой вкладке. Пароли не сохраняются.
+  const sessions = useRef(new Map<string, string>());
+  const last = useRef<string | null>(process);
+  if (loc.pathname === '/exchange') last.current = process;
+  const leave = useCallback(() => {
+    const active = readToken();
+    writeToken(null);
+    const tokens = new Set(sessions.current.values());
+    if (active) tokens.add(active);
+    sessions.current.clear();
+    tokens.forEach((token) => {
+      void exchangeApi.logout(token).catch(() => undefined);
+    });
+    last.current = null;
+    lastPath.current = '/exchange';
+    setUser(null);
+    setSwitching(null);
+  }, []);
 
   const restore = useCallback(() => {
-    if (!readToken()) return;
+    const token = readToken();
+    if (!token) return;
+    setChecking(true);
     exchangeApi
-      .me()
+      .me(token)
       .then((next) => {
+        if (token !== readToken()) return;
+        sessions.current.set(next.login, token);
         setUser(next);
         setFailure(null);
       })
-      .catch((error: unknown) => {
-        // Сервер мог не ответить, но вход ещё действует: форма входа здесь сбила бы с толку.
-        if (error instanceof ApiError && error.status === 401) {
-          writeToken(null);
-          setFailure(null);
-        } else {
-          setFailure(messageOf(error));
-        }
+      .catch((reason) => {
+        if (reason instanceof ApiError && reason.status === 401) leave();
+        else setFailure(messageOf(reason));
       })
       .finally(() => setChecking(false));
-  }, []);
+  }, [leave]);
 
   useEffect(restore, [restore]);
-
   useEffect(() => {
-    const previous = document.title;
-    document.title = `Нордгард — обмен агентов${user ? `, ${user.agency_name}` : ''}`;
-    return () => {
-      document.title = previous;
-    };
+    if (!user || !requested) return;
+    const q = new URLSearchParams(loc.search);
+    q.delete('seat');
+    const path = loc.pathname + (q.size ? '?' + q : '');
+    if (user.login !== requested) setSwitching({ login: requested, path });
+    navigate(path, { replace: true });
+  }, [loc.pathname, loc.search, requested, user, navigate]);
+  useEffect(() => {
+    document.title = user
+      ? (deskOf(user.login)?.title ?? user.agency_name) + ' · Нордгард'
+      : 'Вход · Нордгард';
   }, [user]);
+  // При выборе узла меняется правая панель, сама карта остаётся на месте.
+  const pageQuery = new URLSearchParams(loc.search);
+  pageQuery.delete('agent');
+  const pageKey = pageQuery.toString();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [loc.pathname, pageKey]);
 
-  const leave = useCallback(() => {
-    writeToken(null);
-    setUser(null);
-  }, []);
-
-  function logout(): void {
-    exchangeApi.logout().catch(() => undefined).finally(leave);
+  function enter(account: Account) {
+    sessions.current.set(account.user.login, account.token);
+    writeToken(account.token);
+    if (!user && requested && requested !== account.user.login) {
+      navigate('/exchange', { replace: true });
+    } else if (user && process && switching?.delivery && switching.login === account.user.login) {
+      // Храним только указатель. Запись должна прийти из журнала нового кабинета.
+      navigate(planPath(process, 'map', 'log'), {
+        replace: true,
+        state: { delivery: switching.delivery },
+      });
+    } else if (user && switching?.path && switching.login === account.user.login) {
+      navigate(switching.path, { replace: true });
+    } else if (user)
+      navigate('/exchange' + (last.current ? '?focus=' + encodeURIComponent(last.current) : ''), {
+        replace: true,
+      });
+    setUser(account.user);
+    setSwitching(null);
   }
+  if (!user)
+    return (
+      <main className="ng-login">
+        <div className="ng-poster">
+          <Wordmark />
+          <div className="ng-welcome">
+            <h1>Бюджет Нордгарда</h1>
+            <p>
+              Какие проекты получат деньги? Соберите ответы ведомств, сравните четыре сценария и утвердите
+              бюджет.
+            </p>
+          </div>
+          <Panorama />
+        </div>
+        <div className="ng-signin">
+          {checking ? (
+            <p role="status">Открываем кабинет…</p>
+          ) : failure ? (
+            <div>
+              <p role="alert">{failure}</p>
+              <Button onClick={restore}>Повторить</Button>
+            </div>
+          ) : (
+            <LoginForm key={requested} initial={requested} onLogin={enter} />
+          )}
+        </div>
+      </main>
+    );
 
+  const identity = deskOf(user.login);
+  const inPlan = loc.pathname === '/exchange';
+  const returnTo = lastPath.current;
+  const items = [
+    {
+      to: '/knowledge',
+      title: 'Правила',
+      hint: 'По каким условиям ведомства принимают решения',
+      icon: 'document',
+    },
+    ...(CATALOG_SEATS.includes(user.agency)
+      ? [
+          {
+            to: '/indicators',
+            title: 'Показатели',
+            hint: 'Какие данные отслеживает ваше ведомство',
+            icon: 'chart',
+          } as const,
+        ]
+      : []),
+    {
+      to: planPath(last.current, 'map', 'directory'),
+      title: 'Кто за что отвечает',
+      hint: 'Все ведомства и переход между кабинетами',
+      icon: 'layers',
+    },
+    ...(user.actions.includes('edit_facts') || user.actions.includes('start_process')
+      ? [
+          {
+            to: planPath(last.current, 'edit', 'risks'),
+            title: 'Риски',
+            hint: 'Добавить риск или изменить его оценку',
+            icon: 'flag',
+          } as const,
+        ]
+      : []),
+    ...(user.actions.includes('start_process')
+      ? [
+          {
+            to: '/overview',
+            title: 'Калькулятор бюджета',
+            hint: 'Отдельный расчёт без участия ведомств',
+            icon: 'external',
+          } as const,
+        ]
+      : []),
+  ] as const;
+  function signOut() {
+    setMenu(false);
+    leave();
+    navigate('/exchange', { replace: true });
+  }
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <Link to="/exchange" className="brand">
-            <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-word">НОРДГАРД</span>
-            <span className="brand-divider" aria-hidden="true">/</span>
-            <span className="brand-sub">{user ? user.agency_name : 'Обмен ведомств'}</span>
-          </Link>
-          <div className="topbar-meta">
-            {user ? (
-              <>
-                <span>{user.name}</span>
-                <button type="button" className="exchange-logout" onClick={logout}>
-                  Выйти
+    <div className="ng-work desk" style={deskColor(user.login)}>
+      <header className="desk-header">
+        <div className="desk-strip">
+          <div className="desk-content">
+            <City />
+            <Link to={returnTo} className="desk-logo" aria-label="Нордгард">
+              <Wordmark />
+            </Link>
+            <div className="ng-account">
+              <DeskIcon login={user.login} />
+              <div>
+                <b>{identity?.title ?? user.agency_name}</b>
+                <small>
+                  {user.login} <span>· {identity?.role ?? user.agency_name}</span>
+                </small>
+              </div>
+            </div>
+            <div className="desk-controls">
+              {!inPlan && (
+                <Link className="desk-return" to={returnTo}>
+                  ← К плану
+                </Link>
+              )}
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="desk-menu"
+                onClick={() => setMenu(true)}
+              >
+                <Icon name="grid" size={16} />
+                Меню
+              </button>
+              {user.login !== 'minfin' && sessions.current.has('minfin') && (
+                <button className="desk-back" type="button" onClick={() => setSwitching({ login: 'minfin' })}>
+                  В Минфин
                 </button>
-              </>
-            ) : (
-              <span>Учебные данные</span>
-            )}
+              )}
+              <button type="button" className="desk-switch" onClick={() => setSwitching({ login: '' })}>
+                <Icon name="refresh" size={16} />
+                Сменить роль
+              </button>
+              <button type="button" className="desk-signout" onClick={signOut}>
+                Выйти
+              </button>
+            </div>
           </div>
         </div>
       </header>
-      {user ? (
-        <nav className="tabs" aria-label="Разделы ведомства">
-          <div className="tabs-inner">
-            <div className="tabs-links">
-              <NavLink to="/exchange" className={({ isActive }) => `tab ${isActive ? 'is-active' : ''}`}>
-                <Icon name="external" size={17} />
-                <span>Обмен агентов</span>
-              </NavLink>
-              <NavLink to="/knowledge" className={({ isActive }) => `tab ${isActive ? 'is-active' : ''}`}>
-                <Icon name="layers" size={17} />
-                <span>База знаний</span>
-              </NavLink>
-              {CATALOG_SEATS.includes(user.agency) ? (
-                <NavLink to="/indicators" className={({ isActive }) => `tab ${isActive ? 'is-active' : ''}`}>
-                  <Icon name="document" size={17} />
-                  <span>Показатели</span>
-                </NavLink>
-              ) : null}
-            </div>
-          </div>
-        </nav>
-      ) : null}
-      <main className="main" id="main-content">
-        {checking ? null : user ? (
-          <Outlet context={{ user, leave } satisfies Seat} />
-        ) : failure ? (
-          <Card className="exchange-login">
-            <CardHead title="Не удалось открыть рабочее место" subtitle="Вход сохранён, повторно вводить пароль не нужно." />
-            <p className="field-error" role="alert">{failure}</p>
-            <div className="card-footer-actions">
-              <Button onClick={restore}>Повторить</Button>
-            </div>
-          </Card>
-        ) : (
-          <LoginForm
-            onLogin={(token, next) => {
-              writeToken(token);
-              setUser(next);
-            }}
-          />
+      <main className="main desk-content" key={user.login} id="main-content">
+        {!inPlan && (
+          <Link className="mobile-return" to={returnTo}>
+            ← К плану
+          </Link>
         )}
+        <Outlet
+          context={
+            {
+              user,
+              leave,
+              switchRole: (login = '', delivery, path) => setSwitching({ login, delivery, path }),
+            } satisfies Seat
+          }
+        />
       </main>
+      {menu && (
+        <Modal title="Меню" size="sm" onClose={() => setMenu(false)}>
+          <nav className="desk-all" aria-label="Все разделы">
+            {!inPlan && (
+              <Link to={returnTo} onClick={() => setMenu(false)}>
+                ← Вернуться к плану
+              </Link>
+            )}
+            {items.map((item) => (
+              <Link key={item.to} to={item.to} state={{ returnTo }} onClick={() => setMenu(false)}>
+                <Icon name={item.icon} size={20} />
+                <span>
+                  <b>{item.title}</b>
+                  <small>{item.hint}</small>
+                </span>
+                <Icon name="chevron" size={16} />
+              </Link>
+            ))}
+            <button type="button" onClick={signOut}>
+              Выйти
+            </button>
+          </nav>
+        </Modal>
+      )}
+      {switching !== null && (
+        <Modal title="Сменить роль" size={switching.login ? 'sm' : 'xl'} onClose={() => setSwitching(null)}>
+          <LoginForm
+            path={switching.path}
+            process={last.current}
+            initial={switching.login}
+            onLogin={enter}
+            sessions={sessions.current}
+            active={user.login}
+            delivery={!!switching.delivery}
+          />
+        </Modal>
+      )}
     </div>
   );
 }
 
-function LoginForm({ onLogin }: { onLogin: (token: string, user: SessionUser) => void }) {
-  const [login, setLogin] = useState('');
+function LoginForm({
+  process,
+  path,
+  onLogin,
+  initial = '',
+  sessions,
+  active,
+  delivery,
+}: {
+  process?: string | null;
+  path?: string;
+  delivery?: boolean;
+  initial?: string;
+  onLogin: (account: Account) => void;
+  sessions?: Map<string, string>;
+  active?: string;
+}) {
+  const [login, setLogin] = useState(initial || (sessions ? '' : 'minfin'));
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent): Promise<void> {
+  const name = login.trim();
+  const known = sessions?.get(name);
+  function choose(value: string) {
+    setLogin(value);
+    setError(null);
+    setPassword('');
+  }
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || !name || (!known && !password)) return;
     setBusy(true);
     setError(null);
     try {
-      const reply = await exchangeApi.login(login.trim(), password);
-      onLogin(reply.token, reply.user);
+      if (known) {
+        const user = await exchangeApi.me(known);
+        onLogin({ user, token: known });
+      } else onLogin(await exchangeApi.login(name, password));
     } catch (reason) {
+      if (known && reason instanceof ApiError && reason.status === 401) sessions?.delete(name);
       setError(messageOf(reason));
       setBusy(false);
     }
   }
-
+  const chosen = deskOf(name);
+  const direct = !!initial && name === initial;
+  const directory = sessions && !initial;
+  const form = useRef<HTMLFormElement>(null);
+  function chooseFromList(id: string) {
+    choose(id);
+    if (window.matchMedia('(max-width:980px)').matches) {
+      requestAnimationFrame(() => {
+        const control = form.current?.querySelector<HTMLElement>('input[type=password],button[type=submit]');
+        control?.focus();
+        form.current?.scrollIntoView({ block: 'center' });
+      });
+    }
+  }
   return (
-    <Card className="exchange-login">
-      <CardHead
-        title="Вход для ведомств"
-        subtitle="Каждое ведомство видит только свою часть обмена. Чтобы показать два сеанса, войдите во второй вкладке от другого ведомства."
-      />
-      <form onSubmit={(event) => void submit(event)}>
-        <TextField label="Логин" value={login} onValueChange={setLogin} disabled={busy} required />
-        <div className="field">
-          <label htmlFor="exchange-password" className="field-label">
-            Пароль<span className="required" aria-hidden="true"> *</span>
-          </label>
-          <div className="input-wrap">
-            <input
-              id="exchange-password"
-              type="password"
-              className="input"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
+    <div className={directory ? 'seat-chooser' : undefined}>
+      {directory && (
+        <SeatDirectory
+          active={active}
+          selected={name}
+          process={process}
+          disabled={busy}
+          onSelect={chooseFromList}
+          sessions={sessions}
+        />
+      )}
+      <div className="ng-auth" style={deskColor(name || 'minfin')}>
+        {!sessions && (
+          <>
+            <h2>Вход для ведомств</h2>
+            {!direct && <p>Начните в Минфине или выберите другое ведомство</p>}
+          </>
+        )}
+        {directory && <h3>{chosen?.title || 'Выберите кабинет'}</h3>}
+        <form ref={form} onSubmit={submit}>
+          {direct && chosen ? (
+            <section className="desk-pass">
+              {active && (
+                <span>
+                  {delivery ? 'Открыть то же сообщение из кабинета' : 'Текущий кабинет'} ·{' '}
+                  {deskOf(active)?.title || active}
+                </span>
+              )}
+              <div>
+                <DeskIcon login={name} />
+                <div>
+                  <b>{chosen.title}</b>
+                  <small>{chosen.role}</small>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <select
+              className="input desk-directory"
+              aria-label="Все ведомства"
+              value={chosen ? name : ''}
+              onChange={(event) => choose(event.target.value)}
               disabled={busy}
-            />
+            >
+              <option value="">Все кабинеты</option>
+              {DEMO_SEATS.map(({ login: id, title }) => (
+                <option key={id} disabled={active === id} value={id}>
+                  {title} · {id}
+                  {sessions?.has(id) ? ' ✓' : ''}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="desk-fields">
+            <label className="ng-label">
+              Логин
+              <input
+                className="input"
+                placeholder="Например, minfin"
+                value={login}
+                autoComplete="username"
+                required
+                disabled={busy}
+                onChange={(e) => choose(e.target.value)}
+              />
+            </label>
+            {!known && (
+              <label className="ng-label">
+                Пароль
+                <input
+                  className="input"
+                  placeholder="Пароль стенда"
+                  type="password"
+                  value={password}
+                  autoComplete="current-password"
+                  required
+                  disabled={busy}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+            )}
           </div>
-        </div>
-        {error ? <p className="field-error" role="alert">{error}</p> : null}
-        <Button type="submit" disabled={busy || !login.trim() || !password}>
-          {busy ? 'Входим…' : 'Войти'}
-        </Button>
-      </form>
-      <p className="field-hint">
-        Учебные логины: minfin, minzdrav, minnauki, minobr, mintrud, kazna, а также sud, sever, yug, fond, mchs и cb.
-        План утверждают kontrol, pravo, parlament и ministr.
-        Пароль задан в файле .env.example.
-      </p>
-      <Link to="/overview" className="text-link">Рабочее место Минфина первой версии</Link>
-    </Card>
+          {sessions && (
+            <p className="desk-session">
+              {known ? 'Кабинет уже открыт в этой вкладке.' : 'Пароль нужен один раз для каждого кабинета.'}{' '}
+              Выход завершит сеансы в этой вкладке.
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="field-error">
+              {error}
+            </p>
+          )}
+          <Button type="submit" disabled={busy || !name || (!known && !password) || active === name}>
+            {busy ? 'Входим…' : known ? 'Открыть кабинет' : 'Войти'} <Icon name="arrow" />
+          </Button>
+        </form>
+        {sessions && initial && chosen && (
+          <Link
+            className="seat-external"
+            to={
+              path && initial === name
+                ? path + (path.includes('?') ? '&' : '?') + 'seat=' + encodeURIComponent(name)
+                : seatPath(name, process)
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Открыть в новой вкладке <Icon name="external" size={15} />
+          </Link>
+        )}
+        {!sessions && (
+          <Link to="/overview" className="ng-legacy-link">
+            <Icon name="external" size={16} />
+            Калькулятор бюджета без согласования
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }

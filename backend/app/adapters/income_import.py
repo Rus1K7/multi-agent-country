@@ -80,7 +80,14 @@ class _Reader:
         self.book, self.errors, self.warnings = book, [], []
 
     def error(self, sheet, row, message, code=None, period=None, cell=None):
+        requirement, action = {
+            REGISTER: ("Реестр доходов", "Сверьте код, базу, ставку и сумму по строке Д1."),
+            CALENDAR: ("Календарь поступлений", "Сверьте период и сумму поступлений с Д1."),
+            CONTROL: ("Контрольные суммы", "Пересчитайте итоги по статьям после исправления строк Д1."),
+            TOTALS: ("Сверка сценариев", "Сверьте параметры сценария с реестром и пересчитайте итог."),
+        }[sheet]
         self.errors.append({"sheet": sheet, "row": row, "cell": cell, "code": code,
+                            "owner": "Минфин", "rule": requirement, "action": action,
                             "period": period, "message": message})
 
     def warning(self, message):

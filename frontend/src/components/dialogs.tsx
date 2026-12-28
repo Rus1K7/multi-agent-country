@@ -93,8 +93,7 @@ function ModeDialogContent() {
       }
     >
       <p className="dialog-text">
-        Режим определяет, откуда интерфейс получает планы, расчёты и историю. Активный режим
-        всегда указан рядом с заголовком.
+        Выберите, где будут храниться черновики и история расчётов. Для согласования с ведомствами откройте кабинет Минфина.
       </p>
       <div className="mode-options" role="radiogroup" aria-label="Режим работы">
         <label className={`mode-option ${selectedMode === 'examples' ? 'is-selected' : ''}`}>
@@ -111,8 +110,7 @@ function ModeDialogContent() {
           <span>
             <strong>Локальные примеры</strong>
             <span>
-              {CASES.length} контрольных примеров ТЗ встроены в приложение. Работает без
-              сервера; демонстрационный расчёт выполняется в браузере.
+              {CASES.length} учебных примеров. Расчёты выполняются и сохраняются в этом браузере.
             </span>
           </span>
         </label>
@@ -128,10 +126,9 @@ function ModeDialogContent() {
             <Icon name="external" size={22} />
           </span>
           <span>
-            <strong>Сервер FastAPI</strong>
+            <strong>Сервер калькулятора</strong>
             <span>
-              Все планы, запуски, проверки и факты приходят по API. Ответы примеров в этом
-              режиме не подменяют ответ сервера.
+              Открывайте и сохраняйте расчёты на сервере. Потребуется войти под учётной записью Минфина.
             </span>
           </span>
         </label>
@@ -139,7 +136,7 @@ function ModeDialogContent() {
       {selectedMode === 'server' ? (
         <div className="server-config">
           <label className="field-label" htmlFor="server-url">
-            Адрес API
+            Адрес сервера
           </label>
           <div className="server-url-row">
             <div className="input-wrap">
@@ -153,8 +150,7 @@ function ModeDialogContent() {
             </div>
           </div>
           <p className="field-hint">
-            Путь /api добавляется автоматически. Сервер должен реализовывать контракт из
-            docs/API.md и разрешать CORS для этого адреса.
+            Меняйте адрес, только если калькулятор работает на другом сервере. Добавлять /api не нужно.
           </p>
           {signedIn ? (
             <p className="field-hint">Вход выполнен: {user.name}.</p>
@@ -224,7 +220,7 @@ function PlansDialogContent({ onClose }: { onClose: () => void }) {
       })
       .catch((caught: unknown) => {
         if (active) {
-          setError(caught instanceof Error ? caught.message : 'Не удалось загрузить список планов.');
+          setError(caught instanceof Error ? caught.message : 'Не удалось загрузить расчёты.');
         }
       });
     return () => {
@@ -244,8 +240,8 @@ function PlansDialogContent({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Сохранённые планы"
-      kicker={mode === 'examples' ? 'Локальное рабочее место' : 'Сервер FastAPI'}
+      title="Мои расчёты"
+      kicker={mode === 'examples' ? 'В этом браузере' : 'На сервере калькулятора'}
       size="lg"
       onClose={onClose}
       footer={
@@ -254,16 +250,17 @@ function PlansDialogContent({ onClose }: { onClose: () => void }) {
         </Button>
       }
     >
+      <p className="dialog-text">Эти черновики хранятся отдельно от планов Минфина. Отправить их ведомствам на согласование нельзя.</p>
       {error ? <InfoNote tone="danger">{error}</InfoNote> : null}
       {!plans && !error ? (
         <div className="loading-inline">
           <span className="spinner spinner--small" aria-hidden="true" />
-          Загружаем планы…
+          Загружаем расчёты…
         </div>
       ) : null}
       {plans && plans.length === 0 ? (
         <p className="dialog-text">
-          Сохранённых планов пока нет. Создайте черновик или откройте учебный пример.
+          Сохранённых расчётов пока нет. Создайте черновик или откройте учебный пример.
         </p>
       ) : null}
       {plans && plans.length > 0 ? (
@@ -279,11 +276,11 @@ function PlansDialogContent({ onClose }: { onClose: () => void }) {
                     {plan.name}
                     {isCurrent ? <Badge tone="success">текущий</Badge> : null}
                     {plan.kind === 'cash' ? <Badge tone="gold">касса</Badge> : null}
-                    {caseId ? <Badge tone="info">{caseId}</Badge> : null}
+                    {caseId ? <Badge tone="info">Пример</Badge> : null}
                   </div>
                   <div className="plan-list-meta">
                     {plan.year} г. · версия {plan.revision} · {formatDateTime(plan.updatedAt)}
-                    {caseDefinition ? ` · ${caseDefinition.label}` : ''}
+                    {caseDefinition ? ` · ${caseDefinition.title}` : ''}
                   </div>
                 </div>
                 <Button

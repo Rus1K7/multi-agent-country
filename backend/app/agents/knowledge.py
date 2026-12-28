@@ -1,5 +1,4 @@
-"""Граф знаний в памяти. Те же связи и ответы, что в docs/architecture/graph_lab.sql;
-реализация на PostgreSQL заменит этот класс, не меняя агентов."""
+"""Обход разрешённого снимка графа из PostgreSQL или учебного профиля."""
 from itertools import combinations
 
 # Риск -> проект -> показатель -> владелец показателя.
@@ -33,6 +32,10 @@ class Knowledge:
         return [(_code(e["from"]), _code(e["to"]), _code(owner))
                 for e in self._live("requires", version, actor)
                 for owner in self._next(e["to"], "managed_by", version, actor)]
+
+    def project_pairs(self, relation, version, actor="ROUTER"):
+        """Направленные предшественники или по одной записи на несовместимую пару."""
+        return [(_code(e["from"]), _code(e["to"])) for e in self._live(relation, version, actor)]
 
     def sources(self, project, version, actor="ROUTER"):
         """Пути [проект, источник, ведомство]: кто проверяет деньги проекта."""

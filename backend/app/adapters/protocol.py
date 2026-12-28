@@ -104,6 +104,14 @@ def summary(run, *, plan, revision, run_id, created_at, status, issued, repeated
         rows.append(("Не подтверждено", ", ".join(
             f"{NEEDS.get(n['kind'], n['kind'])}: {subject(n['subject'])}" for n in run["waiting_for"])))
     versions = run["versions"]
+    source = run["snapshot"].get("provenance")
+    if source:
+        rows += [("Профиль", source["profile"]), ("Сценарии", ", ".join(source["scenarios"])),
+                 ("Версия алгоритма", source["algorithm"]), ("Версия данных", source["data"])]
+        if source["weights"] is not None:
+            rows.append(("Версия весов целей", source["weights"]))
+        if source["income_import"] is not None:
+            rows.append(("Партия доходов", source["income_import"]))
     rows += [("Версия базы знаний", versions["knowledge"]), ("Версия правил", versions["rules"]),
              ("Версия прав обмена", versions["policy"]), ("Версия сведений", versions["facts"]),
              ("Контрольная сумма входа", fingerprint(run["snapshot"])),

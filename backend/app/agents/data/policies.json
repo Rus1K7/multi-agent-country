@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "grants": [
     {
       "sender": "HEALTH",
@@ -16,6 +16,7 @@
       "sender": "SCIENCE",
       "recipient": "HEALTH",
       "type": "guarantee.response",
+      "request_aggregate": "guarantee.request",
       "purpose": "check_guarantee",
       "fields": ["project_code", "unit", "territory", "guaranteed", "confirmation", "evidence_code"],
       "territories": ["NG"],

@@ -1,6 +1,6 @@
 """Сервис фактических показателей."""
 from datetime import date
-from decimal import Decimal
+from decimal import InvalidOperation
 
 from ..dao import facts_dao, runs_dao
 from ..errors import AppError
@@ -24,6 +24,28 @@ def _indicator_label(indicator, snapshot):
     if unit == "пациентов":
         return "Пациенты, получившие услугу"
     return f"Услуга, {unit}".strip(", ")
+
+
+def _forecast(result, scenario, indicator):
+    """Прогноз сохранённого запуска. В ранних версиях охват был общим для всех сценариев."""
+    column = "serviceByScenario" if indicator == "service" else "effectByScenario"
+    value = None
+    scenarios = result.get("scenarioCodes")
+    if result.get("status", "ok") == "ok" and (scenarios is None or scenario in scenarios):
+        if indicator == "service" and column not in result:
+            winner = next((v for v in result.get("variants") or []
+                           if v.get("feasible") and v.get("projects") == result.get("selected")), None)
+            if winner:
+                value = winner.get("patients")
+        else:
+            value = (result.get(column) or {}).get(scenario)
+    try:
+        return parse_decimal(value)
+    except (InvalidOperation, ValueError):
+        name = "услуги" if indicator == "service" else "эффекта"
+        raise AppError(422, errors=[{
+            "path": "scenario", "message": f"Для сценария нет прогноза {name} в сохранённом расчёте.",
+        }]) from None
 
 
 def add_fact(run_id, payload):
@@ -67,24 +89,8 @@ def add_fact(run_id, payload):
     if errors:
         raise AppError(422, errors=errors)
 
-    if indicator == "service":
-        base = parse_decimal((snapshot.get("service") or {}).get("base", "0"))
-        selected = result.get("selected") or []
-        increment = Decimal("0")
-        for project in snapshot.get("projects", []):
-            if project.get("code") in selected:
-                increment += parse_decimal(project.get("serviceIncrement", "0"))
-        forecast = base + increment
-        unit = (snapshot.get("service") or {}).get("unit") or ""
-    else:
-        effect = (result.get("effectByScenario") or {}).get(scenario)
-        if effect is None:
-            raise AppError(422, errors=[{
-                "path": "scenario",
-                "message": "Для сценария нет прогноза эффекта.",
-            }])
-        forecast = parse_decimal(effect)
-        unit = "млн"
+    forecast = _forecast(result, scenario, indicator)
+    unit = ((snapshot.get("service") or {}).get("unit") or "") if indicator == "service" else "млн"
 
     deviation = value - forecast
     value_s = fmt_decimal(value)

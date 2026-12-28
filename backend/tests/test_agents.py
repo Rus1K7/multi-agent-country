@@ -512,6 +512,27 @@ def test_private_facts_stay_with_owner():
     assert process.runs[-1]["chosen"] == ["B", "D"] and SECRET not in dump
 
 
+@pytest.mark.parametrize("permission", [True, False])
+def test_m09_request_only_the_permitted_aggregate_after_refusal(permission):
+    policies = load("policies")
+    if not permission:
+        policies["grants"][1].pop("request_aggregate")
+    process = _started(policies=policies)
+    request = _request(process)
+    message = {**copy.deepcopy(FLOW["events"][1]), "reply_to": request["event_id"],
+               "correlation_id": request["correlation_id"], "policy_version": request["policy_version"],
+               "rules_version": request["rules_version"]}
+    message["payload"]["private_record"] = SECRET
+    process.receive(message)
+    process.tick()
+    assert _kinds(process).count("retry") == int(permission)
+    assert _events(process, "guarantee.request") == [request] and len(process.runs) == 1
+    assert SECRET not in json.dumps([process.events, process.journal, process.states])
+    assert process.status == "waiting"
+    _answer(process)
+    assert process.status == "review"
+
+
 def test_m13_closed_exchange_leaves_b_unconfirmed():
     policies = load("policies")
     policies["grants"] = [g for g in policies["grants"] if g["type"] != "guarantee.response"]
@@ -630,6 +651,70 @@ def test_waiting_repeats_once_then_goes_to_a_person():
     assert process.status == "review" and not process.waits
 
 
+@pytest.mark.parametrize("retries", [0, 2])
+def test_wait_limit_comes_from_process_snapshot(retries):
+    profile, clock = load("expanded_v2"), Clock()
+    profile.update(wait_seconds=3, retries=retries)
+    process = _started(setup=profile, clock=clock)
+    profile["wait_seconds"] = 20  # уже запущенное согласование не меняется
+    for step in range(retries + 1):
+        clock.now += timedelta(seconds=2)
+        process.tick()
+        assert _kinds(process).count("retry") == step and "escalated" not in _kinds(process)
+        clock.now += timedelta(seconds=1)
+        process.tick()
+    assert _kinds(process).count("retry") == retries and _kinds(process).count("escalated") == 1
+    assert len(process.runs) == 1 and process.status == "waiting"
+
+
+def test_m09_grant_expires_while_queued():
+    policies, clock = load("policies"), Clock()
+    grant = next(g for g in policies["grants"] if g["type"] == "guarantee.request")
+    grant["valid_until"] = "2027-01-03T10:00:02Z"
+    process = _started(policies=policies, clock=clock, auto=False)
+    while not any(i["event"]["type"] == "guarantee.request" for i in process.queue):
+        process.step()
+    clock.now += timedelta(seconds=2)
+    while process.queue:
+        process.step()
+    assert not _events(process, "guarantee.request") and process.status == "waiting"
+    assert any(r["kind"] == "rejected" and r["code"] == "no_grant" for r in process.view("HEALTH")["journal"])
+    assert not any(r["kind"] == "rejected" for r in process.view("SCIENCE")["journal"])
+
+
+@pytest.mark.parametrize("change, expected", [
+    ({"plan_id": 88}, "rejected"), ({"rules_version": 1}, "stale"),
+    ({"knowledge_version": 2}, "stale"), ({"policy_version": 1}, "stale"),
+    ({"payload": {"source_code": "S-EDU"}}, "rule_skipped"),
+    ({"correlation_id": "wrong"}, "rule_skipped"),
+])
+def test_m36_decision_must_correspond_to_exact_source_and_version(change, expected):
+    process = _started()
+    original = next(e for e in _events(process, "source.decision") if e["payload"]["project_code"] == "A")
+    event = {**copy.deepcopy(original), **change, "event_id": "corrected", "fact_version": 8}
+    event["payload"] = {**original["payload"], "decision": "denied", **change.get("payload", {})}
+    before = copy.deepcopy((process.states, process.runs, process.events))
+    process.receive(event)
+    assert (process.states, process.runs, process.events) == before
+    assert _kinds(process)[-1] == expected
+
+
+def test_m34_range_and_manual_review():
+    rule = {"code": "S99", "version": 1, "owner": "SCIENCE", "trigger": "guarantee.request",
+            "basis": "Проверка диапазона при спорном пороге",
+            "all": [{"op": "between", "field": "minimum", "minimum": 8500, "maximum": 9000}],
+            "then": [{"action": "escalate"}]}
+    state, event = new_state("SCIENCE"), FLOW["events"][0]
+    rules = publish({"rules": [rule]})["rules"]
+    result = handle(state, event, {"now": Clock()()}, rules)
+    assert result["escalation"] == {"to": "CONTROL", "reason": "rule_review", "rules": ["S99"]}
+    assert not result["outgoing"] and not result["derived"]
+    assert not handle(state, event, {"now": Clock()(), "minimum": 9001}, rules)["escalation"]
+    rule["all"][0]["maximum"] = 7000
+    with pytest.raises(RuleError, match="диапазона"):
+        publish({"rules": [rule]})
+
+
 # ----- граф и правила -----
 
 def test_m31_graph_gives_same_recipients_as_sql():
@@ -669,6 +754,21 @@ def test_m34_conflicting_obligations_go_to_controller():
     assert (row["to"], row["field"], row["rules"]) == ("CONTROL", "health_admission",
                                                        ["H03", "H98"])
     assert process.status == "waiting" and len(process.runs) == 1
+
+
+def test_m34_conflict_on_correction_blocks_earlier_approval():
+    rules = load("rules")
+    rule = next(r for r in rules["rules"] if r["code"] == "H03")
+    rules["rules"].append({**rule, "code": "H98",
+                           "all": [{"op": "eq", "field": "guaranteed", "value": 9001}],
+                           "then": [{"action": "derive", "field": "health_admission", "value": "denied"}]})
+    process = _started(rules=rules)
+    _answer(process, 9000)
+    assert process.status == "review"
+    _answer(process, 9001)
+    assert process.status == "waiting" and len(process.runs) == 2
+    _answer(process, 8999)
+    assert process.status == "review" and process.runs[-1]["chosen"] == ["A"]
 
 
 @pytest.mark.parametrize("change, reason", [

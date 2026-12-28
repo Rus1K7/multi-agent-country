@@ -166,6 +166,8 @@ export function diffPlans(left: Plan, right: Plan): DiffItem[] {
   addIfChanged(items, 'service.target', 'Услуга · цель', left.service.target, right.service.target, numDiff);
   addIfChanged(items, 'service.weight', 'Услуга · вес цели', left.service.weight, right.service.weight, numDiff);
 
+  addIfChanged(items, 'discount_rate', 'Ставка дисконтирования · доля', left.discountRate ?? '0', right.discountRate ?? '0', numDiff);
+  addIfChanged(items, 'resource.emergency_used', 'Ресурс · потрачено на помощь', left.resource.emergencyUsed ?? '0', right.resource.emergencyUsed ?? '0', numDiff);
   addIfChanged(items, 'resource.total', 'Ресурс · общая мощность', left.resource.total, right.resource.total, numDiff);
   addIfChanged(items, 'resource.committed', 'Ресурс · занято', left.resource.committed, right.resource.committed, numDiff);
   addIfChanged(items, 'resource.emergency_reserved', 'Ресурс · резерв помощи', left.resource.emergencyReserved, right.resource.emergencyReserved, numDiff);

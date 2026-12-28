@@ -91,6 +91,8 @@ def test_all_errors_are_shown_at_once():
         book["Реестр Д1"]["H8"] = "?"
         book["Календарь"]["G10"] = None
     assert [e["cell"] for e in _errors(build(edit=spoil))] == ["F6", "H8", "G10"]
+    assert all(e["owner"] == "Минфин" and e["rule"] and e["action"]
+               for e in _errors(build(edit=spoil)))
 
 
 def test_new_figures_are_a_warning_not_an_error():
@@ -101,7 +103,8 @@ def test_new_figures_are_a_warning_not_an_error():
 
 @pytest.mark.parametrize("content, part", [
     (b"", "не читается"), (b"not a workbook", "не читается"), (b"x" * (2 * 1024 * 1024 + 1), "2 МБ"),
-    (build(drop=["Контроль", "Итог"]), "нет листов: Контроль, Итог")])
+    (build(drop=["Контроль", "Итог"]), "нет листов: Контроль, Итог")],
+    ids=["empty", "not-xlsx", "over-2mb", "missing-sheets"])
 def test_wrong_file(content, part):
     with pytest.raises(BookError, match=part):
         read_book(content)

@@ -37,6 +37,11 @@ def handle(state, event, permitted_facts, rules):
                                 "field": conflict.field, "rules": conflict.codes}
         return result
 
+    escalations = [rule["code"] for rule, action in actions if action["action"] == "escalate"]
+    if escalations:
+        result.update(explanations=trace, skipped=skipped,
+                      escalation={"to": CONTROL, "reason": "rule_review", "rules": escalations})
+        return result
     result.update(derived={k: v["value"] for k, v in derived.items()},
                   explanations=trace, skipped=skipped)
     about = subject(event["payload"])

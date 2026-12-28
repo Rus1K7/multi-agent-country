@@ -1034,7 +1034,7 @@ td .badge {
 }
 
 .input:disabled {
-  background: #f3efe7;
+  background: var(--surface-3);
   color: #7b858c;
   cursor: not-allowed;
 }
@@ -1078,7 +1078,7 @@ td .badge {
 .field-hint {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -1567,32 +1567,31 @@ td .badge {
   overflow-x: auto;
   border: 1px solid var(--border-soft);
   border-radius: 12px;
-  background: #fffefb;
+  background: var(--surface);
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
+  font-variant-numeric:tabular-nums;
 }
 
 .data-table thead th {
-  padding: 10px 13px;
+  padding: 12px 16px;
   background: var(--surface-2);
-  color: #5d6a72;
-  font-size: 10.5px;
-  font-weight: 750;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
 .data-table tbody th {
-  padding: 12px 13px;
+  padding: 12px 16px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   text-align: left;
   vertical-align: top;
@@ -1600,7 +1599,7 @@ td .badge {
 }
 
 .data-table td {
-  padding: 12px 13px;
+  padding: 12px 16px;
   color: var(--ink);
   vertical-align: top;
   border-top: 1px solid var(--border-soft);
@@ -1613,19 +1612,19 @@ td .badge {
 
 .data-table tfoot th,
 .data-table tfoot td {
-  padding: 11px 13px;
+  padding: 12px 16px;
   background: var(--surface-2);
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   text-align: left;
 }
 
 .data-table tfoot td {
   text-align: right;
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .numeric-cell {
@@ -3717,24 +3716,6 @@ dialog.dialog::backdrop {
   background: var(--warning-soft);
 }
 
-.exchange-runs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 14px;
-}
-
-.exchange-run {
-  padding: 16px;
-  border: 1px solid var(--teal-line);
-  border-radius: 12px;
-  background: var(--teal-soft);
-}
-
-.exchange-run.is-muted {
-  border-color: var(--border);
-  background: var(--surface-2);
-}
-
 .exchange-goals,
 .kg-links.exchange-goals {
   margin-bottom: 16px;
@@ -3746,11 +3727,6 @@ dialog.dialog::backdrop {
 
 .exchange-outcome {
   margin-top: 16px;
-}
-
-.exchange-run p {
-  margin: 0 0 8px;
-  font-size: 13px;
 }
 
 .exchange-run-head {
@@ -3893,13 +3869,6 @@ dialog.dialog::backdrop {
   margin: 8px 0;
   padding-left: 18px;
   font-size: 13px;
-}
-
-.exchange-run summary {
-  margin-bottom: 8px;
-  color: var(--teal-dark);
-  font-size: 13px;
-  cursor: pointer;
 }
 
 .exchange-factlist {

@@ -1,0 +1,67 @@
+.carryover .card-actions {
+  flex-wrap: wrap;
+}
+.carryover .card-actions select {
+  width: auto;
+}
+.carryover-notice {
+  color: var(--success);
+  font-weight: 600;
+}
+.carryover-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin: 0;
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: 14px 16px;
+}
+.carryover-totals dt,
+.carryover .muted-text,
+.carryover-body small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.carryover-totals dd {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+.carryover-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr));
+  gap: 24px;
+  margin-top: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.carryover-body h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.carryover-body p {
+  margin: 4px 0 12px;
+}
+.carryover-body ul {
+  padding: 0;
+  margin: 0 0 12px;
+  max-height: 19rem;
+  overflow: auto;
+}
+.carryover-body li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding: 10px 0;
+}
+.carryover-body li span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.carryover-body li small {
+  display: block;
+}
+.carryover-body li strong {
+  white-space: nowrap;
+}

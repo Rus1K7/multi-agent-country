@@ -51,7 +51,7 @@ def _merged(passport, saved):
     if saved is None:
         return passport
     return {**passport, "version": saved["version"], "status": saved["status"], "reason": saved["reason"],
-            "source": saved["source"] or passport["source"],
+            "source": saved["source"] or "",
             **{k: None if saved[k] is None else text(Fraction(saved[k])) for k in source.NUMBERS}}
 
 

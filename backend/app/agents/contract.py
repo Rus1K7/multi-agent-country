@@ -158,6 +158,20 @@ class ReadinessDecision(Topic):
     confirmed: Optional[Count] = None
 
 
+class CapacityRequest(Topic):
+    resource_code: Text
+    unit: Literal["trip"]
+    shortage: Annotated[int, Field(gt=0)]
+    needed_by: Day
+
+
+class CapacityResponse(Topic):
+    resource_code: Text
+    unit: Literal["trip"]
+    confirmed_total: Count
+    evidence_code: Text
+
+
 class DisputeStatistics(Topic):
     """Сводка судов по территории поставщика. Дел и сторон в ней нет."""
     resource_code: Text
@@ -357,6 +371,11 @@ class SupplyFact(Evidence):
     delivery_date: Day
 
 
+class CapacityFact(Evidence):
+    unit: Literal["trip"]
+    confirmed_total: Count
+
+
 class CofinancingFact(Evidence):
     regional: Money
 
@@ -367,6 +386,7 @@ ANSWERS = {
     "source.request": ("source_terms", SourceFact, {}),
     "overlap.request": ("group_check", OverlapFact, {}),
     "supply.request": ("supply", SupplyFact, {}),
+    "capacity.request": ("capacity", CapacityFact, {}),
     "cofinancing.request": ("cofinancing", CofinancingFact, {}),
 }
 
@@ -384,6 +404,8 @@ PAYLOADS = {
     "overlap.unknown": OverlapUnknown,
     "joint.decision": JointDecision,
     "readiness.decision": ReadinessDecision,
+    "capacity.request": CapacityRequest,
+    "capacity.response": CapacityResponse,
     "dispute.statistics": DisputeStatistics,
     "supply.request": SupplyRequest,
     "supply.response": SupplyResponse,
@@ -420,7 +442,7 @@ INTERNAL = {"process.started", "project.submitted", "risk.detected", "resource.c
             "evidence.recorded"}
 REQUESTS = set(ANSWERS)
 FINAL_REPLIES = {"guarantee.response", "source.decision", "overlap.response", "supply.response",
-                 "cofinancing.response"}
+                 "cofinancing.response", "capacity.response"}
 REPLIES = FINAL_REPLIES | {"guarantee.unknown", "source.unknown", "overlap.unknown",
                            "supply.unknown", "cofinancing.unknown", "evidence.recorded"}
 

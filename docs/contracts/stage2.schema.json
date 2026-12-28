@@ -1164,5 +1164,94 @@
     ],
     "title": "RateReport",
     "type": "object"
+  },
+  "capacity.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "unit": {
+        "const": "trip",
+        "title": "Unit",
+        "type": "string"
+      },
+      "shortage": {
+        "exclusiveMinimum": 0,
+        "title": "Shortage",
+        "type": "integer"
+      },
+      "needed_by": {
+        "title": "Needed By",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "unit",
+      "shortage",
+      "needed_by"
+    ],
+    "title": "CapacityRequest",
+    "type": "object"
+  },
+  "capacity.response": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "unit": {
+        "const": "trip",
+        "title": "Unit",
+        "type": "string"
+      },
+      "confirmed_total": {
+        "minimum": 0,
+        "title": "Confirmed Total",
+        "type": "integer"
+      },
+      "evidence_code": {
+        "minLength": 1,
+        "title": "Evidence Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "unit",
+      "confirmed_total",
+      "evidence_code"
+    ],
+    "title": "CapacityResponse",
+    "type": "object"
   }
 }

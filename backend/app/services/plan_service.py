@@ -11,8 +11,8 @@ def list_plans():
     return plans_dao.list_plans()
 
 
-def get_plan(plan_id):
-    plan = plans_dao.get_plan(plan_id)
+def get_plan(plan_id, revision=None):
+    plan = plans_dao.get_plan(plan_id, revision)
     if plan is None:
         raise AppError(404, "План не найден.")
     return plan

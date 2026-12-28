@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ExamplesClient } from '../api/examplesClient';
 import { CASES, getCase } from '../data/cases';
 import { validateForRun } from './validation';
+import { availableHours, calcRun } from './engine';
 
 function client() {
   return new ExamplesClient();
@@ -12,6 +13,27 @@ function variantFor(result: Awaited<ReturnType<ExamplesClient['runPlan']>>, key:
 }
 
 describe('контрольные примеры ТЗ', () => {
+  it('дисконтирует выгоду и отдельно вычитает расход и резерв на ЧС', async () => {
+    const { plan } = await client().loadCase('budget');
+    const scenarios = ['S1', 'S2', 'S3', 'S4'];
+    delete plan.discountRate;
+    delete plan.resource.emergencyUsed;
+    plan.resource.emergencyReserved = '0';
+    const baseHours = availableHours(plan);
+    expect(calcRun(plan, scenarios).worstEffect).toBe('8');
+    plan.discountRate = '0.04';
+    plan.resource.emergencyUsed = '2';
+    plan.resource.emergencyReserved = '1';
+    expect(availableHours(plan)).toBe(baseHours - 3);
+    const variant = calcRun(plan, scenarios).variants.find((v) => v.projects.join('+') === 'A');
+    expect(variant?.effects.S4).toBe('5');
+    plan.discountRate = '-1';
+    plan.resource.emergencyUsed = '-1';
+    expect(validateForRun(plan, scenarios).map((e) => e.path)).toEqual(
+      expect.arrayContaining(['discountRate', 'resource.emergencyUsed']),
+    );
+  });
+
   it('rate_8 — ставка 8 %, только S1: лимит 150, проценты 10', async () => {
     const result = await client().loadCase('rate_8');
     const run = result.latestRun;

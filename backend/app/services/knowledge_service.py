@@ -3,7 +3,6 @@ from datetime import date
 
 from ..agents import graph_check
 from ..agents.knowledge import Knowledge
-from ..agents.process import load
 from ..dao import knowledge_dao
 from ..dao.database import connection, snapshot
 from ..errors import ApiError
@@ -51,6 +50,12 @@ def relations(user):
         return {"items": knowledge_dao.relations(conn)}
 
 
+def managed(user):
+    finance_editor(user)
+    with snapshot(user) as conn:
+        return {"items": knowledge_dao.managed(conn, knowledge_dao.latest(conn))}
+
+
 # ----- изменение графа -----
 
 def _questions(edges, titles):
@@ -73,6 +78,42 @@ def _code(node):
     return node.split(":", 1)[1]
 
 
+def _validate(conn, version, changes):
+    """Автор не может изменить скрытый объект, даже зная его ID."""
+    titles = {n["id"]: n["title"] for n in knowledge_dao.nodes(conn, "FINANCE")}
+    visible = {e["id"] for e in knowledge_dao.edges(conn, version, agency="FINANCE")}
+    visible.update(e["id"] for e in knowledge_dao.managed(conn, version))
+    for i, change in enumerate(changes):
+        if change["op"] == "close":
+            allowed = change["edge_id"] in visible
+        else:
+            allowed = change["from"] in titles and change["to"] in titles
+        if not allowed:
+            return [{"change": i, "message": "Объект или связь недоступны."}], {}, {}
+    # Циклы и целостность проверяются на полном графе. Закрытая часть пути не выдаётся.
+    edges, kinds = knowledge_dao.edges(conn, version), knowledge_dao.all_kinds(conn)
+    errors = graph_check.check(edges, changes, kinds, knowledge_dao.relations(conn))
+    for i, error in enumerate(errors):
+        if any(node not in titles for node in error.get("path", ())):
+            errors[i] = {"change": error["change"], "message": "Нарушена целостность графа."}
+    return errors, kinds, titles
+
+
+def _preview(conn, version, changes, titles):
+    """Предварительный просмотр для текущей даты и общегосударственного плана."""
+    visible = {e["id"] for e in knowledge_dao.edges(conn, version, agency="FINANCE")}
+    visible.update(e["id"] for e in knowledge_dao.managed(conn, version))
+    routed = [e for e in knowledge_dao.edges(conn, version, routed=True)
+              if e["id"] in visible and e["from"] in titles and e["to"] in titles]
+    today = date.today().isoformat()
+    active = [c for c in changes if c["op"] == "close" or (
+        c["from"] in titles and c["to"] in titles
+        and c.get("purpose", "*") in ("process", "*") and c.get("territory", "*") in ("NG", "*")
+        and (not c.get("valid_from") or c["valid_from"] <= today)
+        and (not c.get("valid_until") or c["valid_until"] > today))]
+    return _questions(routed, titles), _questions(graph_check.apply(routed, active), titles)
+
+
 def create_draft(user, key, body):
     """Проверить изменения и показать последствия. Действующая версия не меняется."""
     finance_editor(user)
@@ -83,14 +124,10 @@ def create_draft(user, key, body):
             raise ApiError(409, "revision_conflict", "based_on",
                            "База знаний уже изменена. Откройте актуальную версию.")
         changes = [_change(c) for c in body["changes"]]
-        edges, kinds = knowledge_dao.edges(conn, latest), knowledge_dao.all_kinds(conn)
-        errors = graph_check.check(edges, changes, kinds, knowledge_dao.relations(conn))
+        errors, _, titles = _validate(conn, latest, changes)
         if errors:
             return 200, {"id": None, "errors": errors, "added": [], "removed": []}
-        titles = {n["id"]: n["title"] for n in knowledge_dao.nodes(conn, user["agency"])}
-        titles = {node: titles.get(node, node) for node in kinds}
-        before = _questions(edges, titles)
-        after = _questions(graph_check.apply(edges, changes), titles)
+        before, after = _preview(conn, latest, changes, titles)
         draft_id = knowledge_dao.add_draft(conn, latest, body["basis"], changes, user["id"])
         return 201, {"id": draft_id, "errors": [],
                      "added": _asked(after - before, titles), "removed": _asked(before - after, titles)}
@@ -104,9 +141,14 @@ def _asked(rows, titles):
 def _change(change):
     if change["op"] == "close":
         return {"op": "close", "edge_id": change["edge_id"]}
-    return {"op": "add", "relation": change["relation"], "from": change["from"], "to": change["to"],
+    start, end = change["from"], change["to"]
+    if change["relation"] == "conflicts_with":
+        start, end = sorted((start, end))
+    return {"op": "add", "relation": change["relation"], "from": start, "to": end,
             "actors": [ROUTER, knowledge_dao.ANYONE if change["public"] else "FINANCE"],
-            "note": change["note"]}
+            "note": change["note"], "territory": change.get("territory", "*"),
+            "purpose": change.get("purpose", "*"), "valid_from": change.get("valid_from"),
+            "valid_until": change.get("valid_until")}
 
 
 def _approver(user):
@@ -130,8 +172,8 @@ def _check_current(conn, draft):
     if draft["based_on"] != knowledge_dao.latest(conn):
         raise ApiError(409, "revision_conflict", "based_on",
                        "Пока черновик ждал, вышла новая версия. Проверьте изменения заново.")
-    edges, kinds = knowledge_dao.edges(conn, draft["based_on"]), knowledge_dao.all_kinds(conn)
-    if graph_check.check(edges, draft["changes"], kinds, knowledge_dao.relations(conn)):
+    errors, kinds, _ = _validate(conn, draft["based_on"], draft["changes"])
+    if errors:
         raise ApiError(422, "invalid_change", None, "Черновик больше не проходит проверку.")
     return kinds
 
@@ -183,7 +225,8 @@ def drafts(user):
         rows, latest = knowledge_dao.submitted(conn), knowledge_dao.latest(conn)
         titles = {r["relation"]: r["title"] for r in knowledge_dao.relations(conn)}
         # Утверждающий видит изменение целиком, поэтому названия объектов берутся без фильтра.
-        names = knowledge_dao.titles(conn)
+        names = (knowledge_dao.titles(conn) if user["agency"] == "GOVERNMENT" else
+                 {n["id"]: n["title"] for n in knowledge_dao.nodes(conn, "FINANCE")})
         return {"items": [_shown_draft(conn, row, latest, titles, names) for row in rows]}
 
 
@@ -193,9 +236,17 @@ def _shown_draft(conn, row, latest, titles, names):
 
     def words(change):
         edge = known[change["edge_id"]] if change["op"] == "close" else change
+        if edge["from"] not in names or edge["to"] not in names:
+            return "Объект или связь недоступны."
+        limits = [text for field, text in (
+            ("valid_from", f"с {edge.get('valid_from')}"), ("valid_until", f"до {edge.get('valid_until')}"),
+            ("purpose", {"process": "только расчёт", "inspection": "только справочник"}.get(edge.get("purpose"))),
+            ("territory", {"NORTH": "Север", "SOUTH": "Юг", "NG": "Нордгард"}.get(edge.get("territory"))))
+            if edge.get(field) not in (None, "*")]
         return (f"{'Убрать' if change['op'] == 'close' else 'Добавить'}: {_code(edge['from'])} "
-                f"{titles.get(edge['relation'], edge['relation'])} {_code(edge['to'])}")
-    before, after = _questions(edges, names), _questions(graph_check.apply(edges, row["changes"]), names)
+                f"{titles.get(edge['relation'], edge['relation'])} {_code(edge['to'])}"
+                + (" (" + ", ".join(limits) + ")" if limits else ""))
+    before, after = _preview(conn, row["based_on"], row["changes"], names)
     status = ("published" if row["published_as"] else "returned" if row["returned_reason"] else
               "outdated" if row["based_on"] != latest else "waiting")
     return {**{k: row[k] for k in ("id", "based_on", "basis", "submitted_at", "decided_at", "returned_reason",
@@ -228,7 +279,8 @@ def _norm(conn, code, at):
 
 def _rule(rule):
     return {**{k: rule[k] for k in ("code", "version", "owner", "level", "trigger", "basis",
-                                    "basis_code", "math_ref") if k in rule},
+                                    "basis_code", "math_ref", "threshold_pct") if k in rule},
+            "priority": rule.get("priority", 100), "tests": rule.get("tests", []),
             "conditions": rule.get("all", []), "any_of": rule.get("any", []), "requires": rule.get("requires", []),
             "actions": [{k: a[k] for k in ("action", "field", "value", "type", "recipient",
                                                 "recipient_from") if k in a}
@@ -238,15 +290,18 @@ def _rule(rule):
 def norm(user, code, at=None):
     with connection() as conn:
         card = _norm(conn, code, _day(at))
-    return {**card, "rules": [_rule(r) for r in load("rules")["rules"] if r["basis_code"] == code]}
+        rules = knowledge_dao.active_rules(conn, card["at"])
+    return {**card, "rules": [_rule(r) for r in rules["rules"] if r["basis_code"] == code]}
 
 
 def rule(user, code, at=None):
-    found = next((r for r in load("rules")["rules"] if r["code"] == code), None)
-    if found is None:
-        raise ApiError(404, "not_found", None, "Правило не найдено.")
     with connection() as conn:
-        return {**_rule(found), "norm": _norm(conn, found["basis_code"], _day(at))}
+        day = _day(at)
+        rules = knowledge_dao.active_rules(conn, day)
+        found = next((r for r in rules["rules"] if r["code"] == code), None)
+        if found is None:
+            raise ApiError(404, "not_found", None, "Правило не найдено.")
+        return {**_rule(found), "norm": _norm(conn, found["basis_code"], day)}
 
 
 def add_norm_version(user, key, code, body):

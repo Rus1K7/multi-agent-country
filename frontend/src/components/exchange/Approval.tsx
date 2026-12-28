@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   exchangeApi,
   type Allocation,
+  type RunSummary,
   type Approval,
   type ControlCheck,
   type SignedAllocation,
@@ -12,41 +13,130 @@ import { formatDateTime } from '../../lib/dates';
 import { STEPS, agencyName, choiceText, dayText, signed } from '../../lib/exchange';
 import { formatNumber } from '../../lib/money';
 import { SelectField, TextField } from '../fields';
-import { Badge, Button, Card, CardHead } from '../ui';
+import { Icon, Button, Card, CardHead } from '../ui';
+import { scenarios } from './Scenarios';
+import '../../review.css';
 
-const DONE: Record<string, string> = {
-  control: 'Подтвердить проверку',
-  government: 'Согласовать план',
-  parliament: 'Утвердить пределы',
-  signature: 'Подписать роспись',
-  financing: 'Открыть финансирование',
+const REVIEW: Record<string, { action: string; subject: string; destination: string; result: string }> = {
+  control: {
+    action: 'Подтвердить проверку',
+    subject: 'Сверка расчёта Минфина',
+    destination: 'После подтверждения Правительство получит план Минфина на согласование.',
+    result: 'Расчёт проверен',
+  },
+  government: {
+    action: 'Согласовать план',
+    subject: 'Финконтроль проверил план',
+    destination: 'После согласования Парламент рассмотрит пределы выплат.',
+    result: 'План согласован',
+  },
+  parliament: {
+    action: 'Утвердить пределы',
+    subject: 'Годовые лимиты бюджета',
+    destination: 'После утверждения руководитель Минфина сможет подписать роспись бюджета.',
+    result: 'Пределы утверждены',
+  },
+  signature: {
+    action: 'Подписать роспись',
+    subject: 'Роспись бюджета готова к подписи',
+    destination: 'Подпись закрепит распределение расходов. Казначейство сможет открыть финансирование.',
+    result: 'Роспись подписана',
+  },
+  financing: {
+    action: 'Открыть финансирование',
+    subject: 'Роспись бюджета подписана',
+    destination: 'После открытия финансирования ведомства смогут вносить фактические показатели и платежи.',
+    result: 'Финансирование открыто',
+  },
 };
+
+function checkStatus(checks: ControlCheck[] | null | undefined, good: number, error: boolean) {
+  if (!checks) return error ? 'Сверка недоступна' : 'Сверяем расчёт Минфина…';
+  if (!checks.length) return 'Нет результатов сверки';
+  if (good !== checks.length) return 'В расчёте есть расхождения';
+  return 'Сверка пройдена';
+}
+
+function ReviewFigures({ run, allocation }: { run?: RunSummary; allocation?: Allocation | null }) {
+  return (
+    <>
+      {run && (
+        <dl className="review-figures">
+          <div>
+            <dt>Проекты</dt>
+            <dd>{choiceText(run.chosen, run.volumes) || 'Без проектов'}</dd>
+          </div>
+          {run.reserve != null && (
+            <div>
+              <dt>На проекты</dt>
+              <dd>{formatNumber(run.reserve)} млн</dd>
+            </div>
+          )}
+          {run.effect != null && (
+            <div>
+              <dt>Худший эффект{run.worst_scenario && ' · ' + run.worst_scenario}</dt>
+              <dd>{signed(run.effect)} млн</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {!!allocation?.scenarios.length && (
+        <div className="review-caps">
+          <p>Предел выплат из бюджета за год, млн</p>
+          <dl>
+            {allocation.scenarios.map((code) => (
+              <div key={code}>
+                <dt>
+                  {code}
+                  {scenarios[code] && ' · ' + scenarios[code][0]}
+                </dt>
+                <dd>{formatNumber(allocation.cap[code])}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </>
+  );
+}
 
 /** Кто уже решил, чья очередь и что можно сделать из этого рабочего места. */
 export function ApprovalCard({
   approval,
   isControl,
+  run,
+  allocation,
   disabled,
   onDecided,
   onError,
 }: {
   approval: Approval;
   isControl: boolean;
+  run?: RunSummary;
+  allocation?: Allocation | null;
   disabled: boolean;
   onDecided: () => void;
   onError: (reason: unknown) => void;
 }) {
   const [reason, setReason] = useState('');
   const [returning, setReturning] = useState(false);
+  const returnForm = useRef<HTMLFormElement>(null);
   const [sending, setSending] = useState(false);
   const [checks, setChecks] = useState<ControlCheck[] | null>(null);
+  const [checkError, setCheckError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const key = useActionKey();
   const failure = useFormError(onError);
   const mine = approval.actions.length > 0;
   const runId = approval.run_id;
 
   useEffect(() => {
+    if (returning) returnForm.current?.querySelector('input')?.focus();
+  }, [returning]);
+
+  useEffect(() => {
     setChecks(null);
+    setCheckError(false);
     if (!isControl || !mine) return;
     let active = true;
     exchangeApi
@@ -55,12 +145,15 @@ export function ApprovalCard({
         if (active) setChecks(reply.checks);
       })
       .catch((error: unknown) => {
-        if (active) onError(error);
+        if (active) {
+          setCheckError(true);
+          onError(error);
+        }
       });
     return () => {
       active = false;
     };
-  }, [isControl, mine, runId, onError]);
+  }, [isControl, mine, runId, onError, attempt]);
 
   async function send(verdict: 'approved' | 'returned'): Promise<void> {
     setSending(true);
@@ -79,84 +172,206 @@ export function ApprovalCard({
     }
   }
 
-  const current = approval.decisions.filter((row) => row.current);
-  const stopped = current.some((row) => row.verdict === 'returned');
-  const shownChecks = checks ?? current.find((row) => row.step === 'control')?.checks ?? null;
-  const failed = checks?.some((row) => !row.ok) ?? false;
+  const current = approval.decisions.filter((d) => d.current);
+  const shown = mine && isControl ? checks : current.find((d) => d.step === 'control')?.checks;
+  const failures = shown?.filter((c) => !c.ok) ?? [];
+  const good = (shown?.length ?? 0) - failures.length;
+  const checking = mine && isControl;
+  const canApprove =
+    approval.actions.includes('approved') && (!checking || (!!checks?.length && !failures.length));
+  const next = approval.next?.step;
+  const decision = next && mine ? REVIEW[next] : undefined;
+  const hasIssues = failures.length > 0;
+  const needsRetry = checking && (checkError || checks?.length === 0);
+
   return (
-    <Card>
+    <Card className="review-board">
       <CardHead
         title="Утверждение плана"
-        subtitle="Ступени идут по порядку. Возврат требует причины и новой версии плана."
-        actions={approval.protocol ? <Link to={`/protocol?run=${runId}`} className="text-link">Протокол</Link> : undefined}
+        actions={
+          approval.protocol ? (
+            <Link to={'/protocol?run=' + runId} className="text-link">
+              <Icon name="document" size={16} /> Протокол
+            </Link>
+          ) : undefined
+        }
       />
-      <ol className="exchange-steps">
-        {STEPS.map((step) => {
-          const row = current.find((item) => item.step === step.code);
-          const waiting = approval.next?.step === step.code;
-          return (
-            <li key={step.code}>
-              <Badge tone={row ? (row.verdict === 'approved' ? 'success' : 'warning') : waiting ? 'info' : 'neutral'}>
-                {row ? (row.verdict === 'approved' ? 'Принято' : 'Возврат') : waiting ? 'Ждём решения' : stopped ? 'Не дошло' : 'Впереди'}
-              </Badge>
-              <div>
-                <strong>{step.title}</strong>
-                <div className="muted-text">
-                  {row ? `${row.author}, ${formatDateTime(row.at)}` : agencyName(step.agency)}
-                  {row?.reason ? `. ${row.reason}` : ''}
+      {decision ? (
+        <div className="review-layout">
+          <section aria-label="Ваше решение" className={'verdict' + (hasIssues ? ' bad' : '')}>
+            <div className="review-subject">
+              <h3 aria-live="polite">
+                {checking ? checkStatus(checks, good, checkError) : decision.subject}
+              </h3>
+              {checking && !!shown?.length && (
+                <span className="review-count">
+                  <Icon name={hasIssues ? 'warning' : 'check'} size={16} />
+                  {good} из {shown.length}
+                </span>
+              )}
+            </div>
+            {needsRetry && (
+              <div role="alert" className="review-retry">
+                <p>Пока нет результатов, подтвердить расчёт нельзя.</p>
+                <Button variant="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                  Повторить сверку
+                </Button>
+              </div>
+            )}
+            <ReviewFigures run={run} allocation={checking ? null : allocation} />
+            {hasIssues && (
+              <div role="alert" className="review-mismatch">
+                <strong>Не пройдена проверка «{failures[0].title}»</strong>
+                {failures[0].note && <span>{failures[0].note}</span>}
+                <span>Подтверждение заблокировано. Верните план в Минфин и укажите, что исправить.</span>
+              </div>
+            )}
+            {!returning ? (
+              <>
+                {canApprove && (
+                  <p className="review-destination">
+                    <Icon name="arrow" size={16} />
+                    {decision.destination}
+                  </p>
+                )}
+                <div className="verdict-buttons">
+                  {approval.actions.includes('approved') && (
+                    <Button
+                      disabled={disabled || sending || !canApprove}
+                      onClick={() => void send('approved')}
+                    >
+                      {sending ? 'Отправляем…' : decision.action}
+                    </Button>
+                  )}
+                  {approval.actions.includes('returned') && (
+                    <Button
+                      variant={hasIssues ? 'primary' : 'secondary'}
+                      disabled={sending || disabled}
+                      onClick={() => setReturning(true)}
+                    >
+                      Вернуть с причиной
+                    </Button>
+                  )}
                 </div>
+              </>
+            ) : (
+              <form
+                ref={returnForm}
+                className="return-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!disabled && !sending && reason.trim().length >= 3) void send('returned');
+                }}
+              >
+                <TextField
+                  label="Причина возврата"
+                  value={reason}
+                  onValueChange={setReason}
+                  disabled={sending}
+                  required
+                  placeholder="Что нужно исправить?"
+                  hint="Минфин увидит, что нужно исправить в новой версии плана. Причина останется в истории."
+                />
+                <div className="verdict-buttons">
+                  <Button
+                    type="submit"
+                    variant="danger"
+                    disabled={disabled || sending || reason.trim().length < 3}
+                  >
+                    {sending ? 'Отправляем…' : 'Вернуть план'}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setReturning(false)} disabled={sending}>
+                    Отмена
+                  </Button>
+                </div>
+              </form>
+            )}
+            {failure.error && (
+              <p className="field-error" role="alert">
+                {failure.error}
+              </p>
+            )}
+          </section>
+          <ApprovalRoute approval={approval} />
+        </div>
+      ) : (
+        <ApprovalRoute approval={approval} />
+      )}
+      {!!shown?.length && (
+        <section className="review-checks" aria-label="Сверка финконтроля">
+          <h3>
+            Сверка финконтроля
+            {!checking && (
+              <span>
+                {good} из {shown.length}
+              </span>
+            )}
+          </h3>
+          <ul>
+            {[...failures, ...shown.filter((c) => c.ok)].map((c) => (
+              <li key={c.code} className={c.ok ? '' : 'bad'}>
+                <Icon name={c.ok ? 'check' : 'warning'} size={16} />
+                <div>
+                  <span className="visually-hidden">{c.ok ? 'Сошлось' : 'Ошибка'} </span>
+                  {c.title}
+                  {c.note && <small>{c.note}</small>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </Card>
+  );
+}
+
+/** В карточке решения и на карте плана виден один и тот же маршрут. */
+export function ApprovalRoute({ approval }: { approval?: Approval }) {
+  const current = approval?.decisions.filter((d) => d.current) ?? [];
+  const stopped = current.find((d) => d.verdict === 'returned');
+  return (
+    <>
+      {stopped && (
+        <div className="review-mismatch">
+          <strong>План возвращён в Минфин</strong>
+          {stopped.reason}
+        </div>
+      )}
+      <ol className="review-route" aria-label="Порядок утверждения">
+        {STEPS.map((step) => {
+          const row = current.find((d) => d.step === step.code);
+          const now = approval?.next?.step === step.code;
+          const entry = REVIEW[step.code];
+          let state = entry.action;
+          if (row) state = row.verdict === 'approved' ? entry.result : 'Возврат в Минфин';
+          else if (stopped) state = 'Остановлено';
+          else if (now) state = approval?.actions.length ? 'Ваше решение' : 'Ждём решения';
+          return (
+            <li
+              key={step.code}
+              aria-current={now ? 'step' : undefined}
+              className={row ? row.verdict : now ? 'current' : ''}
+            >
+              <span aria-hidden="true" className="review-dot">
+                {row ? <Icon name={row.verdict === 'approved' ? 'check' : 'close'} size={16} /> : null}
+              </span>
+              <div>
+                <strong>
+                  {step.code === 'signature' ? 'Руководитель Минфина' : agencyName(step.agency)}
+                </strong>
+                <span>{state}</span>
+                {row && (
+                  <small>
+                    <time dateTime={row.at}>{formatDateTime(row.at)}</time>
+                    <span>{row.author}</span>
+                  </small>
+                )}
               </div>
             </li>
           );
         })}
       </ol>
-      {shownChecks ? (
-        <details open={failed}>
-          <summary>
-            Сверка финконтроля: сошлось {shownChecks.filter((row) => row.ok).length} из {shownChecks.length}
-          </summary>
-          <ul className="exchange-decisions">
-            {shownChecks.map((row) => (
-              <li key={row.code}>
-                {row.ok ? 'Сошлось' : 'Не сошлось'}: {row.title}{row.note ? `. ${row.note}` : ''}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      {mine && approval.next ? (
-        returning ? (
-          <form
-            className="exchange-riskform"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void send('returned');
-            }}
-          >
-            <TextField label="Причина возврата" value={reason} onValueChange={setReason} disabled={sending} required
-              hint="Её увидит Минфин. Причина останется в истории." />
-            <div className="card-footer-actions">
-              <Button type="submit" disabled={disabled || sending || reason.trim().length < 3}>
-                {sending ? 'Отправляем…' : 'Вернуть план'}
-              </Button>
-              <Button variant="ghost" onClick={() => setReturning(false)} disabled={sending}>Отмена</Button>
-            </div>
-          </form>
-        ) : (
-          <div className="card-footer-actions">
-            <Button onClick={() => void send('approved')} disabled={disabled || sending || failed || (isControl && !checks)}>
-              {sending ? 'Отправляем…' : DONE[approval.next.step]}
-            </Button>
-            {approval.actions.includes('returned') ? (
-              <Button variant="secondary" onClick={() => setReturning(true)} disabled={disabled || sending}>
-                Вернуть с причиной
-              </Button>
-            ) : null}
-          </div>
-        )
-      ) : null}
-      {failure.error ? <p className="field-error" role="alert">{failure.error}</p> : null}
-    </Card>
+    </>
   );
 }
 
@@ -209,15 +424,25 @@ export function AllocationCard({
     <Card>
       <CardHead
         title={isSigned ? 'Действующая роспись' : 'Проект росписи'}
-        subtitle="Каждый разрез делит одну и ту же сумму, поэтому итоги разрезов между собой не складывают."
+        subtitle="Каждая группировка показывает весь бюджет. Итоги разных группировок складывать нельзя."
       />
-      <SelectField className="exchange-goals" label="Разрез" value={cut} onValueChange={(value) => setCut(value as keyof Allocation['cuts'])} options={CUTS} />
+      <SelectField
+        className="exchange-goals"
+        label="Разрез"
+        value={cut}
+        onValueChange={(value) => setCut(value as keyof Allocation['cuts'])}
+        options={CUTS}
+      />
       <div className="table-scroll exchange-table">
-        <table className="data-table">
+        <table className="data-table plan-figures">
           <thead>
             <tr>
               <th scope="col">Млн и доля предела выплат</th>
-              {allocation.scenarios.map((code) => <th scope="col" key={code}>{code}</th>)}
+              {allocation.scenarios.map((code) => (
+                <th scope="col" key={code}>
+                  {code}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -234,7 +459,9 @@ export function AllocationCard({
             ))}
             <tr className="is-viewed">
               <th scope="row">Предел выплат</th>
-              {allocation.scenarios.map((code) => <td key={code}>{formatNumber(allocation.cap[code])}</td>)}
+              {allocation.scenarios.map((code) => (
+                <td key={code}>{formatNumber(allocation.cap[code])}</td>
+              ))}
             </tr>
           </tbody>
         </table>
@@ -243,9 +470,9 @@ export function AllocationCard({
         <ul className="kg-links">
           {history.map((item) => (
             <li key={item.id}>
-              {item.active ? 'Действует' : `Заменена ${formatDateTime(item.replaced_at!)}`}: версия {item.revision},{' '}
-              {choiceText(item.content.selected, item.content.volumes)}, эффект {signed(item.content.effect)} млн. Подпись:{' '}
-              {item.signed_by}, {formatDateTime(item.signed_at)}.
+              {item.active ? 'Действует' : `Заменена ${formatDateTime(item.replaced_at!)}`}: версия{' '}
+              {item.revision}, {choiceText(item.content.selected, item.content.volumes)}, эффект{' '}
+              {signed(item.content.effect)} млн. Подпись: {item.signed_by}, {formatDateTime(item.signed_at)}.
               {item.reasons.length ? ` Причина корректировки: ${item.reasons.join('; ')}.` : ''}
               {item.opened_at ? ` Финансирование открыто ${formatDateTime(item.opened_at)}.` : ''}{' '}
               <Link to={`/protocol?run=${item.run_id}`}>Протокол</Link>
