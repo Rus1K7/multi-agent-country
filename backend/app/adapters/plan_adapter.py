@@ -35,24 +35,29 @@ def has_funding_source(project):
 
 def build_budget_snapshot(plan, codes):
     scenarios = _scenarios(plan)
-    first = scenarios[codes[0]]
-    profit_tax = _profit_tax(first)
-
-    income_items = {}
-    for item in first.get("incomes", []):
-        if item.get("kind") != "profit_tax":
-            income_items[item["id"]] = money_str(item.get("amount", "0"))
-
     scenario_map = {}
-    for code, scenario in scenarios.items():
+    for code in codes:
+        scenario = scenarios[code]
         item = _profit_tax(scenario)
+        previous = scenario.get("previousRatePct")
         scenario_map[code] = {
-            "rate_pct": money_str(scenario.get("ratePct")),
-            "profit_base": money_str(item.get("base", "0")) if item else "0",
-            "fund_transfer": money_str(scenario.get("fundTransfer")),
-            "reserve": money_str(scenario.get("reserve")),
-            "aid": money_str(scenario.get("extraAid")),
-            "effective_date": scenario.get("reviewDate"),
+            "income_items": {row["id"]: money_str(row["amount"])
+                             for row in scenario["incomes"] if row["kind"] == "fixed"},
+            "tax_pct": money_str(item["ratePct"]),
+            "collection_pct": money_str(item["collectionPct"]),
+            "profit_base": money_str(item["base"]),
+            "opening_balance": money_str(scenario["carryover"]),
+            "borrowing": money_str(scenario["newLoans"]),
+            "fund_contribution": money_str(scenario["fundContribution"]),
+            "withheld": money_str(scenario["withholding"]),
+            "debt": money_str(scenario["debt"]),
+            "margin_pp": money_str(scenario["marginPp"]),
+            "initial_rate_pct": money_str(scenario["ratePct"] if previous in (None, "") else previous),
+            "rate_pct": money_str(scenario["ratePct"]),
+            "fund_transfer": money_str(scenario["fundTransfer"]),
+            "reserve": money_str(scenario["reserve"]),
+            "aid": money_str(scenario["extraAid"]),
+            "effective_date": scenario["reviewDate"],
         }
 
     projects = []
@@ -74,35 +79,22 @@ def build_budget_snapshot(plan, codes):
 
     resource = plan["resource"]
     service = plan["service"]
-    previous_rate = first.get("previousRatePct")
-    if previous_rate in (None, ""):
-        previous_rate = first.get("ratePct")
-
     return {
         "example": "budget",
         "year": int_value(plan["year"]),
-        "income_items": income_items,
-        "tax_pct": money_str(profit_tax.get("ratePct", "0")) if profit_tax else "0",
-        "collection_pct": money_str(profit_tax.get("collectionPct", "0")) if profit_tax else "0",
-        "opening_balance": money_str(first.get("carryover")),
-        "borrowing": money_str(first.get("newLoans")),
-        "fund_contribution": money_str(first.get("fundContribution")),
-        "withheld": money_str(first.get("withholding")),
-        "debt": money_str(first.get("debt")),
-        "margin_pp": money_str(first.get("marginPp")),
-        "initial_rate_pct": money_str(previous_rate),
         "current_payments": _sum_obligations(plan, ("current",)),
         "repayment": _sum_obligations(plan, ("debt",)),
         "hours": int_value(resource["total"]),
         "committed_hours": int_value(resource["committed"]),
-        "emergency_used": 0,
+        # В сохранённых планах первой версии этих двух полей не было.
+        "emergency_used": int_value(resource.get("emergencyUsed", "0")),
         "emergency_reserved": int_value(resource["emergencyReserved"]),
         "scenarios": scenario_map,
         "projects": projects,
         "base_patients": int_value(service["base"]),
         "min_patients": int_value(service["minimum"]),
         "target_patients": int_value(service["target"]),
-        "discount_rate": "0",
+        "discount_rate": money_str(plan.get("discountRate", "0")),
     }
 
 
@@ -114,13 +106,12 @@ def cash_series(plan):
     fixed = [parse_decimal("0") for _ in dates]
     interest = [parse_decimal("0") for _ in dates]
     requested = [parse_decimal("0") for _ in dates]
-    allowed_dates = None
+    allowed_dates = set()
 
     for obligation in plan.get("obligations", []):
         kind = obligation.get("paymentKind")
         if kind == "flexible":
-            if allowed_dates is None and obligation.get("allowedDates"):
-                allowed_dates = list(obligation["allowedDates"])
+            allowed_dates.update(obligation.get("allowedDates") or [])
             for cell_date, amount in (obligation.get("requested") or {}).items():
                 requested[by_date[cell_date]] += parse_decimal(amount)
             continue
@@ -139,6 +130,17 @@ def cash_series(plan):
 
 def build_cash_snapshot(plan, codes):
     dates, fixed, interest, requested, first_index = cash_series(plan)
+    contracts = []
+    for row in plan["obligations"]:
+        if row["paymentKind"] != "flexible":
+            continue
+        wish = row.get("requested") or {}
+        contracts.append({
+            "code": row["id"],
+            "total": fmt_decimal(_obligation_cost(row, ("current", "debt"))),
+            "allowed_dates": list(row["allowedDates"]),
+            "requested": [money_str(wish.get(day, "0")) for day in dates],
+        })
     return {
         "example": "cash",
         "dates": dates,
@@ -146,6 +148,7 @@ def build_cash_snapshot(plan, codes):
         "fixed": [fmt_decimal(x) for x in fixed],
         "interest": [fmt_decimal(x) for x in interest],
         "flexible_requested": [fmt_decimal(x) for x in requested],
+        "flexible_contracts": contracts,
         "first_flexible_index": first_index,
     }
 

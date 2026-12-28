@@ -19,21 +19,17 @@ import { FactsTable } from '../components/FactsTable';
 import { formatDate, formatDateTime, pluralRu } from '../lib/dates';
 import { formatMoney, formatNumber, formatSignedMoney, parseDecimal, sumNumbers } from '../lib/money';
 import { formatCount } from '../lib/units';
-import { describeSelection, obligationAmount } from '../lib/engine';
-import type { Project, Run, Variant } from '../types';
+import { describeSelection, discountedBenefit, obligationAmount } from '../lib/engine';
+import type { Plan, Project, Run, Variant } from '../types';
 
 function projectCost(project: Project, scenarioCodes: string[]): number {
   return Math.max(0, ...scenarioCodes.map((code) => parseDecimal(project.forecasts[code]?.cost) || 0));
 }
 
-function projectBenefit(project: Project, scenarioCode: string): number {
-  return parseDecimal(project.forecasts[scenarioCode]?.grossBenefit) || 0;
-}
-
-function projectWorst(project: Project, scenarioCodes: string[]): number | null {
+function projectWorst(plan: Plan, project: Project, scenarioCodes: string[]): number | null {
   if (scenarioCodes.length === 0) return null;
   const values = scenarioCodes.map(
-    (code) => projectBenefit(project, code) - (parseDecimal(project.forecasts[code]?.cost) || 0),
+    (code) => discountedBenefit(plan, project, code) - (parseDecimal(project.forecasts[code]?.cost) || 0),
   );
   return Math.min(...values);
 }
@@ -301,7 +297,7 @@ export default function ResultPage() {
   const grossBenefitByScenario = Object.fromEntries(
     displayRun.scenarioCodes.map((code) => [
       code,
-      sumNumbers(selectedProjects.map((project) => projectBenefit(project, code))),
+      sumNumbers(selectedProjects.map((project) => discountedBenefit(snapshot, project, code))),
     ]),
   ) as Record<string, number>;
   const selectedCostByScenario = Object.fromEntries(
@@ -312,7 +308,7 @@ export default function ResultPage() {
   ) as Record<string, number>;
 
   function projectEffect(project: Project): number | null {
-    return projectWorst(project, displayRun?.scenarioCodes ?? []);
+    return projectWorst(snapshot, project, displayRun?.scenarioCodes ?? []);
   }
 
   return (
@@ -665,7 +661,8 @@ export default function ResultPage() {
                       <th scope="col">Ставка</th>
                       <th scope="col">Лимит</th>
                       <th scope="col">Стоимость набора</th>
-                      <th scope="col">Выгода</th>
+                      <th scope="col">{parseDecimal(snapshot.discountRate) > 0
+                        ? `Выгода с дисконтом ${formatNumber(parseDecimal(snapshot.discountRate) * 100)} %` : 'Выгода'}</th>
                       <th scope="col">Эффект</th>
                       <th scope="col">Остаток</th>
                     </tr>

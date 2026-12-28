@@ -141,6 +141,12 @@ def validate_plan_structure(plan):
                        ("emergencyReserved", "резерв")):
         _check_money(resource, key, f"resource.{key}", errors, label)
 
+    if "discountRate" in plan:
+        _check_money(plan, "discountRate", "discountRate", errors, "ставка дисконтирования")
+    if "emergencyUsed" in resource:
+        if _check_money(resource, "emergencyUsed", "resource.emergencyUsed", errors, "часы на ЧС"):
+            _check_int(resource, "emergencyUsed", "resource.emergencyUsed", errors, "часы на ЧС")
+
     projects = plan.get("projects")
     if not isinstance(projects, list):
         errors.append(_err("projects", "Список проектов должен быть массивом."))
@@ -310,14 +316,6 @@ def _profit_tax_item(scenario):
     return None, None
 
 
-def _fixed_incomes_signature(scenario):
-    result = {}
-    for item in scenario.get("incomes", []):
-        if isinstance(item, dict) and item.get("kind") == "fixed":
-            result[item.get("id")] = fmt_decimal(parse_decimal(item.get("amount", "0")))
-    return result
-
-
 def validate_for_run(plan, scenario_codes):
     """Проверка полноты и совместимости данных перед вызовом модели."""
     errors = validate_plan_structure(plan)
@@ -347,8 +345,6 @@ def validate_for_run(plan, scenario_codes):
     if plan.get("kind") == "cash":
         return _validate_cash_for_run(plan, errors)
 
-    selected = [by_code[c] for c in scenario_codes]
-
     for code in scenario_codes:
         scenario = by_code[code]
         idx = index_by_code[code]
@@ -368,56 +364,10 @@ def validate_for_run(plan, scenario_codes):
                 _check_money(pt_item, key, f"scenarios.{idx}.incomes.{pt_idx}.{key}",
                              errors, label)
 
-    first = selected[0]
-    first_idx = index_by_code[scenario_codes[0]]
-    for key, label in (
-        ("carryover", "свободный остаток"),
-        ("newLoans", "новые займы"),
-        ("fundContribution", "взнос в фонд"),
-        ("withholding", "удержание"),
-        ("debt", "сумма займа"),
-        ("marginPp", "надбавка"),
-    ):
-        base_value = fmt_decimal(parse_decimal(first.get(key)))
-        for code in scenario_codes[1:]:
-            scenario = by_code[code]
-            if fmt_decimal(parse_decimal(scenario.get(key))) != base_value:
-                errors.append(_err(
-                    f"scenarios.{index_by_code[code]}.{key}",
-                    f"Поле «{label}» должно совпадать во всех выбранных сценариях — это ограничение модели.",
-                    scenario=code, field=key))
-    base_prev = first.get("previousRatePct")
-    if base_prev in (None, ""):
-        base_prev = first.get("ratePct")
-    for code in scenario_codes:
-        scenario = by_code[code]
-        prev = scenario.get("previousRatePct")
-        if prev in (None, ""):
-            prev = scenario.get("ratePct")
-        if fmt_decimal(parse_decimal(prev)) != fmt_decimal(parse_decimal(base_prev)):
-            errors.append(_err(
-                f"scenarios.{index_by_code[code]}.previousRatePct",
-                "Предыдущая ставка ЦБ должна совпадать во всех выбранных сценариях.",
-                scenario=code, field="previousRatePct"))
-
-    first_fixed = _fixed_incomes_signature(first)
-    first_pt_idx, first_pt = _profit_tax_item(first)
-    for code in scenario_codes[1:]:
-        scenario = by_code[code]
-        idx = index_by_code[code]
-        if _fixed_incomes_signature(scenario) != first_fixed:
+        if sum(row["kind"] == "profit_tax" for row in scenario["incomes"]) > 1:
             errors.append(_err(f"scenarios.{idx}.incomes",
-                               "Постоянные статьи доходов должны совпадать во всех выбранных сценариях.",
+                               "Оставьте одну строку налога на прибыль в этом сценарии.",
                                scenario=code))
-        pt_idx, pt = _profit_tax_item(scenario)
-        if pt is not None and first_pt is not None:
-            for key, label in (("ratePct", "ставка налога"),
-                               ("collectionPct", "собираемость")):
-                if fmt_decimal(parse_decimal(pt.get(key))) != fmt_decimal(parse_decimal(first_pt.get(key))):
-                    errors.append(_err(
-                        f"scenarios.{idx}.incomes.{pt_idx}.{key}",
-                        f"Поле «{label}» должно совпадать во всех выбранных сценариях.",
-                        scenario=code, field=key))
 
     service = plan.get("service", {})
     for key, label in (("base", "база услуги"), ("minimum", "минимум услуги"),
@@ -557,13 +507,7 @@ def _validate_cash_for_run(plan, errors):
     index = {d: i for i, d in enumerate(dates)}
     for i, obligation in enumerate(plan["obligations"]):
         _check_payments(obligation, f"obligations.{i}", index, errors)
-    flexible = [o for o in plan.get("obligations", [])
-                if isinstance(o, dict) and o.get("paymentKind") == "flexible"]
-    if not flexible:
-        return errors
-    reference_allowed = None
-    for i, obligation in enumerate(plan.get("obligations", [])):
-        if not isinstance(obligation, dict) or obligation.get("paymentKind") != "flexible":
+        if obligation["paymentKind"] != "flexible":
             continue
         prefix = f"obligations.{i}"
         allowed = obligation.get("allowedDates") or []
@@ -574,20 +518,12 @@ def _validate_cash_for_run(plan, errors):
             errors.append(_err(f"{prefix}.allowedDates",
                                "Разрешённые даты должны входить в кассовый календарь."))
             continue
-        allowed_sorted = sorted(set(allowed), key=lambda d: index[d])
-        suffixes = dates[index[allowed_sorted[0]]:]
-        if allowed_sorted != suffixes:
-            errors.append(_err(
-                f"{prefix}.allowedDates",
-                "Модель поддерживает один гибкий график: разрешённые даты должны быть непрерывным хвостом календаря."))
-        if reference_allowed is None:
-            reference_allowed = allowed_sorted
-        elif allowed_sorted != reference_allowed:
+        if len(set(allowed)) != len(allowed):
             errors.append(_err(f"{prefix}.allowedDates",
-                               "Все гибкие обязательства должны иметь одинаковые разрешённые даты."))
+                               "Разрешённая дата повторяется в одном договоре."))
         requested = obligation.get("requested") or {}
         for key in requested:
-            if key not in allowed_sorted:
+            if key not in allowed:
                 errors.append(_err(f"{prefix}.requested.{key}",
                                    "Заявка указана на дату, которая не разрешена для этой выплаты."))
     return errors

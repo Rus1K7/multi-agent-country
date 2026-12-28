@@ -107,34 +107,6 @@ def _scenario_result(plan, scenario, row):
     }
 
 
-def _variant_effects(plan, codes, project_codes):
-    by_code = {p["code"]: p for p in plan.get("projects", [])}
-    result = {}
-    for scenario_code in codes:
-        benefit = ZERO
-        cost = ZERO
-        for project_code in project_codes:
-            forecast = by_code.get(project_code, {}).get("forecasts", {}).get(scenario_code)
-            if forecast:
-                benefit += _dec(forecast.get("grossBenefit", "0"))
-                cost += _dec(forecast.get("cost", "0"))
-        result[scenario_code] = _money(benefit - cost)
-    return result
-
-
-def _worst(effects, codes):
-    if not codes:
-        return None, None
-    worst_value = None
-    worst_scenario = None
-    for scenario_code in codes:
-        value = _dec(effects.get(scenario_code, "0"))
-        if worst_value is None or value < worst_value:
-            worst_value = value
-            worst_scenario = scenario_code
-    return _money(worst_value), worst_scenario
-
-
 def _violation(plan, variant_projects, violation):
     code = violation.get("code")
     service_unit = plan.get("service", {}).get("unit") or "единиц"
@@ -190,10 +162,10 @@ def _violation(plan, variant_projects, violation):
     }
 
 
-def _variant(plan, codes, variant):
+def _variant(plan, variant):
     project_codes = list(variant.get("projects", []))
-    effects = _variant_effects(plan, codes, project_codes)
-    worst_effect, worst_scenario = _worst(effects, codes)
+    effects = variant["effects"]
+    worst_effect, worst_scenario = variant["worst_effect"], variant["worst_scenario"]
     by_code = {p["code"]: p for p in plan.get("projects", [])}
     increment = ZERO
     for project_code in project_codes:
@@ -272,7 +244,8 @@ def _budget_gap(plan, codes, alpha):
 
 def _resource_gap(plan):
     resource = plan.get("resource", {})
-    required = _dec(resource.get("committed", "0")) + _dec(resource.get("emergencyReserved", "0"))
+    required = sum((_dec(resource.get(key, "0"))
+                    for key in ("committed", "emergencyReserved", "emergencyUsed")), ZERO)
     available = _dec(resource.get("total", "0"))
     gap = required - available
     unit = resource.get("unit") or "ч"
@@ -345,6 +318,7 @@ def _cash_result(plan, model_result):
         "cumulativePayments": cumulative_payments,
         "flexibleRequested": requested_s,
         "flexibleApproved": approved,
+        "byContract": model_result.get("by_contract", {}),
         "status": "cash_gap" if status == "cash_gap" else "ok",
     }
     if gap_info:
@@ -360,7 +334,7 @@ def _budget_result(plan, codes, model_result):
         row = model_result["alpha"][code]
         alpha[code] = _scenario_result(plan, scenarios[code], row)
 
-    variants = [_variant(plan, codes, variant) for variant in model_result.get("variants", [])]
+    variants = [_variant(plan, variant) for variant in model_result.get("variants", [])]
     selected = list(model_result.get("selected", []))
     status = model_result["status"]
     limits = {code: fmt_decimal(value) for code, value in model_result.get("limits", {}).items()}
@@ -413,6 +387,7 @@ def _budget_result(plan, codes, model_result):
         "alpha": alpha,
         "selected": selected,
         "effectByScenario": effect_by_scenario,
+        "serviceByScenario": {code: winner["patients"] for code in codes} if winner else {},
         "worstEffect": worst_effect,
         "worstScenario": worst_scenario,
         "balances": balances,

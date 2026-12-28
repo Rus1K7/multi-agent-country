@@ -133,6 +133,7 @@ export function availableHours(plan: Plan): number {
   return round(
     valueOf(plan.resource.total) -
       valueOf(plan.resource.committed) -
+      valueOf(plan.resource.emergencyUsed) -
       valueOf(plan.resource.emergencyReserved),
     2,
   );
@@ -142,8 +143,8 @@ function projectCostFor(project: Project, scenarioCode: string): number {
   return valueOf(project.forecasts[scenarioCode]?.cost);
 }
 
-function projectBenefitFor(project: Project, scenarioCode: string): number {
-  return valueOf(project.forecasts[scenarioCode]?.grossBenefit);
+export function discountedBenefit(plan: Plan, project: Project, scenarioCode: string): number {
+  return valueOf(project.forecasts[scenarioCode]?.grossBenefit) / (1 + valueOf(plan.discountRate));
 }
 
 function variantLabel(projects: string[]): string {
@@ -193,7 +194,7 @@ function buildVariant(
 
   const effects: Record<string, string> = {};
   for (const code of context.selectedScenarioCodes) {
-    const benefit = sumNumbers(projects.map((project) => projectBenefitFor(project, code)));
+    const benefit = sumNumbers(projects.map((project) => discountedBenefit(plan, project, code)));
     const cost = sumNumbers(projects.map((project) => projectCostFor(project, code)));
     effects[code] = money(benefit - cost);
   }
@@ -686,7 +687,7 @@ function buildResourceGap(plan: Plan): GapInfo | null {
   const available = availableHours(plan);
   if (available >= -0.005) return null;
   const required = round(
-    valueOf(plan.resource.committed) + valueOf(plan.resource.emergencyReserved),
+    valueOf(plan.resource.committed) + valueOf(plan.resource.emergencyUsed) + valueOf(plan.resource.emergencyReserved),
     2,
   );
   const total = valueOf(plan.resource.total);

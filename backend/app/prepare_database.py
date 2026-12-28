@@ -26,9 +26,12 @@ def grant_runtime(cur, role):
              plan_revisions, risks, goal_weight_versions, carryover_versions TO {}""")
     grant("""GRANT SELECT, INSERT, UPDATE ON plans, processes, imports, idempotency_keys, allocations,
              kg_edges, kg_drafts, rule_editions, deliveries, agent_states, deviations TO {}""")
-    grant("""GRANT SELECT, INSERT, DELETE ON sessions, process_waits, forecasts, scenarios,
-             scenario_incomes, obligations, projects, resources, project_schedules, targets TO {}""")
-    grant("GRANT SELECT, INSERT, UPDATE, DELETE ON cash, payments TO {}")
+    grant("GRANT SELECT, INSERT, DELETE ON sessions, process_waits TO {}")
+    # Старые планы читаем в исходном виде. Новые редакции пишем только в plan_revisions.
+    grant("""REVOKE INSERT, UPDATE, DELETE ON forecasts, scenarios, scenario_incomes, obligations,
+             projects, resources, project_schedules, targets, cash, payments FROM {}""")
+    grant("""GRANT SELECT ON forecasts, scenarios, scenario_incomes, obligations, projects,
+             resources, project_schedules, targets, cash, payments TO {}""")
     # Только последовательности, принадлежащие разрешённым для записи таблицам.
     cur.execute("""SELECT seq.relname FROM pg_class seq JOIN pg_depend d ON d.objid = seq.oid
                    JOIN pg_class t ON d.refobjid = t.oid

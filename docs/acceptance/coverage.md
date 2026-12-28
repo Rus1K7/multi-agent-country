@@ -29,14 +29,14 @@
 
 | Код | № | Что проверяется и границы опыта | Тесты |
 |---|---|---|---|
-| L01 | 2 | Четыре предела 150, 148, 129 и 109. Базовый выбор A с эффектом +8. | [`test_budget_copy_and_switch_b`](../../backend/tests/test_api.py#L88)<br>[`test_budget_four_scenarios`](../../backend/tests/test_adapters.py#L41) |
+| L01 | 2 | Четыре предела 150, 148, 129 и 109. Базовый выбор A с эффектом +8. | [`test_budget_copy_and_switch_b`](../../backend/tests/test_api.py#L88)<br>[`test_budget_four_scenarios`](../../backend/tests/test_adapters.py#L41)<br>[`test_each_scenario_uses_its_own_income_and_interest_even_in_reverse_order`](../../backend/tests/test_legacy_terms.py#L21)<br>[`test_discounted_effect_also_shown_for_an_infeasible_pair`](../../backend/tests/test_legacy_terms.py#L35) |
 | L02 | 2 | Изменение B в S4 даёт B и +10. Проверяется история запусков. | [`test_budget_copy_and_switch_b`](../../backend/tests/test_api.py#L88) |
 | L03 | 2 | При минимуме 103 допустимого набора нет. | [`test_minimum_103_and_hours_5`](../../backend/tests/test_api.py#L124) |
-| L04 | 2 | При пяти часах A недоступна, выбран B. | [`test_minimum_103_and_hours_5`](../../backend/tests/test_api.py#L124) |
-| L05 | 2 | Работы 30 + 30. Накопленные платежи 30, 90 и 190. | [`test_cash_ok_and_gap`](../../backend/tests/test_api.py#L141) |
+| L04 | 2 | При пяти часах A недоступна, выбран B. | [`test_minimum_103_and_hours_5`](../../backend/tests/test_api.py#L124)<br>[`test_legacy_scenario_terms_survive_save_calculation_and_copy`](../../backend/tests/test_api.py#L263)<br>[`test_hours_used_and_reserved_are_both_counted`](../../backend/tests/test_legacy_terms.py#L45) |
+| L05 | 2 | Работы 30 + 30. Накопленные платежи 30, 90 и 190. | [`test_cash_ok_and_gap`](../../backend/tests/test_api.py#L141)<br>[`test_different_windows_do_not_allow_earlier_or_later_payments`](../../backend/tests/test_legacy_cash.py#L26) |
 | L06 | 2 | Снижение июньской кассы до 55 даёт разрыв 5 к 30 июня. | [`test_cash_ok_and_gap`](../../backend/tests/test_api.py#L141) |
 | L07 | 2 | Пустой прогноз A в S4 отклонён с путём поля, сохранённый план не меняется. | [`test_missing_value_and_404`](../../backend/tests/test_api.py#L162) |
-| L08 | 2 | Прогноз 102, факт 99, отклонение −3. Автотест перечитывает данные через API. Отдельно проверяется миграция. Перезапуск приложения с тем же фактом проверяют на стенде. | [`test_fact_forecast_and_deviation`](../../backend/tests/test_api.py#L181)<br>[`test_m38_old_database_keeps_its_data`](../../backend/tests/test_api_v2.py#L866) |
+| L08 | 2 | Прогноз 102, факт 99, отклонение −3. Автотест перечитывает данные через API. Отдельно проверяется миграция. Перезапуск приложения с тем же фактом проверяют на стенде. | [`test_fact_forecast_and_deviation`](../../backend/tests/test_api.py#L181)<br>[`test_m38_old_database_keeps_its_data`](../../backend/tests/test_api_v2.py#L866)<br>[`test_fact_reads_the_saved_scenario_and_indicator`](../../backend/tests/test_legacy_forecast.py#L10) |
 
 ## Регрессии по legacy_cases.json
 
@@ -163,7 +163,7 @@
 | M35 | 2 | Один запуск при повторе или двух одновременных запросах. Изменённое тело с тем же ключом получает 409. Доставка применяется один раз. | [`test_m35_same_key_does_not_repeat_action`](../../backend/tests/test_api_v2.py#L249)<br>[`test_m35_parallel_clicks_start_one_process`](../../backend/tests/test_api_v2.py#L274)<br>[`test_m35_repeated_message_is_applied_once`](../../backend/tests/test_agents.py#L583) |
 | M36 | 2 | Изменение устаревшей версии отклонено. Поздний ответ остаётся в журнале без влияния на новую версию. | [`test_m36_new_revision_stops_old_process`](../../backend/tests/test_api_v2.py#L288)<br>[`test_m36_late_answer_is_logged_without_effect`](../../backend/tests/test_agents.py#L594)<br>[`test_concurrent_edit_returns_409_and_model_failure_rolls_back`](../../backend/tests/test_api.py#L210) |
 | M37 | 2 | Моделируются истечение аренды после взятия сообщения и сбой до фиксации. Повтор завершает шаг однократно. | [`test_m37_message_returns_after_worker_stops`](../../backend/tests/test_api_v2.py#L346)<br>[`test_m37_failed_step_leaves_no_trace`](../../backend/tests/test_api_v2.py#L366) |
-| M38 | 2 | Во временной базе развёрнута старая схема, миграции выполнены дважды. Сверены планы, запуски, факты и правила. Результат восстановления из копии на отдельном стенде зафиксирован в протоколе прогона. | [`test_m38_old_database_keeps_its_data`](../../backend/tests/test_api_v2.py#L866)<br>[`test_restricted_database_role_has_no_implicit_access`](../../backend/tests/test_competition.py#L97)<br>[`test_rebuild_uses_the_original_format_for_plans_before_provenance`](../../backend/tests/test_competition.py#L128) |
+| M38 | 2 | Во временной базе развёрнута старая схема, миграции выполнены дважды. Сверены планы, запуски, факты и правила. Результат восстановления из копии на отдельном стенде зафиксирован в протоколе прогона. | [`test_m38_old_database_keeps_its_data`](../../backend/tests/test_api_v2.py#L866)<br>[`test_restricted_database_role_has_no_implicit_access`](../../backend/tests/test_competition.py#L97)<br>[`test_rebuild_uses_the_original_format_for_plans_before_provenance`](../../backend/tests/test_competition.py#L128)<br>[`test_reopen_saved_draft_by_revision_without_running_it`](../../backend/tests/test_api.py#L284) |
 
 ## Объёмы, расширение и запуск
 

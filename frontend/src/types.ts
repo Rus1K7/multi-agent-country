@@ -113,6 +113,7 @@ export interface Resource {
   period: string;
   total: string;
   committed: string;
+  emergencyUsed?: string;
   emergencyReserved: string;
 }
 
@@ -122,6 +123,8 @@ export interface CashPlan {
 }
 
 export interface Plan {
+  /** Реальная ставка дисконтирования в долях, 0.04 означает 4 %. */
+  discountRate?: string;
   id: string;
   year: string;
   name: string;

@@ -864,6 +864,9 @@ def test_import_is_only_for_finance_and_small_files(seats):
 # ----- миграции (M38) -----
 
 def test_m38_old_database_keeps_its_data():
+    from app.dao import plans_dao
+    from tests.demo import budget_plan
+
     with temporary_database():
         for name in ("schema.sql", "seed.sql"):  # база прежней версии
             sql((SQL_DIR / name).read_text(encoding="utf-8"))
@@ -872,7 +875,9 @@ def test_m38_old_database_keeps_its_data():
             "snapshot, result) VALUES (1, 1, 'v1', '[]', 'ok', '{}', '{}')")
         sql("INSERT INTO facts (run_id, indicator, scenario, territory, date, value, forecast, source) "
             "VALUES (1, 'service', 'S1', 'Север', '2028-06-30', 99, 102, 'реестр')")
-        tables = ("plans", "runs", "facts", "rules")
+        sql("INSERT INTO resources (plan_id, total, emergency_reserved) VALUES (1, 8, 2), (1, 17, 0)")
+        sql("INSERT INTO targets (plan_id, name) VALUES (1, 'основная'), (1, 'дополнительная')")
+        tables = ("plans", "runs", "facts", "rules", "resources", "targets")
         before = [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables]
         assert migrate() == ["001_schema", "002_seed", "003_agents", "004_agencies",
                              "005_imports", "006_knowledge",
@@ -883,3 +888,12 @@ def test_m38_old_database_keeps_its_data():
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
         assert sql("SELECT count(*) FROM agencies") == [(15,)]
+        old = plans_dao.get_plan(1)
+        assert [r["total"] for r in old["resources"]] == ["8", "17"]
+        assert [s["name"] for s in old["services"]] == ["основная", "дополнительная"]
+        assert plans_dao.update_plan(1, budget_plan(), 1) == 2
+        assert plans_dao.get_plan(1, 1) == old
+        updated = plans_dao.get_plan(1)
+        assert updated["services"][1] == old["services"][1]
+        assert updated["resources"][1] == old["resources"][1]
+        assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables[1:]] == before[1:]

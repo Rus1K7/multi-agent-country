@@ -64,7 +64,7 @@ export default function ApplicationsPage() {
   const { panel, open, tabs } = useCalculatorPanel(
     projectParam || scenarioParam
       ? 'editor'
-      : Object.keys(fieldErrorMap).some((path) => path.startsWith('service.') || path.startsWith('resource.'))
+      : Object.keys(fieldErrorMap).some((path) => path === 'discountRate' || path.startsWith('service.') || path.startsWith('resource.'))
         ? 'service'
         : 'list',
     {
@@ -402,6 +402,17 @@ export default function ApplicationsPage() {
                 unit="доля"
                 disabled={isBusy}
               />
+              <NumberField
+                label="Ставка дисконтирования"
+                value={plan.discountRate ?? '0'}
+                onValueChange={(value) => updatePlan((draft) => {
+                  draft.discountRate = value.replace(',', '.');
+                })}
+                error={errorFor('discountRate')}
+                unit="доля"
+                hint="Например, для 4 % введите 0,04"
+                disabled={isBusy}
+              />
             </div>
             <div className="service-summary">
               <span>
@@ -423,7 +434,7 @@ export default function ApplicationsPage() {
               <div>
                 <small>Доступно</small>
                 <strong>
-                  {resourceAvailable} {resource.unit}
+                  {resourceAvailable} из {resource.total} {resource.unit}
                 </strong>
               </div>
               <div>
@@ -433,15 +444,13 @@ export default function ApplicationsPage() {
                 </span>
               </div>
               <div>
+                <small>Потрачено на помощь</small>
+                <span>{resource.emergencyUsed ?? '0'} {resource.unit}</span>
+              </div>
+              <div>
                 <small>Резерв помощи</small>
                 <span>
                   {resource.emergencyReserved} {resource.unit}
-                </span>
-              </div>
-              <div>
-                <small>Общая мощность</small>
-                <span>
-                  {resource.total} {resource.unit}
                 </span>
               </div>
             </div>
@@ -803,7 +812,7 @@ export default function ApplicationsPage() {
                           hint={
                             benefitMissing
                               ? 'Пустое значение не заменяется нулём. Укажите прогноз или выберите другой сценарий.'
-                              : 'Денежная выгода до вычета цены проекта.'
+                              : 'Выгода до дисконтирования и вычета цены проекта.'
                           }
                           error={benefitError}
                           disabled={isBusy}

@@ -74,11 +74,14 @@ def alpha(b, code):
     def scenario(key):
         return money(field(s, key, path), path + "." + key)
 
-    def base(key):
-        return money(field(b, key), key)
+    # В первых снимках общие для всех сценариев поля стояли в корне.
+    # Новый формат передаёт весь набор условий для каждого сценария.
+    terms = s if "income_items" in s else b
 
-    # Д1, Б1. Налог на прибыль не входит в прочие налоги.
-    items = field(b, "income_items")
+    def base(key):
+        return money(field(terms, key), key)
+
+    items = field(terms, "income_items")
     check(isinstance(items, dict), "income_items")
     tax = scenario("profit_base") * base("tax_pct") * base("collection_pct") / 10000
     income = sum((money(x, f"income_items.{k}") for k, x in items.items()), tax)
@@ -92,7 +95,7 @@ def alpha(b, code):
     rate = scenario("rate_pct")
     average = rate if start.month == 1 else (base("initial_rate_pct") + rate) / 2
     interest = base("debt") * (average + base("margin_pp")) / 100
-    obligations = current_cost(b) + base("repayment") + interest
+    obligations = current_cost(b) + money(field(b, "repayment"), "repayment") + interest
     reserve, aid = scenario("reserve"), scenario("aid")
     limit = cap - obligations - reserve - aid
     return {k: fmt(v) for k, v in dict(
@@ -102,7 +105,7 @@ def alpha(b, code):
 
 
 def calendar(b):
-    """К1, α3, (3а). Один гибкий договор с общим конечным сроком."""
+    """К1, α3, (3а). Снимки без разбивки договоров сохраняют прежний алгоритм."""
     dates = field(b, "dates")
     check(isinstance(dates, list) and dates, "dates")
     days = [day(x, f"dates[{i}]") for i, x in enumerate(dates)]
@@ -117,6 +120,9 @@ def calendar(b):
     cash, fixed = series("cumulative_cash"), series("fixed")
     interest, request = series("interest"), series("flexible_requested")
     check(cash == sorted(cash), "cumulative_cash")
+    if "flexible_contracts" in b:
+        from .legacy_cash import contract_calendar
+        return contract_calendar(b["flexible_contracts"], dates, cash, fixed, interest, request)
     first = integer(field(b, "first_flexible_index"), "first_flexible_index")
     check(first < n and not any(request[:first]), "first_flexible_index")
     approved, paid = [], []
@@ -244,17 +250,18 @@ def select(b, codes, limits, free, result):
                                            required=True, available=False, unit="permission"))
             v = dict(projects=list(group), cost=fmt(cost), patients=count,
                      required_hours=need, feasible=not violations, violations=violations)
+            # Приведённый эффект нужен и для объяснения отклонённых вариантов.
+            net = {c: sum((effects[k][c] for k in group), D(0)) for c in codes}
+            worst = min(net, key=net.get)
+            v.update(effects={c: fmt(x) for c, x in net.items()}, worst_scenario=worst,
+                     worst_effect=fmt(net[worst]))
             variants.append(v)
             if violations:
                 v["decision"] = "infeasible"
                 continue
-            # (11) Сначала складываем эффекты внутри сценария.
-            net = {c: sum((effects[k][c] for k in group), D(0)) for c in codes}
-            worst = min(net, key=net.get)
             # (11а) Одна общая цель с единичным весом. График фиксирован.
             score = min(D(1), D(count-base)/(target-base)) if target > base else D(0)
-            v.update(effects={c: fmt(x) for c,x in net.items()}, worst_scenario=worst,
-                     worst_effect=fmt(net[worst]), goal_score=fmt(score))
+            v["goal_score"] = fmt(score)
             amounts = tuple(costs[k] if k in group else D(0) for k in keys)
             candidates.append(((-net[worst], -score, cost, amounts, group), v))
 

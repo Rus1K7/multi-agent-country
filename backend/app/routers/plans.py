@@ -20,8 +20,8 @@ def create_plan(payload: CreatePlanRequest):
 
 
 @router.get("/{plan_id}")
-def get_plan(plan_id: int):
-    return plan_service.get_plan(plan_id)
+def get_plan(plan_id: int, revision: int | None = None):
+    return plan_service.get_plan(plan_id, revision)
 
 
 @router.put("/{plan_id}")

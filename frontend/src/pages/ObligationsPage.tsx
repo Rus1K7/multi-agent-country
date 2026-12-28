@@ -177,7 +177,7 @@ export default function ObligationsPage() {
   const resourceAvailable = availableHours(currentPlan);
 
   function updateResource(
-    field: 'name' | 'unit' | 'territory' | 'period' | 'total' | 'committed' | 'emergencyReserved',
+    field: keyof typeof resource,
     value: string,
   ): void {
     updatePlan((draft) => {
@@ -500,7 +500,7 @@ export default function ObligationsPage() {
         <Card>
           <CardHead
             title="Доступная мощность"
-            subtitle="Для проектов остаются часы за вычетом занятого времени и резерва помощи"
+            subtitle="Из общего времени вычитаются обязательства, часы помощи при ЧС и оставшийся резерв."
           />
           <div className="resource-grid">
             <div className="form-grid form-grid--2">
@@ -545,7 +545,16 @@ export default function ObligationsPage() {
                 disabled={isBusy}
               />
               <NumberField
-                label="Резерв для помощи"
+                label="Потрачено на помощь"
+                value={resource.emergencyUsed ?? '0'}
+                onValueChange={(value) => updateResource('emergencyUsed', value)}
+                unit={resource.unit}
+                inputMode="numeric"
+                error={fieldErrorMap['resource.emergencyUsed']?.message}
+                disabled={isBusy}
+              />
+              <NumberField
+                label="Остаток резерва на помощь"
                 value={resource.emergencyReserved}
                 onValueChange={(value) => updateResource('emergencyReserved', value)}
                 unit={resource.unit}

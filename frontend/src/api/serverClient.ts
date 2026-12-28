@@ -101,6 +101,7 @@ function normalizePlan(raw: unknown): Plan {
       new Date().toISOString(),
     ),
     kind: nested.kind === 'cash' ? 'cash' : 'budget',
+    discountRate: text(nested.discountRate ?? nested.discount_rate, '0'),
     selectedScenarios,
     scenarios: scenarioList.map((entry) => {
       const item = asObject(entry);
@@ -154,8 +155,9 @@ function normalizePlan(raw: unknown): Plan {
       period: text(resourceRaw.period ?? nested.year),
       total: text(resourceRaw.total ?? nested.hours ?? nested.available_hours),
       committed: text(resourceRaw.committed ?? nested.committed_hours, '0'),
+      emergencyUsed: text(resourceRaw.emergencyUsed ?? resourceRaw.emergency_used ?? nested.emergency_used, '0'),
       emergencyReserved: text(
-        resourceRaw.emergencyReserved ?? nested.emergency_reserved,
+        resourceRaw.emergencyReserved ?? resourceRaw.emergency_reserved ?? nested.emergency_reserved,
         '0',
       ),
     },

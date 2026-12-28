@@ -1,5 +1,6 @@
 {
  "year": "2027",
+ "discountRate": "0",
  "name": "Бюджет 2027 — четыре сценария",
  "kind": "budget",
  "selectedScenarios": [
@@ -359,7 +360,8 @@
   "period": "2027",
   "total": "8",
   "committed": "0",
-  "emergencyReserved": "0"
+  "emergencyReserved": "0",
+  "emergencyUsed": "0"
  },
  "projects": [
   {

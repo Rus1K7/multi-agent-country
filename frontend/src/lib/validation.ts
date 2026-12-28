@@ -392,6 +392,13 @@ export function validateForRun(plan: Plan, scenarioCodes: string[]): FieldError[
   for (const scenarioCode of uniqueCodes) {
     errors.push(...validateBudgetScenario(plan, scenarioCode));
   }
+  if (plan.discountRate !== undefined && (!isNumeric(plan.discountRate) || parseDecimal(plan.discountRate) < 0)) {
+    errors.push(error('discountRate', 'Введите неотрицательную ставку дисконтирования.'));
+  }
+  const used = plan.resource.emergencyUsed;
+  if (used !== undefined && (!/^\d+$/.test(used) || !Number.isSafeInteger(Number(used)))) {
+    errors.push(error('resource.emergencyUsed', 'Укажите целое число часов от нуля.', { field: 'emergencyUsed' }));
+  }
   if (!isNumeric(plan.service.base)) {
     errors.push(error('service.base', 'Укажите базовое значение услуги числом.'));
   }
