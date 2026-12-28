@@ -1,6 +1,6 @@
 # Состояние работ
 
-Сверка ветки `feature/agency-desks` по [общему ТЗ](Nordgard_MAS_TZ.md), обоим заданиям и [86 условиям](acceptance/coverage.md).
+Сверка ветки `feature/agency-desks` по [общему ТЗ](Nordgard_MAS_TZ.md), обоим заданиям и [86 условиям](acceptance/coverage.md). [Что изменилось и результаты проверки](acceptance/results.md).
 
 ## Что посмотреть в приложении
 
