@@ -19,7 +19,8 @@ def grant_runtime(cur, role):
     grant("GRANT USAGE ON SCHEMA public TO {}")
     # Справочники и журнал доступны только для тех операций, которые выполняет API.
     # Новые или чужие таблицы в public по умолчанию не получают разрешений.
-    grant("""GRANT SELECT ON users, agencies, kg_nodes, kg_relations, rules, shared_risk_summary TO {}""")
+    grant("""GRANT SELECT ON users, agencies, kg_nodes, kg_relations, rules, shared_risk_summary,
+             norm_comparisons TO {}""")
     grant("""GRANT SELECT, INSERT ON decisions, facts, runs, indicator_passports, indicator_values,
              kg_versions, norms, observations, treasury_payments, deviation_answers, aid_authorities,
              aid_claims, aid_payments, process_runs, process_facts, process_events, process_journal,

@@ -200,6 +200,22 @@
 .kb-rule small {
   font-size: 12px;
 }
+.kb-references {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+  max-width: 76ch;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.kb-references a {
+  color: var(--teal-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kb-references p { margin: 4px 0 0; }
+
 .kb-document {
   display: grid;
   gap: 8px;

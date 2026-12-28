@@ -198,8 +198,12 @@ def publish(conn, draft_row, kinds, user_id):
 
 def norm_versions(conn, code):
     with cursor(conn) as cur:
-        cur.execute("SELECT code, version, title, body, clause, refs, issued_by, effective_from "
-                    "FROM norms WHERE code = %s ORDER BY version", (code,))
+        cur.execute("""SELECT n.code, n.version, n.title, n.body, n.clause,
+                              COALESCE(c.refs, '[]'::jsonb) || n.refs AS refs,
+                              c.scope AS comparison, n.issued_by, n.effective_from
+                       FROM norms n LEFT JOIN norm_comparisons c
+                         ON (c.code, c.version) = (n.code, n.version) AND n.author_id IS NULL
+                       WHERE n.code = %s ORDER BY n.version""", (code,))
         return cur.fetchall()
 
 

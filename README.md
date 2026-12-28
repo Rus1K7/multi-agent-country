@@ -6,6 +6,8 @@
 
 [Покрытие 86 проверок](docs/acceptance/coverage.md) · [Многолетний расчёт](docs/model-examples.md) · [Изменение правил](docs/knowledge.md) · [Опыт с транспортом](docs/transport.md)
 
+[Учебные значения показателей](docs/indicator-examples.md) · [Правовые основания](docs/legal-sources.md) · [Результаты проверки](docs/acceptance/results.md)
+
 ## Запуск
 
 Нужен только Docker. Из корня проекта:

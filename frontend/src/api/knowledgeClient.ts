@@ -85,6 +85,7 @@ export interface NormEdition {
   body: string;
   clause: string;
   refs: Array<{ title: string; url: string }>;
+  comparison?: string | null;
   issued_by: string;
   effective_from: string;
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { catalogApi, type CatalogIndicator } from '../api/catalogClient';
-import { NumberField, SelectField, TextField } from '../components/fields';
+import { NumberField, SelectField, TextAreaField, TextField } from '../components/fields';
 import { Badge, Button, Card, CardHead, InfoNote, PageHeader } from '../components/ui';
 import { messageOf, useSend } from '../lib/actions';
 import { FIELDS, METHODS, PERIODS, gapText, partsFromText, partsToText, valueText, verdict } from '../lib/catalog';
@@ -19,6 +19,7 @@ const STATUS: Record<CatalogIndicator['status'], { label: string; tone: Tone }> 
   excluded: { label: 'Исключён', tone: 'neutral' },
 };
 const DIRECTIONS = { more: 'Чем больше, тем лучше', less: 'Чем меньше, тем лучше', watch: 'Только наблюдение' };
+const INTERVAL = { month: 'месяц', quarter: 'квартал', year: 'год' };
 
 /** Каталог показателей ведомства: паспорта, план и факт за месяц, квартал и год. */
 export default function IndicatorsPage() {
@@ -112,7 +113,7 @@ export default function IndicatorsPage() {
                             {item.title}
                           </button>
                         ) : item.title}
-                        <div className="muted-text">{item.code} · {item.unit} · {METHODS[item.method]}</div>
+                        <div className="muted-text">{item.code} · {item.unit} · {INTERVAL[item.size]}</div>
                       </th>
                       <td data-label="База и цель">
                         {formatNumber(item.base)}
@@ -235,11 +236,12 @@ function PassportCard({ item, onSaved, onError }: Shared) {
   const [status, setStatus] = useState<string>(item.status === 'draft' ? 'training' : item.status);
   const [form, setForm] = useState<Record<string, string>>(() => ({
     ...Object.fromEntries(NUMBERS.map(({ name }) => [name, (item[name] ?? '').replace('.', ',')])),
-    source: item.version ? item.source : '',
+    source: item.status === 'draft' ? '' : item.source,
     reason: item.reason ?? '',
   }));
   const { sending, send, error } = useSend({ onSaved, onError });
   const excluded = status === 'excluded';
+  const needsSource = status === 'confirmed' && form.source.trim().toLocaleLowerCase('ru').startsWith('учебный пример');
   const wrong = NUMBERS.some(({ name }) => form[name].trim() && moneyFromText(form[name]) === undefined);
   const edit = (name: string) => (value: string) => setForm((previous) => ({ ...previous, [name]: value }));
 
@@ -256,7 +258,7 @@ function PassportCard({ item, onSaved, onError }: Shared) {
 
   return (
     <Card>
-      <CardHead title="Паспорт показателя" subtitle="Укажите исходный уровень, цель и источник данных. Если данных не будет, выберите «Исключить» и укажите причину." />
+      <CardHead title="Паспорт показателя" subtitle={`Значения за ${INTERVAL[item.size]} · ${DIRECTIONS[item.direction]}`} />
       <form className="exchange-riskform" onSubmit={submit}>
         <div className="form-grid form-grid--3">
           <SelectField label="Состояние" value={status} onValueChange={setStatus} disabled={sending} options={[
@@ -269,16 +271,19 @@ function PassportCard({ item, onSaved, onError }: Shared) {
           ) : (
             <>
               {NUMBERS.map(({ name, label }) => (
-                <NumberField key={name} label={label} unit={item.unit} value={form[name]} onValueChange={edit(name)} disabled={sending}
+                <NumberField key={name} label={name === 'minimum' && item.direction === 'less' ? 'Допустимый максимум' : label} unit={item.unit} value={form[name]} onValueChange={edit(name)} disabled={sending}
                   required={name === 'base'} />
               ))}
-              <TextField label="Источник" value={form.source} onValueChange={edit('source')} disabled={sending} required />
             </>
           )}
         </div>
+        {!excluded && (
+          <TextAreaField label="Источник" value={form.source} onValueChange={edit('source')} disabled={sending} required
+            rows={3} error={needsSource ? 'Для подтверждения нужен источник ведомства' : undefined} />
+        )}
         <div className="card-footer-actions">
           <Button type="submit" variant="secondary"
-            disabled={sending || wrong || (excluded ? !form.reason.trim() : !form.source.trim() || !form.base.trim())}>
+            disabled={sending || wrong || needsSource || (excluded ? !form.reason.trim() : !form.source.trim() || !form.base.trim())}>
             {sending ? 'Сохраняем…' : 'Сохранить паспорт'}
           </Button>
         </div>

@@ -1,5 +1,5 @@
-import { RULES } from '../data/rules';
-import { Badge, Icon, InfoNote, Modal } from './ui';
+import { ruleFor } from '../data/rules';
+import { Icon, InfoNote, Modal } from './ui';
 
 export function RuleDialog({
   ruleId,
@@ -9,52 +9,38 @@ export function RuleDialog({
   onClose: () => void;
 }) {
   if (!ruleId) return null;
-  const rule = RULES[ruleId];
+  const rule = ruleFor(ruleId);
   if (!rule) {
     return (
-      <Modal title="Основание проверки" onClose={onClose} size="lg">
-        <InfoNote tone="warning">
-          Для правила {ruleId} формулировка ещё не передана. Основание уточняется.
-        </InfoNote>
+      <Modal title="Основание проверки" onClose={onClose}>
+        <InfoNote tone="warning">В справочнике калькулятора нет правила с кодом {ruleId}.</InfoNote>
       </Modal>
     );
   }
   return (
-    <Modal
-      title={rule.name}
-      kicker="Правило Нордгарда"
-      onClose={onClose}
-      size="lg"
-      footer={
-        <button type="button" className="btn btn--ghost btn--md" onClick={onClose}>
-          Закрыть
-        </button>
-      }
-    >
-      <div className="rule-meta">
-        <Badge tone="info">{rule.modelRef}</Badge>
-        <Badge tone="warning">Основание уточняется</Badge>
-      </div>
+    <Modal title={rule.name} kicker={'Правило Нордгарда · ' + rule.modelRef} onClose={onClose}>
       <p className="dialog-text">{rule.explanation}</p>
       <div className="rule-section">
-        <h3>Связь с расчётом</h3>
-        <p>{rule.relation}</p>
+        <h3>Пример расчёта</h3>
+        <p>{rule.example}</p>
       </div>
       <div className="rule-section">
-        <h3>Заимствованный принцип</h3>
-        <p>{rule.borrowedPrinciple}</p>
+        <h3>Правовой ориентир</h3>
+        <p>{rule.principle}</p>
+        <a
+          className="text-link"
+          href={rule.source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={rule.source.title + ' (открыть в новой вкладке)'}
+        >
+          {rule.source.title}
+          <Icon name="external" size={15} />
+        </a>
       </div>
-      <div className="rule-section">
-        <h3>Правовой источник</h3>
-        <p>{rule.legalSource}</p>
-      </div>
-      <InfoNote tone="warning" title="Статус формулировки">
-        Текст правила Нордгарда сверен с моделью, но правовой аналог из «Законы.pdf» команде не
-        передан. До согласования правовой части в интерфейсе показывается «Основание уточняется».
-      </InfoNote>
       <p className="rule-footnote">
         <Icon name="info" size={15} />
-        Это учебное правило. Оно не заменяет нормативный акт и не является юридическим заключением.
+        Формула и числовые условия заданы учебной моделью Нордгарда. Ссылка приведена для сравнения.
       </p>
     </Modal>
   );

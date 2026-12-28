@@ -5,6 +5,7 @@ from fractions import Fraction
 from pathlib import Path
 
 PATH = Path(__file__).resolve().parent.parent / "data" / "indicators_80.csv"
+EXAMPLES = PATH.with_name("indicator_examples.csv")
 OWNERS = {"Минздрав": "HEALTH", "Миннауки": "SCIENCE", "Минобр": "EDU", "Минтруд": "LABOUR"}
 METHODS = {"сумма": "sum", "остаток": "stock", "уникальные": "unique", "отношение": "ratio",
            "среднее взвешенное": "weighted", "медиана исходных наблюдений": "median",
@@ -25,9 +26,9 @@ class CatalogError(ValueError):
 
 
 def load():
-    """{код: паспорт}. Пустое число значит «не согласовано», а не ноль."""
+    """Расчёт и доступ определяются исходным каталогом до загрузки учебных ориентиров."""
     with PATH.open(encoding="utf-8-sig", newline="") as file:
-        return {row["Код"]: {
+        rows = {row["Код"]: {
             "code": row["Код"], "owner": OWNERS[row["Владелец"]], "area": row["Направление"],
             "title": row["Показатель"], "unit": row["Единица"], "method": METHODS[row["Свёртка"]],
             "size": SIZES[row["Период"]], "direction": DIRECTIONS[row["Направление изменения"]],
@@ -37,6 +38,25 @@ def load():
             "in_plan": bool(row["База"]), "status": "training" if row["База"] else "draft",
             "shared": row["Доступ"].startswith("Допустим"), "version": 0, "reason": None,
         } for row in csv.DictReader(file, delimiter=";")}
+    missing = {code for code, p in rows.items() if not p["in_plan"]}
+    with EXAMPLES.open(encoding="utf-8-sig", newline="") as file:
+        for example in csv.DictReader(file, delimiter=";"):
+            code = example["code"]
+            if code not in missing:
+                raise CatalogError(f"{code}: дубль, неизвестный код или попытка заменить расчётный показатель.")
+            missing.remove(code)
+            numbers = {name: example[name] for name in NUMBERS}
+            basis = (example["basis"] or "").strip()
+            if (not basis.startswith("Учебный пример") or len(basis) > 200
+                    or not all(_number(v) for v in numbers.values())
+                    or (rows[code]["unit"] == "%" and any(Fraction(v) > 100 for v in numbers.values()))):
+                raise CatalogError(f"{code}: проверьте числа и обоснование учебного ряда.")
+            data = {**numbers, "status": "training", "source": basis}
+            check_passport(rows[code], data)
+            rows[code].update(data)
+    if missing:
+        raise CatalogError(f"Нет учебных ориентиров для {', '.join(sorted(missing))}.")
+    return rows
 
 
 def check_parts(passport, parts):
@@ -90,6 +110,8 @@ def check_passport(passport, body):
         return
     if not (body["source"] or "").strip() or numbers["base"] is None:
         raise CatalogError("Нужны источник и исходный уровень.")
+    if body["status"] == "confirmed" and body["source"].strip().casefold().startswith("учебный пример"):
+        raise CatalogError("Для подтверждения укажите источник ведомства вместо учебного примера.")
     better = {"more": lambda a, b: a >= b, "less": lambda a, b: a <= b}.get(passport["direction"])
     # База -> цель -> предел идут в сторону улучшения, минимум не лучше цели.
     chain = [numbers["base"], numbers["target"], numbers["ceiling"]]

@@ -122,17 +122,15 @@ function Edition({ edition, upcoming = false }: { edition: NormEdition; upcoming
         {edition.clause} · {edition.issued_by} · действует с {formatDate(edition.effective_from)}
       </p>
       {edition.refs.length ? (
-        <p>
-          Российский ориентир —{' '}
+        <div className="kb-references">
+          <strong>Источники для сравнения</strong>
           {edition.refs.map((ref, index) => (
-            <span key={ref.url}>
-              {index ? ', ' : ''}
-              <a href={ref.url} target="_blank" rel="noreferrer">
-                {ref.title}
-              </a>
-            </span>
+            <a key={index} href={ref.url} target="_blank" rel="noopener noreferrer">
+              {ref.title}
+            </a>
           ))}
-        </p>
+          {edition.comparison && <p>{edition.comparison}</p>}
+        </div>
       ) : (
         <p>
           <Badge tone="warning">Правовой ориентир не подобран</Badge>
