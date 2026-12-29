@@ -30,7 +30,7 @@ class Login(Body):
 
 class NewPlan(Body):
     name: Optional[str] = Field(default=None, max_length=200)
-    profile: Literal["expanded_v2", "report_v2"] = "expanded_v2"
+    profile: Literal["expanded_v2", "report_v2", "state_v1", "transport_v1"] = "expanded_v2"
     scenario_codes: Optional[List[str]] = Field(default=None, min_length=1, max_length=4)
     weights_version: Optional[int] = Field(default=None, ge=1)
 
