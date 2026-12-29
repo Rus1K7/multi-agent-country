@@ -1,0 +1,18 @@
+{
+  "name": "nordgard-c4-architecture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Архитектурная модель «Нордгарда» в формате LikeC4",
+  "scripts": {
+    "validate": "likec4 validate .",
+    "dev": "likec4 start --listen 127.0.0.1 --port 5174 --theme light .",
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "devDependencies": {
+    "likec4": "1.62.0"
+  }
+}
