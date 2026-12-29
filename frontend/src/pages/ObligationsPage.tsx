@@ -299,7 +299,9 @@ export default function ObligationsPage() {
                         </div>
                       </th>
                       <td>
-                        <div>{obligation.agency}</div>
+                        <div>{obligation.id==='obl-contracts'&&obligation.agency==='Минстрой'
+                          ? <Link to="/state?tab=structure&org=BUILD">{obligation.agency}</Link>
+                          : obligation.agency}</div>
                         <div className="muted-text">{obligation.territory}</div>
                       </td>
                       <td className="numeric-cell">

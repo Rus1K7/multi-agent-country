@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { Navigate, Link, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { exchangeApi, type SessionUser } from '../api/exchangeClient';
 import { readToken, writeToken } from '../api/session';
 import { Button, Icon, Modal } from '../components/ui';
 import { City, DeskIcon, deskColor, deskOf } from '../components/DeskIdentity';
 import { Panorama, Wordmark } from '../components/Identity';
 import { messageOf } from '../lib/actions';
-import { DEMO_SEATS } from '../lib/seats';
+import { useSeats } from '../api/country';
 import { SeatDirectory } from '../components/SeatDirectory';
 import { planPath, seatPath } from '../lib/workspace';
 import { ApiError } from '../types';
 
-const CATALOG_SEATS = ['HEALTH', 'SCIENCE', 'EDU', 'LABOUR', 'FINANCE'];
+
 interface SwitchTarget {
   login: string;
   delivery?: string;
@@ -30,6 +30,19 @@ interface Account {
   user: SessionUser;
 }
 
+const architecturePath = '/state?tab=architecture';
+
+export function ArchitectureView({ standalone = false }: { standalone?: boolean }) {
+  return (
+    <iframe
+      className={standalone ? 'ng-c4 ng-c4-public' : 'ng-c4'}
+      title="Архитектура C4"
+      src="/architecture.html"
+      allowFullScreen
+    />
+  );
+}
+
 export function SeatShell() {
   const [menu, setMenu] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -40,7 +53,8 @@ export function SeatShell() {
   const loc = useLocation();
   const params = new URLSearchParams(loc.search);
   const process = params.get('process') ?? params.get('focus');
-  const requested = deskOf(params.get('seat') ?? '')?.login;
+  const registry = useSeats();
+  const requested = registry.find(s=>s.login===params.get('seat'))?.login ?? deskOf(params.get('seat')??'')?.login;
   const lastPath = useRef('/exchange');
   if (loc.pathname === '/exchange') lastPath.current = loc.pathname + loc.search;
   // Только кабинеты, в которые вошли в этой вкладке. Пароли не сохраняются.
@@ -90,11 +104,12 @@ export function SeatShell() {
     if (user.login !== requested) setSwitching({ login: requested, path });
     navigate(path, { replace: true });
   }, [loc.pathname, loc.search, requested, user, navigate]);
+  const showArchitecture = loc.pathname === '/state' && params.get('tab') === 'architecture';
   useEffect(() => {
-    document.title = user
+    document.title = showArchitecture ? 'Архитектура C4 · Нордгард' : user
       ? (deskOf(user.login)?.title ?? user.agency_name) + ' · Нордгард'
       : 'Вход · Нордгард';
-  }, [user]);
+  }, [user, showArchitecture]);
   // При выборе узла меняется правая панель, сама карта остаётся на месте.
   const pageQuery = new URLSearchParams(loc.search);
   pageQuery.delete('agent');
@@ -106,7 +121,11 @@ export function SeatShell() {
   function enter(account: Account) {
     sessions.current.set(account.user.login, account.token);
     writeToken(account.token);
-    if (!user && requested && requested !== account.user.login) {
+    if (account.user.actions.some(a=>['state','priority','chamber'].includes(a)) && !switching?.delivery && !switching?.path && loc.pathname!=='/state' && !(account.user.agency==='TRANSPORT' && process)) {
+      navigate('/state', {replace:true});
+    } else if (user && loc.pathname==='/state' && !switching?.path) {
+      navigate('/state',{replace:true});
+    } else if (!user && requested && requested !== account.user.login) {
       navigate('/exchange', { replace: true });
     } else if (user && process && switching?.delivery && switching.login === account.user.login) {
       // Храним только указатель. Запись должна прийти из журнала нового кабинета.
@@ -122,6 +141,11 @@ export function SeatShell() {
       });
     setUser(account.user);
     setSwitching(null);
+  }
+  if (user && loc.pathname==='/exchange' && (user.actions.includes('chamber') || user.actions.includes('priority') || (user.actions.includes('state') && user.agency!=='TRANSPORT'))) return <Navigate to="/state" replace />;
+  // Схемы общедоступны. Для них не нужны права ведомства.
+  if (!user && showArchitecture && !checking) {
+    return <main><ArchitectureView standalone /></main>;
   }
   if (!user)
     return (
@@ -152,20 +176,23 @@ export function SeatShell() {
       </main>
     );
 
-  const identity = deskOf(user.login);
+  const identity = deskOf(user.login) ?? registry.find(s=>s.login===user.login);
+  const ownKind=registry.find(s=>s.login===user.login)?.kind;
+  const extended=user.actions.some(a=>['state','priority','chamber'].includes(a));
   const inPlan = loc.pathname === '/exchange';
   const returnTo = lastPath.current;
   const items = [
+    {to:'/state',title:'Государство',hint:'Структура, связи и кабинет ведомства',icon:'grid'},
     {
       to: '/knowledge',
       title: 'Правила',
       hint: 'По каким условиям ведомства принимают решения',
       icon: 'document',
     },
-    ...(CATALOG_SEATS.includes(user.agency)
+    ...(ownKind==='ministry' || user.actions.includes('start_process')
       ? [
           {
-            to: '/indicators',
+            to: extended || user.login==='mchs' ? '/state?tab=goals' : '/indicators',
             title: 'Показатели',
             hint: 'Какие данные отслеживает ваше ведомство',
             icon: 'chart',
@@ -223,7 +250,8 @@ export function SeatShell() {
               </div>
             </div>
             <div className="desk-controls">
-              {!inPlan && (
+              {inPlan && <Link className="desk-return" to="/state">Государство</Link>}
+              {!inPlan && (!extended || user.agency==='TRANSPORT') && (
                 <Link className="desk-return" to={returnTo}>
                   ← К плану
                 </Link>
@@ -254,7 +282,7 @@ export function SeatShell() {
         </div>
       </header>
       <main className="main desk-content" key={user.login} id="main-content">
-        {!inPlan && (
+        {!inPlan && (!extended || user.agency==="TRANSPORT") && (
           <Link className="mobile-return" to={returnTo}>
             ← К плану
           </Link>
@@ -272,7 +300,7 @@ export function SeatShell() {
       {menu && (
         <Modal title="Меню" size="sm" onClose={() => setMenu(false)}>
           <nav className="desk-all" aria-label="Все разделы">
-            {!inPlan && (
+            {!inPlan && (!extended || user.agency==="TRANSPORT") && (
               <Link to={returnTo} onClick={() => setMenu(false)}>
                 ← Вернуться к плану
               </Link>
@@ -287,6 +315,14 @@ export function SeatShell() {
                 <Icon name="chevron" size={16} />
               </Link>
             ))}
+            <Link to={architecturePath} onClick={() => setMenu(false)}>
+              <Icon name="layers" size={20} />
+              <span>
+                <b>Архитектура C4</b>
+                <small>Устройство системы и взаимодействие агентов</small>
+              </span>
+              <Icon name="external" size={16} />
+            </Link>
             <button type="button" onClick={signOut}>
               Выйти
             </button>
@@ -354,7 +390,8 @@ function LoginForm({
       setBusy(false);
     }
   }
-  const chosen = deskOf(name);
+  const allSeats=useSeats();
+  const chosen = deskOf(name) ?? allSeats.find(s=>s.login===name);
   const direct = !!initial && name === initial;
   const directory = sessions && !initial;
   const form = useRef<HTMLFormElement>(null);
@@ -414,7 +451,7 @@ function LoginForm({
               disabled={busy}
             >
               <option value="">Все кабинеты</option>
-              {DEMO_SEATS.map(({ login: id, title }) => (
+              {allSeats.map(({ login: id, title }) => (
                 <option key={id} disabled={active === id} value={id}>
                   {title} · {id}
                   {sessions?.has(id) ? ' ✓' : ''}
@@ -481,10 +518,16 @@ function LoginForm({
           </Link>
         )}
         {!sessions && (
-          <Link to="/overview" className="ng-legacy-link">
-            <Icon name="external" size={16} />
-            Калькулятор бюджета без согласования
-          </Link>
+          <nav className="ng-public-links" aria-label="Дополнительные разделы">
+            <Link to={architecturePath} className="ng-legacy-link ng-c4-link">
+              <Icon name="layers" size={16} />
+              Архитектура C4
+            </Link>
+            <Link to="/overview" className="ng-legacy-link">
+              <Icon name="external" size={16} />
+              Калькулятор бюджета без согласования
+            </Link>
+          </nav>
         )}
       </div>
     </div>

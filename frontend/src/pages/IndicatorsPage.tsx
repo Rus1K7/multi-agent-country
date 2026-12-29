@@ -113,7 +113,7 @@ export default function IndicatorsPage() {
                             {item.title}
                           </button>
                         ) : item.title}
-                        <div className="muted-text">{item.code} · {item.unit} · {INTERVAL[item.size]}</div>
+                        <div className="muted-text">{item.code} · {item.unit} · {item.in_plan?'Месяц и год':INTERVAL[item.size]}</div>
                       </th>
                       <td data-label="База и цель">
                         {formatNumber(item.base)}
@@ -166,7 +166,7 @@ interface Shared {
 }
 
 function ValueCard({ item, viewed, onSaved, onError }: Shared & { viewed: string }) {
-  const options = PERIODS.filter((row) => row.size === item.size);
+  const options = PERIODS.filter((row) => row.size === item.size || (item.in_plan && row.size === 'month'));
   const [period, setPeriod] = useState(options.some((row) => row.value === viewed) ? viewed : options[0].value);
   const [kind, setKind] = useState<'plan' | 'fact'>('fact');
   const [form, setForm] = useState<Record<string, string>>({});
@@ -258,7 +258,7 @@ function PassportCard({ item, onSaved, onError }: Shared) {
 
   return (
     <Card>
-      <CardHead title="Паспорт показателя" subtitle={`Значения за ${INTERVAL[item.size]} · ${DIRECTIONS[item.direction]}`} />
+      <CardHead title="Паспорт показателя" subtitle={`Значения за ${item.in_plan?'месяц и год':INTERVAL[item.size]} · ${DIRECTIONS[item.direction]}`} />
       <form className="exchange-riskform" onSubmit={submit}>
         <div className="form-grid form-grid--3">
           <SelectField label="Состояние" value={status} onValueChange={setStatus} disabled={sending} options={[
