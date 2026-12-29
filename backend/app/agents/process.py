@@ -21,6 +21,7 @@ from .contract import (ANSWERS, FINAL_REPLIES, INTERNAL, PAYLOADS, REPLIES, REQU
                        SCHEMA_VERSION, SYSTEM, Count, Rejected, Strict, Text, check_event,
                        parse_time, subject)
 from .handler import handle, new_state
+from . import confirmations
 from .knowledge import Knowledge
 from .policy import check_grant
 from .rules import publish
@@ -49,7 +50,10 @@ class Response(Strict):
 
 
 def load(name):
-    if name == "report_v2":
+    if name == "transport_v1":
+        from .transport import profile
+        return profile()["setup"]
+    if name in ("report_v2", "state_v1"):
         return {**load("expanded_v2"), "profile": name}
     return json.loads((DATA_DIR / f"{name}.json").read_text(encoding="utf-8"))
 
@@ -62,15 +66,18 @@ class Process:
     def __init__(self, process_id, plan_id, revision, *, profile="expanded_v2",
                  scenario_codes=("S0", "S1", "S2", "S3"), knowledge_version=1,
                  setup=None, inputs=None, rules=None, policies=None, clock=_utc_now,
-                 auto=True):
-        setup = copy.deepcopy(setup or load(profile))
+                 auto=True, _private_snapshot=False):
+        # PostgreSQL уже вернула отдельные JSON-объекты для этой транзакции.
+        # Остальные вызывающие стороны по-прежнему получают независимую копию.
+        clone = (lambda data: data) if _private_snapshot else copy.deepcopy
+        setup = clone(setup or load(profile))
         self.id, self.plan_id, self.revision = process_id, plan_id, revision
         self.scenario_codes = list(scenario_codes)
         self.knowledge_version = knowledge_version
         self.knowledge = Knowledge(setup["edges"])
-        self.rules = publish(copy.deepcopy(rules or load("rules")))
-        self.policies = copy.deepcopy(policies or load("policies"))
-        self.inputs = copy.deepcopy(inputs or plan_inputs())
+        self.rules = publish(clone(rules or load("rules")))
+        self.policies = clone(policies or load("policies"))
+        self.inputs = clone(inputs or plan_inputs())
         self.setup, self.clock, self.auto = setup, clock, auto
         # Настройка хранится в снимке процесса. Старые процессы получают параметры демо.
         delay, retries = setup.get("wait_seconds", 30), setup.get("retries", 1)
@@ -82,6 +89,7 @@ class Process:
         self.facts = setup["facts"]
         self.fact_version = max((f["version"] for f in self.facts), default=1)
         self.status, self.reason = "created", None
+        self.confirmations = []
         self.required = []   # каких решений ждёт отбор: {"kind": ..., "subject": "B" или "C+D"}
         self.paths = {}      # "admission:B" -> пути в графе, из-за которых задан вопрос
         self.states = {}
@@ -156,6 +164,7 @@ class Process:
 
     def _ask(self, agency, kind, event_type, payload, *paths):
         """Поставить вопрос ведомству и запомнить, что без ответа отбор не окончательный."""
+        confirmations.register(self.confirmations, self.setup, kind, payload, agency)
         need = {"kind": kind, "subject": subject(payload)}
         if need not in self.required:
             self.required.append(need)
@@ -438,6 +447,9 @@ class Process:
             updated.get("reviews", {}).pop(review, None)
         self.states[agency] = updated
         self.events.append(event)
+        if agency==self.coordinator and result["explanations"] and not result["escalation"]:
+            confirmations.record(self.confirmations,event,updated.get("projects",{}),
+                lambda: (self._event(i) for i in self._chain(event["event_id"])))
         if event["type"] in REPLIES and result["explanations"] and not result["escalation"]:
             self.applied[(agency, event["reply_to"])] = event["fact_version"]
             if event["type"] in FINAL_REPLIES:
@@ -490,9 +502,25 @@ class Process:
         """(снимок, основания, чего ждём) по текущим ответам ведомств."""
         known = self.states[self.coordinator]["projects"]
         # Вид решения -> предмет -> решение. Нет ответа — «unknown», а не согласие.
-        decisions, evidence, waiting_for = {}, [], []
+        decisions, evidence, waiting_for, guarantees = {}, [], [], {}
         for need in self.required:
             kind, about = need["kind"], need["subject"]
+            matches = confirmations.group(self.confirmations,kind,about)
+            if len(matches)>1:
+                decisions.setdefault(kind,{})[about] = confirmations.aggregate(matches)
+                for check in matches:
+                    answer = check["answer"]
+                    if not answer or answer["value"]=="unknown":
+                        waiting_for.append(confirmations.key(check))
+                        continue
+                    event_id = answer["event_id"]
+                    evidence.append({**confirmations.key(check),"decision":answer["value"],
+                        "decided_by":self._event(event_id)["payload"]["rule_code"],
+                        "paths":[p for p in self.paths.get(f"{kind}:{about}",[]) if p[-1]=="agency:"+check["owner"]],
+                        "chain":self._chain(event_id)})
+                    if kind=="admission" and answer["guaranteed"] is not None:
+                        guarantees.setdefault(about,[]).append(answer["guaranteed"])
+                continue
             row = known.get(about, {}).get(kind)
             value = row["value"] if row else "unknown"
             decisions.setdefault(kind, {})[about] = value
@@ -506,6 +534,8 @@ class Process:
         admissions = {code: {"decision": value, "guaranteed": known.get(code, {}).get(
             "confirmed_guarantee", {}).get("value")}
             for code, value in decisions.get("admission", {}).items()}
+        for code, values in guarantees.items():
+            admissions[code]["guaranteed"] = min(values)
         accepted = {code: row["accepted_count"]["value"] for code, row in known.items()
                     if "accepted_count" in row}
         regional = {code: known.get(code, {}).get("regional", {}).get("value")
@@ -552,6 +582,7 @@ class Process:
     def _provenance(self):
         return {
             "profile": self.setup["profile"], "scenarios": list(self.scenario_codes),
+            **({"registry_version":self.setup["registry_version"]} if "registry_version" in self.setup else {}),
             "algorithm": "portfolio-2.1", "data": self.inputs.get("version"),
             "income_import": (self.inputs.get("income") or {}).get("import_id"),
             "weights": (self.inputs.get("goal_weights") or {}).get("version"),
@@ -565,17 +596,21 @@ class Process:
         if "gap" not in result and result["status"] != "invalid_input":
             result["payments"] = payment_plan(self.inputs, snapshot, result)
             result["allocation"] = allocation(self.inputs, snapshot, result)
-        preliminary = result["status"] == "insufficient_data"
+        # Даже если проект вытеснен другим ограничением, обязательный ответ нельзя пропустить.
+        outstanding = any("owner" in need for need in waiting_for)
+        preliminary = result["status"] == "insufficient_data" or outstanding
         self.status = {"insufficient_data": "waiting", "invalid_input": "failed"}.get(
             result["status"], "review")
         if self.status == "failed":
             self.reason = "invalid_input"
+        elif outstanding:
+            self.status = "waiting"
         number = len(self.runs) + 1
         run = {
             "run_id": number, "status": self.status, "result": result["status"],
             "preliminary": preliminary, "chosen": result["selected"],
             "effect": None, "snapshot_id": f"{self.id}-s{number}", "approval_allowed": False,
-            "next_action": self._next_action(result),
+            "next_action": "resolve_manually" if outstanding and result["status"]=="ok" else self._next_action(result),
             "pending": result.get("pending", []), "waiting_for": waiting_for,
             "subsidies": snapshot["subsidies"],
             # Доказан ли оптимум. Для bounded указано, насколько план может быть лучше.

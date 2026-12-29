@@ -5,20 +5,25 @@ from .knowledge import Knowledge
 from .process import Process, load
 
 
-def profile(trips=8, *, exchange=True):
+def profile(trips=8, *, exchange=True, base_edges=None, base_rules=None, graph_version=1):
     """Снимок данных M41 для штатного Process. Недоступный агрегат задаётся None."""
     if trips is not None and (type(trips) is not int or trips < 0):
         raise ValueError("Число рейсов должно быть неотрицательным целым.")
     setup, data = load("expanded_v2"), load("transport")
+    if base_edges is not None:
+        setup["edges"] = list(base_edges)
     indicator = data["indicator"]
     setup.update(profile=data["profile"], note=data["note"])
     setup["agencies"].append(indicator["owner"])
+    # Итог по мастерской уже объединяет рейсы и готовность материалов (MT01–MT06).
+    setup.setdefault("confirmation_roles", []).append(dict(kind="readiness",subject="C",
+        resource="TRIPS",owner=indicator["owner"],mode="delegated"))
     setup["indicators"]["access"] = indicator
     setup["edges"].extend({"from": start, "relation": relation, "to": end,
                            "since": 1, "actors": ["ROUTER"]}
                           for start, relation, end in data["edges"])
     # Адресат запроса о дополнительных рейсах — поставщик мастерской из графа.
-    path, manager, _ = next(row for row in Knowledge(setup["edges"]).supplies(1)
+    path, manager, _ = next(row for row in Knowledge(setup["edges"]).supplies(graph_version)
                             if row[0][:2] == ["project:C", "resource:WORKSHOP"])
     supplier = path[-1].split(":", 1)[1]
     facts = setup["facts"]
@@ -49,11 +54,12 @@ def profile(trips=8, *, exchange=True):
             "valid_from": "2026-12-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
             "basis": "Учебный профиль, §27. Поставка в мастерскую проекта В.", **grant,
         } for grant in data["grants"])
-    return {"setup": setup, "rules": _rules(data), "policies": policies}
+    return {"setup": setup, "rules": _rules(data, base_rules), "policies": policies}
 
 
-def _rules(data):
-    rules = load("rules")
+def _rules(data, base_rules=None, graph_version=1):
+    from copy import deepcopy
+    rules = deepcopy(base_rules) if base_rules else load("rules")
     rules["version"] += 1
     for rule in rules["rules"]:
         # C01–C03 проверяют и материал, и рейсы. Итог по мастерской выдаёт Минобр:
