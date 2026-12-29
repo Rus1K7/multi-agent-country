@@ -1,0 +1,10 @@
+import {readFileSync, writeFileSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const here=dirname(fileURLToPath(import.meta.url));
+const src=readFileSync(process.argv[2]||resolve(here,'../nordgard-c4.html'),'utf8');
+const bar=readFileSync(resolve(here,'site-bar.html'),'utf8');
+const mark='<div id="likec4-root"></div>';
+if (!src.includes(mark)||src.includes('country-c4-online-211')) throw Error('Требуется исходный автономный HTML LikeC4');
+const html=src.replace('lang="en-US"', 'lang="ru"').replace(/,\s*maximum-scale=1\.0,\s*user-scalable=no/,'').replace(mark,()=>bar+mark);
+writeFileSync(resolve(here,'../../../../frontend/public/architecture.html'), html);
