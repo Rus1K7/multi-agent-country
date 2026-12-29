@@ -1,0 +1,99 @@
+﻿code;title;reference_name;kind;section;head;alias;demo_login;legacy;requester;topic
+INTERIOR;МВД;Министерство внутренних дел Российской Федерации;ministry;I;PRESIDENT;;org_interior;False;TRANSPORT;Сводка по дорожной безопасности
+EMERGENCY;МЧС;Министерство Российской Федерации по делам гражданской обороны, чрезвычайным ситуациям и ликвидации последствий стихийных бедствий;ministry;I;PRESIDENT;Служба ЧС;mchs;True;INTERIOR;Готовность служб к ЧС
+FOREIGN;МИД;Министерство иностранных дел Российской Федерации;ministry;I;PRESIDENT;;org_foreign;False;CULTURE;Статус международной программы
+COOP;Россотрудничество;Федеральное агентство по делам Содружества Независимых Государств, соотечественников, проживающих за рубежом, и по международному гуманитарному сотрудничеству;federal_agency;I;FOREIGN;;org_coop;False;FOREIGN;Календарь гуманитарных программ
+DEFENCE;Минобороны;Министерство обороны Российской Федерации;ministry;I;PRESIDENT;;org_defence;False;EMERGENCY;Готовность учебной сводки
+TECH_CONTROL;ФСТЭК;Федеральная служба по техническому и экспортному контролю;federal_service;I;DEFENCE;;org_tech_control;False;DEFENCE;Статус открытой методики
+JUSTICE;Минюст;Министерство юстиции Российской Федерации;ministry;I;PRESIDENT;;org_justice;False;FINANCE;Проверка редакции правила
+PENITENTIARY;ФСИН;Федеральная служба исполнения наказаний;federal_service;I;JUSTICE;;org_penitentiary;False;JUSTICE;Охват учебными программами
+BAILIFFS;ФССП;Федеральная служба судебных приставов;federal_service;I;JUSTICE;;org_bailiffs;False;JUSTICE;Сводка сроков исполнения
+COURIER;ГФС;Государственная фельдъегерская служба Российской Федерации;federal_service;I;PRESIDENT;;org_courier;False;PRES_ADMIN;Статус учебной доставки
+INTEL;СВР;Служба внешней разведки Российской Федерации;federal_service;I;PRESIDENT;;org_intel;False;SEC_COUNCIL;Публикация открытого отчёта
+FSB;ФСБ;Федеральная служба безопасности Российской Федерации;federal_service;I;PRESIDENT;;org_fsb;False;SEC_COUNCIL;Статус общей сводки
+GUARD;Росгвардия;Федеральная служба войск национальной гвардии Российской Федерации;federal_service;I;PRESIDENT;;org_guard;False;INTERIOR;Готовность общей сводки
+PROTECTION;ФСО;Федеральная служба охраны Российской Федерации;federal_service;I;PRESIDENT;;org_protection;False;PRES_ADMIN;Статус учебного регламента
+MIL_COOP;ФСВТС;Федеральная служба по военно-техническому сотрудничеству;federal_service;I;PRESIDENT;;org_mil_coop;False;DEFENCE;Публикация открытой справки
+AML;Росфинмониторинг;Федеральная служба по финансовому мониторингу;federal_service;I;PRESIDENT;;org_aml;False;FINANCE;Статус сводки по рискам
+ARCHIVE;Росархив;Федеральное архивное агентство;federal_agency;I;PRESIDENT;;org_archive;False;PRES_ADMIN;Приём электронных описей
+BIOMED;ФМБА;Федеральное медико-биологическое агентство;federal_agency;I;PRESIDENT;;org_biomed;False;HEALTH;Охват профилактикой
+SPECIAL;ГУСП;Главное управление специальных программ Президента Российской Федерации;federal_agency;I;PRESIDENT;;org_special;False;PRES_ADMIN;Готовность открытой отчётности
+PRES_PROPERTY;Управление делами Президента;Управление делами Президента Российской Федерации;federal_agency;I;PRESIDENT;;org_pres_property;False;PRES_ADMIN;Общая готовность объектов
+HEALTH;Минздрав;Министерство здравоохранения Российской Федерации;ministry;II;GOVERNMENT;;minzdrav;True;LABOUR;Охват наблюдением
+HEALTH_CTRL;Росздравнадзор;Федеральная служба по надзору в сфере здравоохранения;federal_service;II;HEALTH;;org_health_ctrl;False;HEALTH;Проверки качества услуг
+CULTURE;Минкультуры;Министерство культуры Российской Федерации;ministry;II;GOVERNMENT;;org_culture;False;FOREIGN;Доступность площадок
+SCIENCE;Минобрнауки;Министерство науки и высшего образования Российской Федерации;ministry;II;GOVERNMENT;Миннауки;minnauki;True;HEALTH;Приёмка внедрений
+NATURE;Минприроды;Министерство природных ресурсов и экологии Российской Федерации;ministry;II;GOVERNMENT;;org_nature;False;BUILD;Экологическая готовность площадки
+WEATHER;Росгидромет;Федеральная служба по гидрометеорологии и мониторингу окружающей среды;federal_service;II;NATURE;;org_weather;False;NATURE;Сводный прогноз
+NATURE_CTRL;Росприроднадзор;Федеральная служба по надзору в сфере природопользования;federal_service;II;NATURE;;org_nature_ctrl;False;NATURE;Проверки природопользования
+WATER;Росводресурсы;Федеральное агентство водных ресурсов;federal_agency;II;NATURE;;org_water;False;NATURE;Доступность воды
+FOREST;Рослесхоз;Федеральное агентство лесного хозяйства;federal_agency;II;NATURE;;org_forest;False;NATURE;Ход восстановления лесов
+MINERALS;Роснедра;Федеральное агентство по недропользованию;federal_agency;II;NATURE;;org_minerals;False;NATURE;Статус ресурсной оценки
+INDUSTRY;Минпромторг;Министерство промышленности и торговли Российской Федерации;ministry;II;GOVERNMENT;;org_industry;False;SCIENCE;Готовность оборудования
+STANDARDS;Росстандарт;Федеральное агентство по техническому регулированию и метрологии;federal_agency;II;INDUSTRY;;org_standards;False;INDUSTRY;Версия стандарта
+EDU;Минпросвещения;Министерство просвещения Российской Федерации;ministry;II;GOVERNMENT;Минобр;minobr;True;SPORT;Готовность учебных групп
+EAST;Минвостокразвития;Министерство Российской Федерации по развитию Дальнего Востока и Арктики;ministry;II;GOVERNMENT;;org_east;False;ECONOMY;Готовность региональных проектов
+AGRO;Минсельхоз;Министерство сельского хозяйства Российской Федерации;ministry;II;GOVERNMENT;;org_agro;False;EAST;Обеспеченность поставками
+VET;Россельхознадзор;Федеральная служба по ветеринарному и фитосанитарному надзору;federal_service;II;AGRO;;org_vet;False;AGRO;Сводка контроля партий
+FISH;Росрыболовство;Федеральное агентство по рыболовству;federal_agency;II;AGRO;;org_fish;False;AGRO;Доступность продукции
+SPORT;Минспорт;Министерство спорта Российской Федерации;ministry;II;GOVERNMENT;;org_sport;False;EDU;Доступность тренировочных мест
+BUILD;Минстрой;Министерство строительства и жилищно-коммунального хозяйства Российской Федерации;ministry;II;GOVERNMENT;;org_build;False;EDU;Готовность учебных помещений
+TRANSPORT;Минтранс;Министерство транспорта Российской Федерации;ministry;II;GOVERNMENT;;org_transport;False;AGRO;Подтверждённые рейсы
+TRANSPORT_CTRL;Ространснадзор;Федеральная служба по надзору в сфере транспорта;federal_service;II;TRANSPORT;;org_transport_ctrl;False;TRANSPORT;Сводка надзора за перевозками
+AIR;Росавиация;Федеральное агентство воздушного транспорта;federal_agency;II;TRANSPORT;;org_air;False;TRANSPORT;Сводка авиаперевозок
+ROADS;Росавтодор;Федеральное дорожное агентство;federal_agency;II;TRANSPORT;;org_roads;False;TRANSPORT;Готовность дорожных участков
+RAIL;Росжелдор;Федеральное агентство железнодорожного транспорта;federal_agency;II;TRANSPORT;;org_rail;False;TRANSPORT;Резерв перевозок
+SHIP;Росморречфлот;Федеральное агентство морского и речного транспорта;federal_agency;II;TRANSPORT;;org_ship;False;TRANSPORT;Доступность портов
+LABOUR;Минтруд;Министерство труда и социальной защиты Российской Федерации;ministry;II;GOVERNMENT;;mintrud;True;INDUSTRY;Занятость выпускников
+LABOUR_CTRL;Роструд;Федеральная служба по труду и занятости;federal_service;II;LABOUR;;org_labour_ctrl;False;LABOUR;Данные занятости
+FINANCE;Минфин;Министерство финансов Российской Федерации;ministry;II;GOVERNMENT;;minfin;True;JUSTICE;Статус лимитов
+TAX;ФНС;Федеральная налоговая служба;federal_service;II;FINANCE;;org_tax;False;FINANCE;Агрегат поступлений
+ASSAY;Пробирная палата;Федеральная пробирная палата;federal_service;II;FINANCE;;org_assay;False;FINANCE;Готовность отчёта проверок
+ALCOHOL;Росалкогольтабакконтроль;Федеральная служба по контролю за алкогольным и табачным рынками;federal_service;II;FINANCE;;org_alcohol;False;FINANCE;Сводка контроля рынка
+CUSTOMS;ФТС;Федеральная таможенная служба;federal_service;II;FINANCE;;org_customs;False;FINANCE;Сводка таможенных платежей
+TREASURY;Казначейство;Федеральное казначейство;federal_service;II;FINANCE;;kazna;True;FINANCE;Кассовое обеспечение
+PROPERTY;Росимущество;Федеральное агентство по управлению государственным имуществом;federal_agency;II;FINANCE;;org_property;False;FINANCE;Доступность имущества
+DIGITAL;Минцифры;Министерство цифрового развития, связи и массовых коммуникаций Российской Федерации;ministry;II;GOVERNMENT;;org_digital;False;SCIENCE;Готовность связи
+COMMS;Роскомнадзор;Федеральная служба по надзору в сфере связи, информационных технологий и массовых коммуникаций;federal_service;II;DIGITAL;;org_comms;False;DIGITAL;Покрытие услугами связи
+ECONOMY;Минэкономразвития;Министерство экономического развития Российской Федерации;ministry;II;GOVERNMENT;;org_economy;False;FINANCE;Готовность прогноза
+ACCREDIT;Росаккредитация;Федеральная служба по аккредитации;federal_service;II;ECONOMY;;org_accredit;False;ECONOMY;Статус аккредитации
+STATS;Росстат;Федеральная служба государственной статистики;federal_service;II;ECONOMY;;org_stats;False;ECONOMY;Публикация исходного ряда
+PATENTS;Роспатент;Федеральная служба по интеллектуальной собственности;federal_service;II;ECONOMY;;org_patents;False;ECONOMY;Сводка регистраций
+ENERGY;Минэнерго;Министерство энергетики Российской Федерации;ministry;II;GOVERNMENT;;org_energy;False;DIGITAL;Готовность энергоснабжения
+COMPETITION;ФАС;Федеральная антимонопольная служба;federal_service;III;GOVERNMENT;;org_competition;False;GOVERNMENT;Мониторинг закупок
+REGISTRY;Росреестр;Федеральная служба государственной регистрации, кадастра и картографии;federal_service;III;GOVERNMENT;;org_registry;False;BUILD;Сводная готовность регистрации
+CONSUMER;Роспотребнадзор;Федеральная служба по надзору в сфере защиты прав потребителей и благополучия человека;federal_service;III;GOVERNMENT;;org_consumer;False;HEALTH;Профилактическая сводка
+EDU_CTRL;Рособрнадзор;Федеральная служба по надзору в сфере образования и науки;federal_service;III;GOVERNMENT;;org_edu_ctrl;False;EDU;Сводка контроля качества
+TECH_SUP;Ростехнадзор;Федеральная служба по экологическому, технологическому и атомному надзору;federal_service;III;GOVERNMENT;;org_tech_sup;False;ENERGY;Готовность техпроверок
+RESERVE;Росрезерв;Федеральное агентство по государственным резервам;federal_agency;III;GOVERNMENT;;org_reserve;False;EMERGENCY;Статус резервной заявки
+YOUTH;Росмолодёжь;Федеральное агентство по делам молодежи;federal_agency;III;GOVERNMENT;;org_youth;False;EDU;Охват молодёжными программами
+ETHNIC;ФАДН;Федеральное агентство по делам национальностей;federal_agency;III;GOVERNMENT;;org_ethnic;False;CULTURE;Доступность мероприятий
+PRESIDENT;Президент;Президент;head;model;;;org_president;False;GOVERNMENT;Публикация приоритетов
+PRES_ADMIN;Администрация Президента;Администрация Президента;support;model;;;org_pres_admin;False;PRESIDENT;Комплектность доклада
+STATE_COUNCIL;Государственный совет;Государственный совет;advisory;model;;;org_state_council;False;PRESIDENT;Сводка предложений регионов
+SEC_COUNCIL;Совет безопасности;Совет безопасности;advisory;model;;;org_sec_council;False;PRESIDENT;Статус открытой рекомендации
+GOVERNMENT;Правительство;Правительство;cabinet;model;;;pravo;True;PRESIDENT;Исполнение программ
+CABINET_OFFICE;Аппарат Правительства;Аппарат Правительства;support;model;;;org_cabinet_office;False;GOVERNMENT;Комплектность пакета
+PARLIAMENT;Федеральное Собрание;Федеральное Собрание;legislature;model;;Парламент;parlament;True;GOVERNMENT;Итог рассмотрения
+DUMA;Государственная Дума;Государственная Дума;chamber;model;;;org_duma;False;PARLIAMENT;Итог первого рассмотрения
+SENATE;Совет Федерации;Совет Федерации;chamber;model;;;org_senate;False;PARLIAMENT;Итог рассмотрения палатой
+CONST_COURT;Конституционный Суд;Конституционный Суд;court;model;;;org_const_court;False;JUSTICE;Опубликованная правовая позиция
+SUPREME;Верховный Суд;Верховный Суд;court;model;;;org_supreme;False;JUSTICE;Публикация обзора практики
+GENERAL;Суды общей юрисдикции;Суды общей юрисдикции;court_group;model;;;org_general;False;COURTS;Сводка рассмотрения споров
+ARBITRATION;Арбитражные суды;Арбитражные суды;court_group;model;;;org_arbitration;False;COURTS;Сводка экономических споров
+MAGISTRATES;Мировые судьи;Мировые судьи;court_group;model;;;org_magistrates;False;COURTS;Сводка нагрузки
+COURTS;Судебный департамент;Судебный департамент;judicial_support;model;;;sud;True;EDU;Сводка споров о поставках
+PROSECUTION;Прокуратура;Прокуратура;oversight;model;;;org_prosecution;False;JUSTICE;Обобщённый результат проверки
+INVESTIGATE;Следственный комитет;Следственный комитет;investigation;model;;;org_investigate;False;PROSECUTION;Статус публикации сводки
+BANK;Центральный банк;Центральный банк;central_bank;model;;;cb;True;FINANCE;Действующая ставка
+AUDIT;Счётная палата;Счётная палата;external_audit;model;;;org_audit;False;DUMA;Внешняя оценка исполнения
+ELECTIONS;Центральная избирательная комиссия;Центральная избирательная комиссия;independent;model;;;org_elections;False;PARLIAMENT;Готовность открытой отчётности
+OMBUD;Уполномоченный по правам человека;Уполномоченный по правам человека;independent;model;;;org_ombud;False;DUMA;Сводка обращений
+CONTROL;Финконтроль;Финконтроль;simulation;model;;;kontrol;True;GOVERNMENT;Результат внутренней проверки
+FUND;Инвестиционный фонд;Инвестиционный фонд;simulation;model;;;fond;True;FINANCE;Сохранность капитала
+NORTH;Администрация Севера;Администрация Севера;region;model;;;sever;True;TRANSPORT;Готовность поставки
+SOUTH;Администрация Юга;Администрация Юга;region;model;;;yug;True;EAST;Софинансирование
+NORTH_LEG;Собрание Севера;Собрание Севера;regional_legislature;model;;;org_north_leg;False;NORTH;Статус регионального решения
+SOUTH_LEG;Собрание Юга;Собрание Юга;regional_legislature;model;;;org_south_leg;False;SOUTH;Статус регионального решения
+NORTH_MUN;Муниципалитет Севера;Муниципалитет Севера;local;model;;;org_north_mun;False;NORTH;Потребность территории
+SOUTH_MUN;Муниципалитет Юга;Муниципалитет Юга;local;model;;;org_south_mun;False;SOUTH;Потребность территории
