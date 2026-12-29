@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from .config import cors_origins, demo_password
 from .dao.migrations import migrate
 from .errors import ApiError, AppError
-from .routers import health, plans, rule_editions, runs, v2
+from .routers import health, plans, rule_editions, runs, v2, state
 from .services import auth_service, process_service
 
 log = logging.getLogger("nordgard")
@@ -43,8 +43,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     lifespan=lifespan,
     title="Нордгард — серверная часть",
-    description="Планы бюджета, расчёт «Альфа»/«Бета», история запусков и факты.",
-    version="2.0.0-stage1",
+    description="Государство, обмен сводками, планы бюджета, расчёт «Альфа» и «Бета», согласование, исполнение.",
+    version="2.1.0-local",
 )
 
 app.add_middleware(
@@ -92,6 +92,7 @@ app.include_router(health.router, prefix="/api")
 app.include_router(plans.router, prefix="/api")
 app.include_router(runs.router, prefix="/api")
 app.include_router(v2.router, prefix="/api")
+app.include_router(state.router, prefix="/api")
 app.include_router(rule_editions.router, prefix="/api")
 
 

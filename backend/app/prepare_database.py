@@ -17,16 +17,19 @@ def grant_runtime(cur, role):
         cur.execute(sql.SQL(statement).format(target))
 
     grant("GRANT USAGE ON SCHEMA public TO {}")
+    grant("GRANT SELECT ON archived_receipts, monitor_history TO {}")
     # Справочники и журнал доступны только для тех операций, которые выполняет API.
     # Новые или чужие таблицы в public по умолчанию не получают разрешений.
     grant("""GRANT SELECT ON users, agencies, kg_nodes, kg_relations, rules, shared_risk_summary,
-             norm_comparisons TO {}""")
+             norm_comparisons, org_versions, org_profiles, org_structure, exchange_routes,
+             exchange_grants, current_summaries TO {}""")
     grant("""GRANT SELECT, INSERT ON decisions, facts, runs, indicator_passports, indicator_values,
              kg_versions, norms, observations, treasury_payments, deviation_answers, aid_authorities,
              aid_claims, aid_payments, process_runs, process_facts, process_events, process_journal,
-             plan_revisions, risks, goal_weight_versions, carryover_versions TO {}""")
+             plan_revisions, risks, goal_weight_versions, carryover_versions, chamber_reviews,
+             country_priorities, status_reports TO {}""")
     grant("""GRANT SELECT, INSERT, UPDATE ON plans, processes, imports, idempotency_keys, allocations,
-             kg_edges, kg_drafts, rule_editions, deliveries, agent_states, deviations TO {}""")
+             kg_edges, kg_drafts, rule_editions, deliveries, agent_states, deviations, status_requests, agency_monitor TO {}""")
     grant("GRANT SELECT, INSERT, DELETE ON sessions, process_waits TO {}")
     # Старые планы читаем в исходном виде. Новые редакции пишем только в plan_revisions.
     grant("""REVOKE INSERT, UPDATE, DELETE ON forecasts, scenarios, scenario_incomes, obligations,
