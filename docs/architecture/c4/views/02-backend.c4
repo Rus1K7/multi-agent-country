@@ -1,0 +1,225 @@
+views '02 · C4 – компоненты' {
+  // =====================================================================
+  // C3. Backend – компоненты (обзор; внешние детали вынесены в C2/адаптеры)
+  // =====================================================================
+  view c3-backend of nordgard.backend {
+    title 'C3 · Backend – компоненты'
+    order 1
+    description '''
+      **C3. Компоненты backend.**
+
+      Один процесс FastAPI: входной слой API, сервисы, агентный runtime, расчётная
+      модель, адаптеры и доступ к данным. Фоновый Worker – поток этого же процесса;
+      очередь – таблица `deliveries` в PostgreSQL, а не отдельный брокер.
+
+      Нажмите **Navigate to view** на блоках:
+      • «Сервисный слой» → [[view:c3-services|сервисы]];
+      • «Многоагентная подсистема» → [[view:c3-agents|агентный механизм]];
+      • «Математическая модель» → [[view:c3-model|расчётная модель]];
+      • «Адаптеры и проверки» → [[view:c3-adapters|адаптеры]];
+      • данные, схема и миграции → [[view:c3-data|данные и миграции]].
+
+      nginx показан на [[view:c2-containers|C2]]; PostgreSQL – внешний контейнер.
+    '''
+    routing ortho
+    include *
+    exclude migrations, embeddedData
+    include nordgard.db
+    exclude * -> *
+    include nordgard.backend.apiV2 -> nordgard.backend.auth
+    include nordgard.backend.apiV1 -> nordgard.backend.auth
+    include nordgard.backend.apiV2 -> nordgard.backend.services
+    include nordgard.backend.apiV1 -> nordgard.backend.services
+    include nordgard.backend.auth -> nordgard.backend.dao
+    include nordgard.backend.services -> nordgard.backend.agents
+    include nordgard.backend.services -> nordgard.backend.model
+    include nordgard.backend.services -> nordgard.backend.adapters
+    include nordgard.backend.services -> nordgard.backend.dao
+    include nordgard.backend.adapters -> nordgard.backend.model
+    include nordgard.backend.dao -> nordgard.db
+    autoLayout LeftRight 170 130
+  }
+
+  // =====================================================================
+  // C3. Backend – сервисы (каталог; зависимости – в Backend и mapping)
+  // =====================================================================
+  view c3-services of nordgard.backend.services {
+    title 'C3 · Backend – сервисы'
+    order 2
+    description '''
+      **Сервисный слой backend.**
+
+      Восемь логических групп покрывают 13 модулей `backend/app/services`; 14-й
+      модуль – `auth_service` – вынесен в отдельный компонент аутентификации.
+      API v2 и API v1 вызывают сервисы напрямую; это не отдельные сетевые сервисы.
+
+      Внешние домены и связи «сервисы → агенты / модель / адаптеры / DAO» показаны
+      на [[view:c3-backend|C3 · Backend]]; точный состав – в
+      [[view:c3-agents|агентном механизме]] и в каталоге `backend/app/services`.
+    '''
+    routing ortho
+    include *
+    include nordgard.backend.apiV2, nordgard.backend.apiV1
+    exclude nordgard.backend.agents, nordgard.backend.model, nordgard.backend.adapters, nordgard.backend.dao
+    autoLayout LeftRight 160 130
+  }
+
+  // =====================================================================
+  // C3. Backend – многоагентная подсистема: основной механизм
+  // =====================================================================
+  view c3-agents of nordgard.backend.agents {
+    title 'C3 · Multi-agent – механизм'
+    order 7
+    description '''
+      **Многоагентная подсистема: основной механизм.**
+
+      `Process` ведёт состояние и строит вопросы по графу; `Worker` забирает доставки
+      из `deliveries` и вызывает один шаг; `handle()` применяет правила, правила
+      порождают исходящие сообщения и объяснения. Сообщения идут не по сети, а через
+      очередь PostgreSQL и общий `Process`.
+
+      В сценарии 9 000 HEALTH (H01–H02) спрашивает SCIENCE, S01 возвращает
+      `guarantee.response`, H03 формирует `admission.decision`, F01 включает пересчёт.
+      Блок «Агентства» открывает роли ведомств.
+
+      Матрица разрешений, контракт события, редактор фактов, данные и адаптер входа
+      вынесены в [[view:c3-agents-detail|детализацию]]; полная цепочка – в
+      [[view:dynamic-approval-detail|Dynamic · полная цепочка]].
+    '''
+    routing ortho
+    include *
+    exclude riskMatrix, graphPublicationGuard, policyMatrix, eventContract, planFactEditor, agentData
+    exclude nordgard.backend.adapters.portfolioAdapter, nordgard.backend.dao
+    include nordgard.backend.processService, nordgard.backend.betaPortfolio
+    autoLayout LeftRight 160 130
+  }
+
+  // =====================================================================
+  // C3. Backend – многоагентная подсистема: детализация
+  // =====================================================================
+  view c3-agents-detail {
+    title 'C3 · Multi-agent – политика, контракты и данные'
+    order 8
+    description '''
+      **Многоагентная подсистема: детализация.**
+
+      Дополняет основной механизм: матрица разрешений (33 grant), контракт события,
+      редактор фактов плана, данные правил/политик/профиля и адаптер входа v2.
+      `Process.start()` и `respond()` запускают `_settle()`; при `auto=True` она
+      разбирает очередь циклом, а на сервере (`auto=False`) очередь разбирает
+      `Worker`, вызывая `step()` по одному сообщению.
+
+      Основной поток – [[view:c3-agents|C3 · Multi-agent]];
+      метод `_settle()` – в [[view:c4-code-process|C4 Code · Process]].
+    '''
+    routing ortho
+    include nordgard.backend.agents, nordgard.backend.agents.processEngine
+    include nordgard.backend.agents.handler, nordgard.backend.agents.rulesEngine
+    include nordgard.backend.agents.policyMatrix, nordgard.backend.agents.eventContract
+    include nordgard.backend.agents.planFactEditor, nordgard.backend.agents.agentData
+    include nordgard.backend.adapters.portfolioAdapter
+    exclude nordgard.backend.agents.worker, nordgard.backend.agents.knowledgeRouter
+    exclude nordgard.backend.agents.agencyRoles, nordgard.backend.agents.riskMatrix
+    exclude nordgard.backend.agents.graphPublicationGuard, nordgard.backend.dao
+    exclude nordgard.backend.processService, nordgard.backend.betaPortfolio
+    autoLayout LeftRight 180 150
+  }
+
+  // =====================================================================
+  // C3. Backend – агентные роли
+  // =====================================================================
+  view c3-agent-roles of nordgard.backend.agents.agencyRoles {
+    title 'C3 · Multi-agent – роли ведомств'
+    order 9
+    description '''
+      **Агентные роли (12).**
+
+      Отдельных Python-классов на ведомство нет: роль задаётся кодом агентства,
+      его фактами, правилами с `owner` и матрицей разрешений. Все роли используют
+      общие `handle()`, `Process` и `rules.infer()`.
+
+      Координатор – FINANCE. В сценарии 9 000 участвуют HEALTH (Минздрав) и
+      SCIENCE (Миннауки). Полный механизм – [[view:c3-agents|C3 · Multi-agent]].
+    '''
+    include *
+    exclude nordgard.backend.agents.handler
+    autoLayout LeftRight 150 120
+  }
+
+  // =====================================================================
+  // C3. Backend – математическая модель
+  // =====================================================================
+  view c3-model of nordgard.backend.model {
+    title 'C3 · Calculation model – модель'
+    order 10
+    description '''
+      **Математическая модель.**
+
+      Два независимых контура: legacy v1 (`nordgard_model.py`) и актуальный v2
+      (`portfolio_adapter._alpha` + `portfolio.calculate`). Оба детерминированы,
+      работают с точными числами (Decimal / Fraction), не обращаются к БД и сети.
+      «Бета» перебирает наборы и доказывает границу поиска; `control` независимо
+      пересчитывает решение перед утверждением.
+
+      Входы в модель приходят через адаптеры; их состав – на
+      [[view:c3-adapters|C3 · Backend – адаптеры]], связь «адаптеры → модель» –
+      на [[view:c3-backend|C3 · Backend]]. Вызовы из сервисов и агентов – на
+      [[view:c3-backend|C3 · Backend]] и [[view:c3-agents|C3 · Multi-agent]].
+    '''
+    routing ortho
+    include *
+    exclude nordgard.backend.agents, nordgard.backend.adapters
+    exclude nordgard.backend.services
+    autoLayout LeftRight 160 140
+  }
+
+  // =====================================================================
+  // C3. Backend – адаптеры, проверки и данные
+  // =====================================================================
+  view c3-adapters of nordgard.backend.adapters {
+    title 'C3 · Backend – адаптеры'
+    order 11
+    description '''
+      **Адаптеры и проверки.**
+
+      Преобразуют планы и входы в снимки модели и обратно, проверяют обязательства,
+      строят роспись, читают книгу доходов, каталог показателей и протокол.
+      Не содержат бизнес-логики отбора и не обращаются к сети.
+
+      Связь «адаптеры → модель» показана на [[view:c3-backend|C3 · Backend]];
+      состав модели – [[view:c3-model|C3 · Calculation model]], DAO, схема, миграции
+      и данные – [[view:c3-data|C3 · Backend – данные и миграции]].
+    '''
+    routing ortho
+    include *
+    exclude nordgard.backend.agents, nordgard.backend.dao, nordgard.backend.model
+    exclude nordgard.backend.embeddedData, nordgard.backend.migrations
+    autoLayout LeftRight 160 140
+  }
+
+  // =====================================================================
+  // C3. Backend – данные, схема и миграции
+  // =====================================================================
+  view c3-data {
+    title 'C3 · Backend – данные и миграции'
+    order 12
+    description '''
+      **Данные, схема и миграции.**
+
+      13 миграций и `schema.sql`/`seed.sql` применяются при старте; встроенные
+      учебные данные читаются адаптерами; DAO работает через psycopg2 без ORM.
+      PostgreSQL – единственное persistent-хранилище.
+
+      Отдельная схема помогает не перегружать [[view:c3-backend|C3 · Backend]];
+      состав таблиц описан в `backend/sql/schema.sql` и `backend/sql/migrations/`.
+    '''
+    routing ortho
+    include nordgard.backend.migrations, nordgard.backend.embeddedData
+    include nordgard.backend.dao, nordgard.db, nordgard.backend.adapters
+    exclude * -> *
+    include nordgard.backend.migrations -> nordgard.db
+    include nordgard.backend.dao -> nordgard.db
+    include nordgard.backend.embeddedData -> nordgard.backend.adapters
+    autoLayout LeftRight 160 130
+  }
+}
