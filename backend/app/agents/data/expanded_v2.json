@@ -1,5 +1,8 @@
 {
   "profile": "expanded_v2",
+  "confirmation_roles": [
+    {"kind":"admission","subject":"B","resource":"OUTAGE","owner":"EDU","mode":"notify"}
+  ],
   "note": "Учебные данные. Ответа о резервной мощности Б в начале опыта нет.",
   "agencies": [
     "HEALTH",
