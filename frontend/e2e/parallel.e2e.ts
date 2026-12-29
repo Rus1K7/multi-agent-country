@@ -7,8 +7,8 @@ test('Минфин задаёт шаг D, Миннауки отвечает в �
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.getByRole('button', { name: 'Сменить роль' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.locator('.seat-choice button')).toHaveCount(16);
-  await expect(dialog.locator('.seat-choice a[target="_blank"]')).toHaveCount(16);
+  await expect(dialog.locator('.seat-choice button')).toHaveCount(99);
+  await expect(dialog.locator('.seat-choice a[target="_blank"]')).toHaveCount(99);
   await dialog.getByRole('button', { name: /Казначейство/ }).click();
   await expect(dialog.getByLabel('Логин')).toHaveValue('kazna');
   await page.keyboard.press('Escape');
