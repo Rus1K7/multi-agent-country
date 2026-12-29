@@ -58,6 +58,7 @@ const completedByStatus: Record<string, string> = {
 };
 
 const taskActions: Record<Task['type'], string> = {
+  'capacity.request': 'Подтвердить рейсы',
   'guarantee.request': 'Подтвердить резерв',
   'source.request': 'Проверить источник',
   'overlap.request': 'Сверить группы',
@@ -112,6 +113,8 @@ export function mapStatus(view: ProcessView, revised: boolean): MapStatus {
   if (admission === 'denied') notes.minzdrav = 'Проект B не допущен';
 
   const turn = passed >= 0 ? decisions[passed + 1] : decisions.find((d) => d.step === approval?.next?.step);
+  if (approval?.next && ['DUMA','SENATE'].includes(approval.next.agency))
+    return ask('org_'+approval.next.agency.toLowerCase(), 'Рассмотреть план', approval.next.agency==='DUMA'?'Ожидается решение Думы':'План передан в Совет Федерации');
   if (turn) return ask(turn.login, turn.action, turn.headline);
 
   const task = view.tasks[0];

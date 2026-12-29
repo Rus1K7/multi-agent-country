@@ -19,6 +19,7 @@ export const AGENCIES: Record<string, string> = {
   CONTROL: 'Финконтроль',
   GOVERNMENT: 'Правительство',
   PARLIAMENT: 'Парламент',
+  TRANSPORT: 'Минтранс', DUMA:'Государственная Дума', SENATE:'Совет Федерации',
   SYSTEM: 'Система',
 };
 
@@ -60,6 +61,7 @@ export const STEPS: Array<{ code: string; title: string; agency: string }> = [
 const MESSAGES: Record<string, string> = {
   'process.started': 'согласование начато',
   'risk.detected': 'обнаружен риск по проекту',
+  'capacity.request':'запрос рейсов', 'capacity.response':'подтверждение рейсов',
   'guarantee.request': 'запрос гарантии',
   'guarantee.response': 'ответ о гарантии',
   'guarantee.unknown': 'подтверждения пока нет',
