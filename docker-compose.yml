@@ -35,6 +35,7 @@ services:
     environment:
       DATABASE_URL: postgresql://nordgard_app:${APP_PASSWORD:-nordgard_demo_app}@db:5432/${POSTGRES_DB:-nordgard}
       DATABASE_PREPARED: "1"
+      DEMO_SEATS: ${DEMO_SEATS:-1}
       # Нужны только для pnpm dev: в compose интерфейс и API на одном адресе.
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://127.0.0.1:4173}
     ports:
