@@ -43,6 +43,8 @@ def decide(user, key, run_id, body):
     def work(conn):
         number = _process_of(conn, run_id)
         process = processes_dao.load(conn, number, lock=True)
+        if step.code == "parliament" and process.setup["profile"] in ("state_v1","transport_v1"):
+            raise ApiError(403, "chambers_required", None, "Итог формируется по решениям двух палат.")
         done = decisions(conn, number)
         _check_turn(conn, step, process, number, run_id, done)
         run, checks = process.runs[-1], []
@@ -167,7 +169,16 @@ def state(conn, process, user):
     waiting = None if process.queue else next_step(process, passed)
     mine = step_of(user)
     my_turn = bool(waiting and mine and waiting.code == mine.code)
+    extra = {}
+    if process.setup["profile"] in ("state_v1","transport_v1"):
+        from .chambers import reviews
+        history = reviews(conn,last)
+        extra = {"chambers": history}
+        if waiting and waiting.code == "parliament":
+            my_turn = False
+            waiting = waiting._replace(agency="SENATE" if history else "DUMA")
     return {
+        **extra,
         "run_id": last,
         # Казначейство получает протокол вместе с росписью, то есть после подписи.
         "protocol": user["agency"] != "TREASURY" or any(

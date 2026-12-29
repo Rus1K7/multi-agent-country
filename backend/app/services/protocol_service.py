@@ -18,7 +18,7 @@ NOTE = ("Данные учебные. Имён сотрудников в про�
 def export(user, run_id):
     if user["agency"] not in approval_service.READERS:
         raise ApiError(403, "forbidden", None, "Протокол доступен участникам бюджетного процесса.")
-    with snapshot() as conn:
+    with snapshot(user) as conn:
         row = processes_dao.get_run(conn, run_id)
         if row is None:
             raise ApiError(404, "not_found", None, "Расчёт не найден.")
@@ -67,7 +67,15 @@ def _build(conn, user, process, row, signed, last, full):
         sections += [form.sets(run), form.refusals(run, execution_service.INDICATORS)]
     if full and run["snapshot"].get("budget"):
         sections.append(form.budget(run))
-    sections.append(form.approval(approval_service.STEPS, decisions))
+    approval = form.approval(approval_service.STEPS, decisions)
+    if process.setup["profile"] in ("state_v1","transport_v1"):
+        from .chambers import reviews
+        chambers = reviews(conn, row["id"])
+        approval["rows"][2][0:2] = ["Итог рассмотрения", "Федеральное Собрание"]
+        approval["rows"][2:2] = [["Рассмотрение", "Государственная Дума" if c["chamber"]=="DUMA" else "Совет Федерации",
+             "принято" if c["verdict"]=="approved" else "возвращён", form.moment(c["created_at"]), c["reason"]]
+             for c in chambers]
+    sections.append(approval)
     control = next((d["checks"] for d in decisions if d["step"] == "control"), None)
     if full and control:
         sections.append(form.checks(control))

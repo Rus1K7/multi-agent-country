@@ -147,6 +147,14 @@ def create_plan(user, key, body):
                         "VALUES (2027, %s, 'portfolio', 1) RETURNING id",
                         (body["name"] or default,))
             plan_id = cur.fetchone()[0]
+        if profile in ("state_v1", "transport_v1"):
+            with cursor(conn) as cur:
+                cur.execute("SELECT p.id,p.title,p.effective::text,u.name AS author FROM country_priorities p "
+                            "JOIN users u ON u.id=p.author WHERE p.effective<=DATE '2027-01-03' "
+                            "ORDER BY p.effective DESC,p.id DESC LIMIT 1")
+                priority = cur.fetchone()
+                if priority:
+                    inputs["country_priority"] = dict(priority)
         _store_revision(conn, plan_id, 1, inputs, load(profile)["facts"], [], user, profile)
         return 201, {"id": plan_id, "revision": 1}
     return idempotent(user, key, "plans.create", body, work)
@@ -190,6 +198,8 @@ def start(user, key, plan_id, body):
         if not set(body["scenario_codes"]) <= set(plan["inputs"]["scenarios"]) or len(
                 set(body["scenario_codes"])) != len(body["scenario_codes"]):
             raise ApiError(422, "invalid_request", "scenario_codes", "Проверьте набор сценариев.")
+        if plan["profile"] == "transport_v1" and body["knowledge_version"] < 2:
+            raise ApiError(422,"invalid_request","knowledge_version","Для Минтранса нужна версия со связями поставки.")
         if body["knowledge_version"] > knowledge_dao.latest(conn):
             raise ApiError(422, "invalid_request", "knowledge_version",
                            "Такой версии базы знаний нет.")
@@ -251,7 +261,7 @@ def list_processes(user):
 
 
 def get_process(user, process_id):
-    with snapshot() as conn:
+    with snapshot(user) as conn:
         process = _visible_process(conn, user, process_id, include_escalation=True)
         current = load_plan(conn, process.plan_id)["revision"] if user["agency"] == COORDINATOR else None
         ids = processes_dao.run_ids(conn, processes_dao.number_of(process.id))
@@ -265,6 +275,7 @@ def get_process(user, process_id):
         "status": process.status, "reason": process.reason, "agency": user["agency"],
         "busy": bool(process.queue), "started_at": process.started_at,
         "knowledge_version": process.knowledge_version,
+        **({"registry_version":process.setup["registry_version"]} if "registry_version" in process.setup else {}),
         "conclusions": process.states.get(user["agency"], {}).get("projects", {}),
         "tasks": [{"request_id": task, "sender": asked[task]["sender"],
                    "type": asked[task]["type"],
@@ -410,6 +421,8 @@ class Worker(threading.Thread):
             try:
                 tick()
                 run_pending()
+                from .state_service import tick as status_tick
+                status_tick()
             except Exception as exc:  # поток обязан пережить сбой базы и обработчика
                 # Текст ошибки может содержать данные ведомства, в лог идёт только тип.
                 log.error("Сбой исполнителя: %s", type(exc).__name__)

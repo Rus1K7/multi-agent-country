@@ -38,6 +38,10 @@ def _indicators(user, period):
         known = catalog_dao.passports(conn)
         rows = [_merged(p, known.get(p["code"])) for p in PASSPORTS.values()
                 if p["owner"] == user["agency"] or (p["shared"] and user["agency"] in READERS)]
+        from .state_service import extra_metric
+        extra = extra_metric(user)
+        if extra and extra["code"] not in PASSPORTS:
+            rows.append(_merged(extra,known.get(extra["code"])))
         own = [p["code"] for p in rows if p["owner"] == user["agency"]]
         entries = {}
         for row in catalog_dao.values(conn, own):
@@ -57,21 +61,35 @@ def _merged(passport, saved):
 
 def _series(passport, period, entries):
     percent = 100 if passport["unit"] == "%" else 1
-    found = {kind: periods.roll(passport["method"], passport["size"], period, {
-        p: row["parts"] for p, row in entries.get((passport["code"], kind), {}).items()}) for kind in ("plan", "fact")}
+    found, selected, sources = {}, [], {}
+    for kind in ("plan","fact"):
+        rows = entries.get((passport["code"],kind),{})
+        size = passport["size"]
+        # Для нормативов плана есть официальный год и независимый оперативный ряд.
+        # Годовая запись приоритетна только для своего вида (план или факт).
+        if passport["in_plan"] and size=="year" and (period!=periods.YEAR or period not in rows):
+            size = "month"
+        sources[kind] = size
+        found[kind] = periods.roll(passport["method"],size,period,{p:v["parts"] for p,v in rows.items()})
+        selected.extend(rows[p] for p in periods.children(period,size) if p in rows)
     share, met = periods.compare(found["plan"], found["fact"], passport["direction"])
     return {
         **{kind: row and {**row, "value": None if row["value"] is None else text(row["value"] * percent)}
            for kind, row in found.items()},
         "execution_pct": None if share is None else text(100 * share), "met": met,
         # Записи нужны владельцу, чтобы исправить ошибку.
-        "entries": [{k: row[k] for k in ("id", "period", "kind", "parts", "evidence")}
-                    for kind in ("plan", "fact") for p, row in entries.get((passport["code"], kind), {}).items()
-                    if p in periods.children(period, passport["size"])]}
+        "source_sizes": sources,
+        "entries": [{k: row[k] for k in ("id", "period", "kind", "parts", "evidence","created_at")}
+                    for row in selected]}
 
 
 def _own(user, code):
     passport = PASSPORTS.get(code)
+    if passport is None:
+        from .state_service import extra_metric
+        extra = extra_metric(user)
+        if extra and extra["code"] == code:
+            passport = extra
     # О чужом показателе не сообщаем, что он есть.
     if passport is None or passport["owner"] != user["agency"]:
         raise ApiError(404, "not_found", None, "Такого показателя в вашем каталоге нет.")
@@ -99,7 +117,10 @@ def save_passport(user, key, code, body):
 
 def save_value(user, key, code, body):
     passport = _own(user, code)
-    if periods.size_of(body["period"]) != passport["size"]:
+    frequency = periods.size_of(body["period"])
+    if frequency != passport["size"] and not (passport["in_plan"] and frequency=="month"):
+        if passport["in_plan"]:
+            raise ApiError(422,"invalid_request","period","Введите месяц или официальный год. Квартал считается из месяцев.")
         raise ApiError(422, "invalid_request", "period", "Этот показатель вносят "
                        + {"month": "по месяцам.", "quarter": "по кварталам.", "year": "за год."}[passport["size"]])
     try:
@@ -121,5 +142,8 @@ def save_value(user, key, code, body):
         number = catalog_dao.add_value(conn, code, body, user["id"])
         if number is None:
             raise ApiError(409, "value_exists", None, "За этот период запись уже есть. Исправьте её новой записью.")
+        if code not in PASSPORTS or passport["in_plan"]:
+            from .state_service import deviation
+            deviation(conn,user,code,body["period"])
         return 201, {"id": number}
     return idempotent(user, key, f"catalog.value:{code}", body, work)
