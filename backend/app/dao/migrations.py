@@ -29,6 +29,9 @@ def migrate():
             if cur.fetchone():
                 continue
             cur.execute(path.read_text(encoding="utf-8"))
+            if name == "021_state":
+                from .state_registry import publish, read
+                publish(cur, read())
             cur.execute("INSERT INTO schema_migrations (name) VALUES (%s)", (name,))
             conn.commit()
             applied.append(name)

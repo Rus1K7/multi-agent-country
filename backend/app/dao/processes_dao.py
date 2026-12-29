@@ -31,11 +31,23 @@ def create(conn, plan, scenario_codes, knowledge_version, user_id):
         cur.execute("SELECT nextval(pg_get_serial_sequence('processes', 'id'))")
         number = cur.fetchone()[0]
         # Процесс хранит свою копию связей: публикация новой версии его не изменит.
-        setup = {**load_data(plan["profile"]), "facts": plan["facts"],
-                 "edges": knowledge_dao.edges(conn, knowledge_version, routed=True),
-                 "executed": execution_dao.paid(conn, plan["id"])}
-        process = Process(public_id(number), plan["id"], plan["revision"], setup=setup,
-                          rules=knowledge_dao.active_rules(conn),
+        edges = knowledge_dao.edges(conn, knowledge_version, routed=True)
+        rules = knowledge_dao.active_rules(conn)
+        if plan["profile"] == "transport_v1":
+            from ..agents.transport import profile
+            try:
+                options = profile(base_edges=edges, base_rules=rules, graph_version=knowledge_version)
+            except StopIteration:
+                from ..errors import ApiError
+                raise ApiError(422, "invalid_request", "knowledge_version",
+                               "В выбранной версии графа нет поставщика мастерской проекта C.") from None
+        else:
+            options = dict(setup={**load_data(plan["profile"]), "edges": edges}, rules=rules)
+        if plan["profile"] in ("state_v1","transport_v1"):
+            cur.execute("SELECT version FROM org_versions WHERE active")
+            options["setup"]["registry_version"] = cur.fetchone()[0]
+        options["setup"].update(facts=plan["facts"], executed=execution_dao.paid(conn, plan["id"]))
+        process = Process(public_id(number), plan["id"], plan["revision"], **options,
                           scenario_codes=scenario_codes, knowledge_version=knowledge_version,
                           inputs=plan["inputs"], auto=False)
         config = {"setup": {**process.setup, "facts": []}, "rules": process.rules,
@@ -69,7 +81,7 @@ def load(conn, number, lock=False):
                           # Те же входы, с которыми процесс создан: без этого план прежней
                           # версии потерял бы баланс при первом чтении.
                           inputs=with_budget(row["inputs"]),
-                          auto=False, **row["config"])
+                          auto=False, _private_snapshot=True, **row["config"])
         process.state_version = row["state_version"]
         state = row["cursor"]
         process.status, process.reason = row["status"], row["reason"]
@@ -77,6 +89,7 @@ def load(conn, number, lock=False):
         process.required = [need if isinstance(need, dict) else {"kind": "admission", "subject": need}
                             for need in state.get("required", [])]
         process.paths = state.get("paths", {})
+        process.confirmations = state.get("confirmations", [])
         process.started_at = row["created_at"]
         process.fact_version = state.get("fact_version", 1)
         process.issued, process.hops = state.get("issued", 0), state.get("hops", 0)
@@ -86,6 +99,9 @@ def load(conn, number, lock=False):
             "SELECT fact FROM process_facts WHERE process_id = %s ORDER BY seq")]
         process.states = {r["agency_code"]: r["state"] for r in rows(
             "SELECT agency_code, state FROM agent_states WHERE process_id = %s")}
+        # Десериализованные данные принадлежат только этому процессу.
+        # При сохранении пропускаем неизменные состояния, как и в условии SQL ниже.
+        process.stored_steps = {name:s["step"] for name,s in process.states.items()}
         process.events = [r["event"] for r in rows(
             "SELECT event FROM process_events WHERE process_id = %s ORDER BY seq")]
         process.journal = [r["entry"] for r in rows(
@@ -110,7 +126,7 @@ def save(conn, process, done=None):
             "UPDATE processes SET status = %s, reason = %s, cursor = %s, updated_at = now() "
             "WHERE id = %s",
             (process.status, process.reason, Json({
-                "required": process.required, "paths": process.paths, "fact_version": process.fact_version,
+                "required": process.required, "confirmations": process.confirmations, "paths": process.paths, "fact_version": process.fact_version,
                 "issued": process.issued, "hops": process.hops,
                 "recalculate": process.recalculate,
                 "applied": [[a, r, v] for (a, r), v in process.applied.items()]}), number))
@@ -132,6 +148,8 @@ def save(conn, process, done=None):
         append("process_runs", "run", process.runs)
 
         for agency, state in process.states.items():
+            if getattr(process, "stored_steps", {}).get(agency) == state["step"]:
+                continue
             cur.execute(
                 """INSERT INTO agent_states (process_id, agency_code, step, state)
                    VALUES (%s,%s,%s,%s)
