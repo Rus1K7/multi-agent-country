@@ -12,6 +12,8 @@ const DEFAULT_UNTIL = '2027-12-31';
 
 function describe(task: Task): { title: string; text: string } {
   switch (task.type) {
+    case 'capacity.request':
+      return {title:'Подтвердите рейсы Север — Юг',text:'Для мастерской нужно 10 рейсов. Укажите общее подтверждённое число рейсов с учётом уже известных.'};
     case 'guarantee.request':
       return {
         title: 'Подтвердите резерв на случай сбоя',
@@ -80,7 +82,8 @@ export function TaskCard({
   const count = parseDecimal(amount);
   const isGuarantee = task.type === 'guarantee.request';
   const isMoney = task.type === 'cofinancing.request';
-  const needsCount = isMoney || isGuarantee || task.type === 'overlap.request';
+  const isTrips = task.type === "capacity.request";
+  const needsCount = isTrips || isMoney || isGuarantee || task.type === 'overlap.request';
   const countValid =
     count >= 0 && (isMoney ? /^\d+([.,]\d{1,6})?$/.test(amount.trim()) : Number.isInteger(count));
   const ready =
@@ -120,6 +123,7 @@ export function TaskCard({
   }
 
   function answer(): Record<string, unknown> {
+    if (isTrips) return { confirmed_total: count, unit: 'trip' };
     if (task.type === 'guarantee.request') return { guaranteed: count, unit: task.unit };
     if (task.type === 'supply.request') return { delivery_date: delivery };
     if (isMoney) return { regional: amount.trim().replace(',', '.') };
@@ -212,6 +216,7 @@ export function TaskCard({
               label={
                 isMoney
                   ? 'Регион подтверждает'
+                  : isTrips ? 'Всего подтверждено рейсов'
                   : task.type === 'overlap.request'
                     ? 'Человек в группе'
                     : 'Гарантированный охват'
@@ -219,7 +224,7 @@ export function TaskCard({
               value={amount}
               placeholder={isGuarantee ? 'Число пациентов' : undefined}
               onValueChange={edit(setAmount)}
-              unit={isMoney ? 'млн' : 'чел.'}
+              unit={isMoney ? 'млн' : isTrips ? 'рейсов' : 'чел.'}
               inputMode={isMoney ? 'decimal' : 'numeric'}
               error={
                 amount && !countValid ? (isMoney ? 'Укажите сумму.' : 'Укажите целое число.') : undefined

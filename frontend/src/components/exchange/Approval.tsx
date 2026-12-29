@@ -196,6 +196,7 @@ export function ApprovalCard({
           ) : undefined
         }
       />
+      {approval.chambers && <p>Палаты · {approval.chambers.map(c=>agencyName(c.chamber)+(c.verdict==='approved'?' — принято':' — возврат')).join(' · ') || 'Решений пока нет'} {next==='parliament' && <> · Ожидается {agencyName(approval.next?.agency)}. <Link className="text-link" to="/state?tab=decision">Рассмотрение</Link></>}</p>}
       {decision ? (
         <div className="review-layout">
           <section aria-label="Ваше решение" className={'verdict' + (hasIssues ? ' bad' : '')}>

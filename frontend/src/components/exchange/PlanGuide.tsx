@@ -292,7 +292,9 @@ export function NextAction({
         '. ' +
         text;
     }
-    const target = approvers[next.step];
+    const target = ['DUMA','SENATE'].includes(next.agency)
+      ? ['org_'+next.agency.toLowerCase(), 'Открыть · '+agencyName(next.agency)]
+      : approvers[next.step];
     if (target) {
       recipient = target[0];
       action = (
@@ -320,7 +322,7 @@ export function NextAction({
     >
       {recipient && <DeskIcon login={recipient} />}
       <div className="desk-instruction">
-        {recipient && <strong>Дальше · {deskOf(recipient)?.title}</strong>}
+        {recipient && <strong>Дальше · {deskOf(recipient)?.title ?? agencyName(next?.agency)}</strong>}
         <h2>{title}</h2>
         {text && <p>{text}</p>}
         {finance && view.status === 'review' && last?.result === 'no_feasible_plan' && (

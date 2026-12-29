@@ -227,7 +227,7 @@ export function NewPlan({
     try {
       const plan = await exchangeApi.createPlan(key.current(), name.trim() || undefined, {
         profile, scenario_codes: codes,
-        weights_version: profile === 'expanded_v2' && weights ? Number(weights) : undefined,
+        weights_version: profile !== 'report_v2' && weights ? Number(weights) : undefined,
       });
       key.reset();
       openDraft(plan.id);
@@ -265,6 +265,8 @@ export function NewPlan({
           onValueChange={v => { key.reset(); setProfile(v); }}
           options={[
             { value: 'expanded_v2', label: '2027 · Четыре заявки A, B, C, D' },
+            { value: 'state_v1', label: 'Государство · четыре проекта и две палаты' },
+            { value: 'transport_v1', label: 'Минтранс · рейсы Север — Юг (M41)' },
             { value: 'report_v2', label: '2027 · Отчёт по здоровью, заявки A и B' },
           ]}
         />
@@ -283,7 +285,7 @@ export function NewPlan({
           ))}
           {!codes.length && <span className="field-error" role="alert">Выберите хотя бы один сценарий.</span>}
         </fieldset>
-        {profile === 'expanded_v2' && versions.length > 0 && (
+        {profile !== 'report_v2' && versions.length > 0 && (
           <SelectField label="Веса целей" disabled={sending} value={weights}
             onValueChange={v => { key.reset(); setWeights(v); }}
             options={[{ value: '', label: 'Учебный пример без весов комиссии' },
