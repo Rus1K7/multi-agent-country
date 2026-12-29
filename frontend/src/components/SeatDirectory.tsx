@@ -1,15 +1,11 @@
 import { Link } from 'react-router-dom';
-import { DEMO_SEATS } from '../lib/seats';
+import { useSeats } from '../api/country';
+import {useState} from 'react';
 import { seatPath } from '../lib/workspace';
 import { DeskIcon, deskColor } from './DeskIdentity';
 import { Icon } from './ui';
 
 const route = ['minfin', 'kontrol', 'pravo', 'parlament', 'ministr', 'kazna'];
-const groups = [
-  { title: 'От плана до платежей', seats: route.map((id) => DEMO_SEATS.find((seat) => seat.login === id)!) },
-  { title: 'Данные для отбора', seats: DEMO_SEATS.filter((seat) => !route.includes(seat.login)) },
-];
-
 export function SeatDirectory({
   active,
   selected,
@@ -25,8 +21,17 @@ export function SeatDirectory({
   sessions?: Map<string, string>;
   disabled?: boolean;
 }) {
+  const seats=useSeats();
+  const [q,setQ]=useState('');
+  const filtered=seats.filter(s=>[s.title,s.login,s.alias].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
+  const groups=[
+    {title:'От плана до платежей',seats:filtered.filter(s=>route.includes(s.login))},
+    {title:'Министерства',seats:filtered.filter(s=>!route.includes(s.login)&&s.kind==='ministry')},
+    {title:'Органы и территории',seats:filtered.filter(s=>!route.includes(s.login)&&s.kind!=='ministry')},
+  ].filter(g=>g.seats.length);
   return (
     <div className="seat-directory">
+      <input type="search" className="input" placeholder="Поиск по названию или логину" aria-label="Найти кабинет" value={q} onChange={e=>setQ(e.target.value)} />
       {groups.map((group) => (
         <section key={group.title}>
           <h3>{group.title}</h3>
