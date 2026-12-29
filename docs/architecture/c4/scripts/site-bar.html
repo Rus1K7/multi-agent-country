@@ -1,0 +1,129 @@
+<!-- country-c4-online-211 -->
+<style>
+:root{--cc-bar:60px}
+body{overflow:hidden}
+body #likec4-root{position:relative;height:calc(100% - var(--cc-bar))!important}
+#cc-nav,#cc-notes{font:15px/1.45 "Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box;color-scheme:light}
+#cc-nav * ,#cc-notes *{box-sizing:border-box}
+#cc-nav{display:flex;align-items:center;justify-content:space-between;gap:18px;height:var(--cc-bar);padding:0 20px;background:#112b40;color:#fff}
+#cc-nav .cc-brand,#cc-nav .cc-end,#cc-nav .cc-select,#cc-nav .cc-jump{display:flex;gap:12px;align-items:center}
+#cc-nav .cc-brand{font-family:Georgia,serif;font-size:21px;white-space:nowrap;letter-spacing:-.3px}
+#cc-nav .cc-sym{width:26px;height:26px;flex-shrink:0;color:#78dec9}
+#cc-nav .cc-select{flex:1;max-width:570px;min-width:0;gap:6px}
+#cc-nav .cc-jump{background:#213f55;justify-content:center;min-width:34px;width:36px;border:1px solid #587385;cursor:pointer}
+#cc-nav .cc-jump:disabled{opacity:.35;cursor:default}
+#cc-nav select,#cc-nav button,#cc-nav a,#cc-notes button{border-radius:8px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;font:600 14px/1.2 "Segoe UI",Roboto,Arial,sans-serif;color:inherit;min-height:36px;text-decoration:none}
+#cc-nav .cc-pick{background:#213f55;border:1px solid #527085;padding:0 8px;min-width:0;flex:1;text-overflow:ellipsis}
+#cc-nav option,#cc-nav optgroup{background:#fff;color:#112b40}
+#cc-nav .cc-end{font-size:13px;gap:16px;white-space:nowrap}
+#cc-nav .cc-update{color:#d9fff6;background:#174d52;border:1px solid #368881;padding:0 12px}
+#cc-nav .cc-jump:enabled:hover,#cc-nav .cc-update:hover,#cc-nav .cc-pick:hover{background:#345870}
+#cc-nav a:hover{text-decoration:underline}
+#cc-nav svg,#cc-notes svg{width:17px;height:17px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#cc-nav [hidden],#cc-notes [hidden]{display:none}
+#cc-nav :focus-visible,#cc-notes :focus-visible{outline:3px solid #efb96b;outline-offset:2px}
+#cc-notes{margin:auto;padding:0;max-height:90vh;max-height:90dvh;max-width:660px;width:calc(100% - 24px);background:#fffdf8;color:#112b40;border-radius:16px;border:1px solid #d6dfdb;box-shadow:0 18px 66px #102e4155;overscroll-behavior:contain}
+#cc-notes::backdrop{background:#102e41aa}
+#cc-notes h2{font:normal 27px/1.16 Georgia,serif;margin:8px 0 0}
+#cc-notes .cc-top{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;background:#f2f6f1;border-bottom:1px solid #d9e3da;gap:16px}
+#cc-notes .cc-tag{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:1.4px;color:#0b6863}
+#cc-notes .cc-close{min-width:36px;justify-content:center;background:#fff;border:1px solid #c7d7d4}
+#cc-notes .cc-wrap{padding:18px 24px 24px}
+#cc-notes p{margin:0;color:#435b6c;text-align:left}
+#cc-notes b{font-weight:700;color:#172e40}
+#cc-notes .cc-step{display:flex;gap:14px;align-items:flex-start;margin-top:16px}
+#cc-notes .cc-num{min-width:30px;text-align:center;padding:6px 0;border-radius:7px;background:#e4f1ed;color:#0b6863;font-weight:bold;font-size:13px}
+#cc-notes .cc-examples{border-top:1px solid #dedfd9;margin-top:20px;padding-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+#cc-notes .cc-examples button{padding:10px 12px;background:#0a7067;color:white}
+#cc-notes .cc-examples button:hover{background:#10564e}
+@media(max-width:980px){#cc-nav{gap:10px;padding:0 10px}#cc-nav .cc-end{gap:10px}#cc-nav .cc-update{padding:0 8px}#cc-nav .cc-brand{font-size:18px;gap:8px}#cc-nav .cc-sym{width:22px;height:22px}#cc-nav .cc-wide{display:none}}
+@media(max-width:760px){:root{--cc-bar:98px}#cc-nav{display:grid;grid-template-columns:1fr auto;grid-template-rows:38px 40px;gap:6px 4px;padding:6px 9px 8px}#cc-nav .cc-select{grid-column:1/-1;grid-row:2;max-width:none}#cc-nav .cc-end{grid-column:2;grid-row:1}#cc-nav .cc-select > *{min-height:40px}#cc-nav .cc-jump svg{min-height:0}#cc-nav .cc-select .cc-jump{width:40px}#cc-nav .cc-pick{width:0}#cc-nav .cc-end a{font-size:13px}#cc-nav .cc-update{font-size:13px}#cc-notes .cc-top,#cc-notes .cc-wrap{padding:16px}#cc-notes h2{font-size:23px}#cc-notes .cc-step{gap:10px}}
+@media(max-width:400px){#cc-nav .cc-sym,#cc-nav .cc-update svg{display:none}#cc-nav .cc-brand{font-size:16px}#cc-nav .cc-end{gap:7px}}
+</style>
+<nav id="cc-nav" aria-label="Просмотр архитектуры">
+  <div class="cc-brand"><svg class="cc-sym" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="1.5" y="16" width="7" height="6" rx="1"/><rect x="15.5" y="16" width="7" height="6" rx="1"/></svg>Архитектура C4</div>
+  <div class="cc-select">
+    <button class="cc-jump" type="button" aria-label="Предыдущая схема" id="cc-prev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <select id="cc-views" class="cc-pick" aria-label="Выбрать схему">
+      <optgroup label="Обзор">
+        <option value="index">01 / 18　C1 · Контекст системы</option>
+        <option value="c2-containers">02 / 18　C2 · Контейнеры</option>
+      </optgroup>
+      <optgroup label="Сервер и кабинеты">
+        <option value="c3-backend">03 / 18　C3 · Компоненты сервера</option>
+        <option value="c3-services">04 / 18　C3 · Сервисы</option>
+        <option value="c3-frontend">05 / 18　C3 · Интерфейс</option>
+        <option value="c3-frontend-detail">06 / 18　C3 · Детали интерфейса</option>
+        <option value="c3-finance-screens">07 / 18　C3 · Экраны Минфина</option>
+        <option value="c3-seat-screens">08 / 18　C3 · Экраны ведомств</option>
+      </optgroup>
+      <optgroup label="Агенты и расчёты">
+        <option value="c3-agents">09 / 18　C3 · Механизм агентов</option>
+        <option value="c3-agents-detail">10 / 18　C3 · Правила обмена</option>
+        <option value="c3-agent-roles">11 / 18　C3 · Роли ведомств</option>
+        <option value="c3-model">12 / 18　C3 · Математическая модель</option>
+        <option value="c3-adapters">13 / 18　C3 · Адаптеры</option>
+        <option value="c3-data">14 / 18　C3 · Данные и миграции</option>
+      </optgroup>
+      <optgroup label="Запуск и примеры">
+        <option value="deployment-compose">15 / 18　Развёртывание в Docker</option>
+        <option value="dynamic-approval">16 / 18　Согласование 9 000 · кратко</option>
+        <option value="dynamic-approval-detail">17 / 18　Согласование 9 000 · все шаги</option>
+        <option value="c4-code-process">18 / 18　C4 · Вызовы в коде</option>
+      </optgroup>
+    </select>
+    <button class="cc-jump" type="button" aria-label="Следующая схема" id="cc-next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="cc-end">
+    <button class="cc-update" id="cc-about" aria-haspopup="dialog" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/></svg><span><span class="cc-wide">Схемы и </span>версия 2.1.1</span></button>
+    <a id="cc-app" href="/#/state">К сайту <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+  </div>
+</nav>
+<dialog id="cc-notes" aria-labelledby="cc-heading">
+  <div class="cc-top"><div><div class="cc-tag">Нордгард · 2.1.1</div><h2 id="cc-heading">Что изменилось после создания схем</h2></div>
+  <button type="button" class="cc-close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button></div>
+  <div class="cc-wrap">
+    <p>18 интерактивных схем Михаила Ковтуна описывают версию <b>db963c1</b>. На них можно проследить бюджетное согласование. В сборке 2.1.1 появились дополнительные участники и связи.</p>
+    <div class="cc-step"><span class="cc-num">01</span><p><b>Структура государства.</b> В реестре 98 организаций, включая 21 министерство. Четыре отраслевых министерства участвуют в основном расчёте. Минтранс участвует в отдельном сценарии с рейсами.</p></div>
+    <div class="cc-step"><span class="cc-num">02</span><p><b>Два вида обмена.</b> 197 маршрутов служат для передачи сводок. Запрос Минцифры к Минэнерго обновит статус. В бюджетном согласовании подтверждение охвата 9 000 пациентов допускает проект B и запускает новый отбор. В примере A сменяется на B + D.</p></div>
+    <div class="cc-step"><span class="cc-num">03</span><p><b>Согласование.</b> В профиле с двумя палатами Госдума принимает решение первой. Совет Федерации получает одобренную редакцию. Если её возвращают, система сохраняет причину.</p></div>
+    <div class="cc-step"><span class="cc-num">04</span><p><b>Развёртывание.</b> В Docker Compose после запуска PostgreSQL отдельный сервис migrate готовит схему, начальные данные и 20 миграций (003–022). Затем запускаются FastAPI с обработчиком сообщений и Nginx. React работает в браузере.</p></div>
+    <div class="cc-examples"><button type="button" data-id="c3-agents">Механизм агентов</button><button type="button" data-id="dynamic-approval">Пример с 9 000 пациентов</button></div>
+  </div>
+</dialog>
+<script>
+(function(){
+const get=id=>document.getElementById('cc-'+id);
+const pick=get('views'), prev=get('prev'), next=get('next'), notes=get('notes');
+if(location.protocol==='file:')get('app').hidden=true;
+if(window.self!==window.top){
+ const home=get('app');
+ // The public viewer has no outer menu. Return to the app outside the frame.
+ home.target='_top';
+ if(window.frameElement?.classList.contains('ng-c4-public')===false){
+   home.firstChild.textContent='Развернуть ';
+   home.target='_blank';
+   home.rel='noopener noreferrer';
+   home.title='Открыть текущую схему в новой вкладке';
+ }
+}
+function sync(){
+ if(get('app').target==='_blank')get('app').href=location.href;
+ const id=location.hash.match(/^#\/view\/([\w-]+)/)?.[1]||'index';
+ if(Array.from(pick.options).some(o=>o.value===id))pick.value=id;
+ prev.disabled=pick.selectedIndex<=0;
+ next.disabled=pick.selectedIndex===pick.options.length-1;
+}
+function go(id){location.hash=id==='index'?'/':'/view/'+id+'/';sync()}
+pick.onchange=()=>go(pick.value);
+prev.onclick=()=>go(pick.options[pick.selectedIndex-1].value);
+next.onclick=()=>go(pick.options[pick.selectedIndex+1].value);
+get('about').onclick=()=>notes.showModal();
+notes.querySelector('.cc-close').onclick=()=>notes.close();
+notes.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=()=>{notes.close();go(btn.dataset.id)});
+for (const event of ['hashchange','popstate','pageshow']) addEventListener(event,sync);
+let last=location.hash;
+setInterval(()=>{if(last!==location.hash){last=location.hash;sync()}},300);
+sync()
+})();
+</script>

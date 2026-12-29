@@ -1,0 +1,1341 @@
+/* Кабинеты. --desk ставится отдельно для текущего и для принимающего ведомства. */
+.desk,
+.ng-auth,
+.desk-pass,
+.seat-choice,
+.desk-handoff,
+.ng-calculator {
+  --teal: var(--desk);
+  --teal-dark: color-mix(in srgb, var(--desk), #071325 25%);
+  --teal-line: color-mix(in srgb, var(--desk) 26%, white);
+  --teal-soft: color-mix(in srgb, var(--desk) 8%, white);
+}
+.desk.ng-work {
+  display: block;
+  background: var(--bg);
+}
+.desk-content,
+.desk.ng-work .main {
+  width: calc(100% - 2 * clamp(24px, 2.4vw, 72px));
+  max-width: none;
+  margin-inline: auto;
+  padding: 0;
+}
+.desk.ng-work .main {
+  padding-block: 24px 64px;
+}
+.desk-header {
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.desk-strip {
+  background: color-mix(in srgb, var(--desk) 76%, #111f34);
+  color: white;
+}
+.desk-strip .desk-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 64px;
+  isolation: isolate;
+}
+.desk-city {
+  position: absolute;
+  bottom: 0;
+  right: 13%;
+  height: 100%;
+  width: 51%;
+  pointer-events: none;
+  z-index: -1;
+}
+.desk-logo {
+  padding: 4px 24px 4px 0;
+  border-right: 1px solid #ffffff47;
+  display: flex;
+  text-decoration: none;
+}
+.desk-logo .ng-brand {
+  font-size: 20px;
+  font-weight: 600;
+}
+.desk-logo .ng-brand svg {
+  color: white;
+}
+.ng-account,
+.desk-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.ng-account {
+  min-width: 0;
+  line-height: 1.25;
+}
+.ng-account b {
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.ng-account small {
+  display: block;
+  color: #fffe;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.desk-icon {
+  width: 36px;
+  aspect-ratio: 1;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--desk);
+  background: color-mix(in srgb, var(--desk) 9%, white);
+  border-radius: 10px;
+}
+.desk-icon svg {
+  width: 65%;
+  height: 65%;
+}
+.ng-account .desk-icon {
+  width: 40px;
+  color: white;
+  background: #ffffff1a;
+  border: 1px solid #ffffff40;
+}
+.desk-controls {
+  margin-left: auto;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.desk-header button,
+.desk-all button {
+  background: none;
+  border: none;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 8px;
+}
+.desk-header .desk-switch {
+  background: white;
+  color: var(--teal-dark);
+  padding-inline: 16px;
+}
+.desk-controls button:hover {
+  background: #fff2;
+}
+.desk-controls .desk-switch:hover {
+  background: var(--teal-soft);
+}
+.desk-strip :focus-visible {
+  outline-color: white;
+}
+.desk-all a {
+  font-size: 14px;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 500;
+  color: #425569;
+}
+.desk-all a[aria-current],
+.desk-all a:hover {
+  color: var(--desk);
+}
+.desk-header .desk-menu {
+  display: inline-flex;
+  margin-left: auto;
+}
+.desk-return {
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+}
+.desk-all a span {
+  flex: 1;
+}
+.desk-all a small {
+  display: block;
+  font-weight: 400;
+}
+.desk-all {
+  display: grid;
+}
+.desk-all > * + * {
+  border-top: 1px solid var(--border);
+}
+.desk-all button {
+  justify-content: center;
+  background: var(--surface-3);
+  margin-top: 10px;
+}
+.desk :is(button, a, select):focus-visible:not(.desk-strip *) {
+  outline-color: var(--desk);
+}
+.desk .badge--success,
+.ng-calculator .badge--success {
+  background: #e5f6ee;
+  color: #066143;
+  border-color: #bde6d4;
+}
+
+/* Вход и переход в другой кабинет */
+.ng-auth {
+  max-width: 440px;
+  min-width: 0;
+}
+.ng-auth form {
+  gap: 16px;
+}
+.ng-auth > p {
+  max-width: none;
+  margin-bottom: 20px;
+}
+.ng-auth .desk-session {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.desk-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.desk-fields label:only-child {
+  grid-column: 1/-1;
+}
+.desk-fields .input {
+  width: 100%;
+  min-width: 0;
+}
+.ng-auth .desk-directory {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+.desk-pass {
+  padding: 16px;
+  background: var(--teal-soft);
+  border-radius: 10px;
+}
+.desk-pass > div,
+.desk-pass > span {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--teal-dark);
+}
+.desk-pass > span {
+  font-size: 13px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.desk-pass b {
+  font-size: 19px;
+}
+.desk-pass small {
+  font-size: 13px;
+  display: block;
+}
+.desk-pass .desk-icon {
+  color: white;
+  background: var(--desk);
+  width: 44px;
+}
+.ng-legacy-link {
+  color: #904322;
+}
+.ng-public-links {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.ng-public-links .ng-legacy-link {
+  min-height: 42px;
+  border: 0;
+  padding-block: 8px;
+  font-size: 14px;
+}
+.ng-public-links .ng-c4-link {
+  font-weight: 600;
+  color: var(--teal-dark);
+}
+.ng-public-links svg {
+  flex-shrink: 0;
+}
+
+/* У калькулятора свой маршрут и визуальный стиль. */
+.ng-calculator {
+  --desk: #9b421e;
+  background: #f9f7f4;
+}
+.ng-calculator .ng-side {
+  background: #382825;
+  color: #f8e9dc;
+}
+.ng-calculator .ng-brand svg,
+.ng-calculator .ng-side a svg {
+  color: #f4be90;
+}
+.ng-calculator .ng-side nav a,
+.ng-calculator .ng-tools a,
+.ng-calculator .ng-side .ng-sidebar-label {
+  color: #ffede1;
+}
+.ng-calculator .ng-side nav a[aria-current] {
+  box-shadow: inset 3px 0 #f4be90;
+  background: #714129;
+}
+.ng-calculator .ng-side nav a[aria-current] svg {
+  color: #ffd2ad;
+}
+.ng-calculator .ng-side a:hover {
+  background: #654332;
+}
+.ng-calculator .ng-tools {
+  border-color: #765747;
+}
+.ng-calculator .ng-bar {
+  background: #fffcf8;
+}
+
+@media (max-width: 1180px) {
+  .desk-city {
+    display: none;
+  }
+  .desk-strip .desk-content {
+    gap: 16px;
+  }
+  .desk-logo {
+    padding-right: 16px;
+  }
+}
+@media (max-width: 990px) {
+  .desk-header .desk-back,
+  .desk-city {
+    display: none;
+  }
+  .desk-header .desk-menu {
+    display: flex;
+  }
+  .desk-logo {
+    display: none;
+  }
+  .desk-strip .desk-content {
+    min-height: 64px;
+  }
+  .ng-account b {
+    font-size: 19px;
+  }
+}
+@media (max-width: 690px) {
+  .desk-header .desk-signout,
+  .ng-account small span {
+    display: none;
+  }
+  .desk-header .desk-switch {
+    font-size: 13px;
+    padding: 0 10px;
+    min-height: 40px;
+  }
+  .desk-strip .desk-content {
+    min-height: 60px;
+    padding-block: 8px;
+    gap: 8px;
+  }
+  .desk-header .desk-menu {
+    padding: 0 3px;
+  }
+  .desk-header .desk-menu {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .desk-content,
+  .desk.ng-work .main {
+    width: calc(100% - 24px);
+  }
+  .desk.ng-work .main {
+    padding-block: 12px 40px;
+  }
+  .ng-account .desk-icon {
+    width: 36px;
+    border-radius: 8px;
+  }
+  .ng-account b {
+    font-size: 16px;
+  }
+  .ng-account small {
+    font-size: 12px;
+  }
+  .ng-account {
+    gap: 8px;
+  }
+}
+@media (max-width: 475px) {
+  .ng-signin {
+    padding: 24px 16px;
+  }
+  .desk-fields {
+    grid-template-columns: 1fr;
+  }
+  .ng-auth h2 {
+    font-size: 26px;
+  }
+  .ng-auth .input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 375px) {
+  .desk-header .desk-switch svg,
+  .desk-header .desk-menu svg {
+    display: none;
+  }
+}
+@media print {
+  .desk-header {
+    display: none;
+  }
+  .desk.ng-work .main {
+    padding: 0;
+    width: 100%;
+  }
+}
+/* Один и тот же план и одна шкала этапов во всех кабинетах. */
+
+.desk .desk-city {
+  right: 26%;
+  height: 80%;
+  width: 26%;
+}
+.desk .desk-menu {
+  background: #ffffff1a;
+  border: 1px solid #ffffff30;
+  padding-inline: 12px;
+}
+.desk-all {
+  gap: 4px;
+}
+.desk-all a {
+  gap: 12px;
+  padding: 12px 8px;
+  line-height: 1.35;
+}
+.desk-all a:hover {
+  background: var(--teal-soft);
+}
+.desk-all a small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.desk-all a b {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--navy);
+}
+.desk-all a svg:first-child {
+  color: var(--desk);
+}
+.desk .desk-return {
+  color: white;
+}
+.plan-title,
+.plan-meta-line,
+.plan-controls,
+.plan-sub,
+.conclusion-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.plan-title {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.plan-identity {
+  min-width: 0;
+  flex: 1 1 400px;
+}
+.plan-title h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: clamp(20px, 1.8vw, 28px);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.plan-title h1 span {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.plan-controls {
+  gap: 8px;
+}
+.plan-meta-line {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+  line-height: 1.4;
+  gap: 4px 12px;
+}
+.plan-meta-line time {
+  font-variant-numeric: tabular-nums;
+}
+.plan-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-radius: 12px;
+  background: white;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.plan-steps button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 12px;
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  padding: 12px 16px;
+  text-align: left;
+  line-height: 1.4;
+}
+.plan-steps button:first-child {
+  border-radius: 10px 0 0 10px;
+}
+.plan-steps button:last-child {
+  border-radius: 0 10px 10px 0;
+}
+.plan-steps button + button {
+  border-left: 1px solid var(--border);
+}
+.plan-steps b {
+  font-weight: 500;
+  color: var(--ink);
+  font-size: 15px;
+}
+.plan-steps small {
+  grid-column: 2;
+  font-size: 12px;
+}
+.plan-steps span {
+  display: grid;
+  place-items: center;
+  grid-row: 1/3;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  font-weight: 600;
+  font-size: 13px;
+}
+.plan-steps .passed span {
+  background: #e5f6ee;
+  color: #066143;
+  border-color: transparent;
+}
+.plan-steps .now span {
+  color: white;
+  background: var(--teal);
+  border-color: transparent;
+}
+.plan-steps .now small {
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+.plan-steps button:hover {
+  background: var(--surface-2);
+}
+.plan-steps button[aria-current] {
+  background: var(--teal-soft);
+  box-shadow: inset 0 -3px var(--teal);
+}
+.plan-steps button[aria-current] b {
+  font-weight: 600;
+  color: var(--teal-dark);
+}
+.plan-sub {
+  gap: 4px;
+  margin: 0 0 14px;
+}
+.plan-sub button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 12px;
+  min-height: 36px;
+}
+.plan-sub button:hover {
+  background: var(--surface-3);
+  color: var(--navy);
+}
+.plan-sub button[aria-pressed='true'] {
+  background: white;
+  color: var(--teal-dark);
+  border-color: var(--teal-line);
+  box-shadow: 0 1px 3px #162c4909;
+  font-weight: 600;
+}
+.tool-return {
+  margin-bottom: 15px;
+}
+.plan-picker .ng-create {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.plan-picker .ng-create {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.mobile-return {
+  display: none;
+}
+.plan-work .choice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teal-dark);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.choice-link:hover {
+  text-decoration: underline;
+}
+.desk-instruction .choice-link {
+  margin-top: 5px;
+}
+.sent-answers ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sent-answers li {
+  display: flex;
+  align-items: center;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+}
+.sent-answers li + li {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.sent-answers li > div {
+  flex: 1 1 320px;
+}
+.sent-answers li p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.plan-picker .ng-create .field {
+  flex: 1 1 190px;
+}
+.plan-picker .ng-create form {
+  width: 100%;
+  margin: 0;
+}
+.plan-picker .picker-search {
+  display: grid;
+  gap: 12px;
+}
+.plan-picker .ng-collection {
+  max-height: 43vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.plan-picker button.ng-plan-row {
+  text-align: left;
+  color: var(--ink);
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+  background: transparent;
+}
+.plan-picker button.ng-plan-row:focus-visible {
+  outline-offset: -3px;
+}
+.plan-picker button.ng-plan-row:hover,
+.plan-picker button.ng-plan-row[aria-current] {
+  background: var(--teal-soft);
+}
+.plan-picker .ng-plan-row b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.plan-picker .ng-plan-row small {
+  font-size: 12px;
+}
+.plan-picker .ng-plan-row > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plan-picker .ng-plan-row .badge {
+  flex: none;
+}
+.plan-picker .ng-plan-row > svg {
+  flex: none;
+  color: var(--teal);
+}
+.conclusion-pick {
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+.conclusion-pick select {
+  width: auto;
+  max-width: 100%;
+  font-weight: 400;
+}
+@media (max-width: 1040px) {
+  .plan-steps button {
+    gap: 3px 7px;
+    padding-inline: 10px;
+  }
+  .plan-steps span {
+    width: 23px;
+    height: 23px;
+  }
+  .plan-steps b {
+    font-size: 14px;
+  }
+  .plan-steps small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .plan-steps button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 0;
+  }
+  .plan-steps small {
+    display: none;
+  }
+  .plan-title {
+    gap: 8px;
+  }
+  .plan-meta-line time {
+    display: none;
+  }
+}
+@media (max-width: 690px) {
+  .desk .desk-strip .desk-content {
+    min-height: 60px;
+  }
+  .desk .desk-menu {
+    padding: 0 8px;
+    font-size: 13px;
+    min-height: 40px;
+  }
+  .desk .desk-controls {
+    gap: 6px;
+  }
+  .desk .desk-return {
+    display: none;
+  }
+  .desk .mobile-return {
+    display: inline-flex;
+    font-weight: 600;
+    text-decoration: none;
+    margin-bottom: 12px;
+  }
+  .desk .desk-menu svg {
+    display: none;
+  }
+  .plan-title {
+    margin-bottom: 12px;
+  }
+  .plan-title h1 {
+    font-size: 18px;
+  }
+  .plan-controls {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .plan-controls .btn {
+    padding: 6px 9px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .plan-steps {
+    margin-bottom: 12px;
+  }
+  .plan-steps b {
+    font-size: 13px;
+  }
+  .plan-steps span {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+  .plan-sub {
+    gap: 2px 5px;
+    margin-bottom: 10px;
+  }
+  .plan-sub button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  .plan-picker .ng-plan-row .badge {
+    max-width: none;
+  }
+  .plan-picker .ng-plan-row > span:first-child {
+    flex-basis: 100%;
+  }
+  .plan-picker .ng-collection {
+    max-height: none;
+    overflow-y: visible;
+  }
+  .plan-picker .ng-plan-row svg {
+    margin-left: auto;
+  }
+}
+@media (max-width: 550px) {
+  .plan-steps {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+  }
+  .plan-steps button:nth-child(n) {
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+    grid-column: span 2;
+    min-height: 40px;
+    padding: 4px 0;
+    border-radius: 8px;
+    border: 0;
+  }
+  .plan-steps button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .plan-steps button[aria-current] {
+    box-shadow: inset 0 0 0 1px var(--teal-line);
+  }
+  .plan-steps .passed span {
+    background: none;
+  }
+  .plan-steps button span {
+    width: 18px;
+    height: 18px;
+    border: 0;
+  }
+  .plan-title h1 span {
+    font-size: 16px;
+  }
+  .plan-controls .btn {
+    min-height: 36px;
+  }
+}
+@media (max-width: 360px) {
+  .plan-steps b {
+    font-size: 12px;
+  }
+  .plan-steps button:nth-child(n) {
+    gap: 2px;
+  }
+  .plan-title h1 span {
+    font-size: 15px;
+  }
+}
+@media (max-width: 480px) {
+  .desk .desk-switch svg {
+    display: none;
+  }
+  .desk .ng-account .desk-icon {
+    width: 28px;
+  }
+  .desk .ng-account b {
+    overflow-wrap: anywhere;
+  }
+  .desk .ng-account small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 390px) {
+  .plan-sub button {
+    font-size: 12px;
+  }
+  .desk .ng-account b {
+    font-size: 14px;
+  }
+  .desk .desk-menu,
+  .desk .desk-switch {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+@media print {
+  .plan-controls,
+  .plan-steps,
+  .plan-sub {
+    display: none;
+  }
+}
+
+.desk .ng-action {
+  background: var(--teal-soft);
+  border-color: var(--teal-line);
+}
+.desk .ng-action p {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.desk .ng-action h2 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.desk .ng-action.desk-handoff {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 16px;
+  background: white;
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+}
+.desk-handoff .desk-icon {
+  background: var(--teal-soft);
+  color: var(--desk);
+  width: 40px;
+}
+.desk-instruction strong {
+  display: block;
+  color: var(--teal-dark);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.desk-start {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.desk-start a {
+  color: var(--teal-dark);
+  font-weight: 500;
+}
+.ng-example {
+  background: var(--surface-2);
+}
+.ng-example li > .desk-icon {
+  color: white;
+  background: var(--desk);
+  border: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+.ng-example li:not(:last-child)::before {
+  left: 19px;
+}
+
+/* Сравнение расчётов */
+.scenario-list button:is([aria-pressed='true'], :hover) {
+  background: var(--teal-soft);
+  border-color: var(--teal-line);
+}
+.scenario-meter i {
+  background: var(--desk);
+}
+.scenario-meter {
+  background: var(--border-soft);
+}
+.scenario-detail {
+  border: 1px solid var(--border-soft);
+}
+.scenario-detail dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 14px 0 0;
+}
+.scenario-detail dl dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.scenario-detail dl dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+.scenario-detail dd span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+@media (max-width: 890px) {
+  .desk .ng-action.desk-handoff {
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+  }
+  .desk .ng-action.desk-handoff > .handoff-links {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .desk-handoff .desk-icon {
+    align-self: start;
+    width: 38px;
+  }
+  .scenario-detail dl {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 690px) {
+  .desk .ng-action.desk-handoff {
+    padding: 16px;
+    grid-template-columns: 1fr;
+  }
+  .desk .ng-action.desk-handoff > .handoff-links {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+  .desk .ng-action h2 {
+    font-size: 17px;
+  }
+  .desk-handoff .desk-icon {
+    display: none;
+  }
+}
+/* Расчёты того же плана. Вложенные отчёты занимают одну область. */
+.plan-work .story-runs {
+  padding: 16px 21px;
+}
+.run-top,
+.run-ledger,
+.run-line,
+.run-numbers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.run-top {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  gap: 10px 20px;
+}
+.run-top h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 17px;
+  font-weight: 600;
+}
+.run-ledger {
+  gap: 6px;
+  max-height: 128px;
+  overflow: auto;
+  padding: 2px;
+}
+.run-line {
+  font-size: 13px;
+  border: 1px solid var(--border);
+  padding: 6px 11px;
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 8px;
+  line-height: 1.35;
+  gap: 6px;
+  text-align: left;
+}
+.run-line[aria-pressed='true'],
+.run-line:only-child {
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  border-color: var(--teal-line);
+}
+.run-line:hover {
+  border-color: var(--desk);
+}
+.run-line .exchange-choice {
+  font-size: 15px;
+  letter-spacing: normal;
+  color: inherit;
+}
+.run-numbers {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  gap: 5px 16px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.run-numbers b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.run-context p {
+  font-size: 13px;
+  margin: 6px 0;
+  color: var(--muted);
+}
+.story-runs .scenarios {
+  margin-top: 14px;
+}
+.plan-work .story-runs .insights-head {
+  margin-bottom: 10px;
+}
+.plan-work .story-runs .insights {
+  margin-top: 12px;
+}
+@media (min-width: 1000px) and (max-height: 820px) {
+  .desk.ng-work .main {
+    padding-block: 16px 24px;
+  }
+  .plan-title,
+  .plan-steps,
+  .plan-sub {
+    margin-bottom: 12px;
+  }
+  .plan-steps button {
+    padding-block: 8px;
+  }
+  .desk .desk-strip .desk-content {
+    min-height: 64px;
+  }
+  .plan-work .story-runs {
+    padding-block: 12px;
+  }
+  .run-top {
+    padding-bottom: 9px;
+  }
+}
+@media (max-width: 900px) {
+  .run-numbers {
+    margin-left: 0;
+  }
+}
+@media (max-width: 690px) {
+  .plan-work .story-runs {
+    padding: 12px;
+  }
+  .run-top {
+    padding-bottom: 10px;
+    gap: 8px;
+  }
+  .run-top h2 {
+    font-size: 15px;
+  }
+  .run-numbers {
+    gap: 4px 12px;
+    font-size: 12px;
+  }
+  .run-line {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .run-line .exchange-choice {
+    font-size: 14px;
+  }
+}
+.handoff-links,
+.seat-external {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.handoff-links {
+  flex-direction: column;
+}
+.seat-external {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal-dark);
+  text-decoration: none;
+  padding: 3px;
+}
+.seat-external:hover {
+  text-decoration: underline;
+}
+.ng-auth > .seat-external {
+  margin-top: 12px;
+}
+.seat-chooser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 28%);
+  gap: 24px;
+  align-items: start;
+}
+.seat-chooser .ng-auth {
+  width: 100%;
+  position: sticky;
+  top: 0;
+  background: white;
+  max-width: none;
+}
+.seat-chooser .desk-fields {
+  grid-template-columns: 1fr;
+}
+.seat-chooser h3,
+.seat-directory h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--navy);
+  font-weight: 600;
+}
+.seat-directory {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.card .seat-directory {
+  margin-top: 20px;
+}
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(292px, 100%), 1fr));
+  column-gap: 20px;
+}
+.seat-choice {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+}
+.seat-choice button,
+.seat-choice a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 9px 6px;
+  border-radius: 6px;
+  line-height: 1.35;
+}
+.seat-choice button {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.seat-choice a {
+  color: var(--muted);
+  padding: 10px;
+}
+.seat-choice :is(button, a):hover,
+.seat-choice button[aria-pressed='true'] {
+  color: var(--desk);
+  background: var(--teal-soft);
+}
+.seat-choice button:disabled {
+  color: var(--desk);
+  cursor: default;
+}
+.seat-choice .desk-icon {
+  width: 32px;
+  background: var(--teal-soft);
+  color: var(--desk);
+}
+.seat-choice b,
+.seat-choice small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.32;
+}
+.seat-choice small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.ng-create.plan-new {
+  width: 100%;
+  gap: 12px;
+}
+.plan-new p {
+  margin: 0;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.plan-new .field {
+  flex-basis: 100%;
+}
+@media (max-width: 980px) {
+  .seat-chooser {
+    grid-template-columns: 1fr;
+  }
+  .seat-chooser .ng-auth {
+    grid-row: 1;
+    position: static;
+  }
+  .seat-chooser .desk-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seat-chooser .ng-auth form {
+    gap: 10px;
+  }
+}
+@media (max-width: 690px) {
+  .handoff-links .btn {
+    width: 100%;
+  }
+  .seat-chooser .desk-directory {
+    display: block;
+  }
+}
+@media screen and (min-width: 1780px) {
+  .desk.ng-work {
+    zoom: 1.1;
+  }
+}
+@media screen and (min-width: 2200px) {
+  .desk.ng-work {
+    zoom: 1.25;
+  }
+}
+@media screen and (min-width: 3000px) {
+  .desk.ng-work {
+    zoom: 1.5;
+  }
+}
+
+/* The public route fills the page. Signed-in users keep the state navigation. */
+.ng-c4 {
+  display: block;
+  width: 100%;
+  height: max(540px, calc(100vh - 270px));
+  height: max(540px, calc(100dvh - 270px));
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.ng-c4-public {
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+@media (max-width: 700px) {
+  .ng-c4:not(.ng-c4-public) { height: max(460px, 72dvh); }
+}

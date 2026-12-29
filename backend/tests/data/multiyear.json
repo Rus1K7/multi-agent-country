@@ -1,0 +1,152 @@
+{
+  "year": 2027,
+  "scenarios": {
+    "S0": {
+      "limit": "16"
+    },
+    "S1": {
+      "limit": "15"
+    }
+  },
+  "price_index": "1",
+  "discount_rate": "0.04",
+  "hours": {
+    "total": 150,
+    "committed": 0,
+    "emergency_used": 0,
+    "emergency_reserved": 0
+  },
+  "cash": [
+    {
+      "date": "2027-06-30",
+      "share": "1",
+      "limit": "15"
+    }
+  ],
+  "incompatible": [],
+  "unclear_pairs": [],
+  "goals": {
+    "patients": {
+      "unit": "человек",
+      "base": "8000",
+      "minimum": "9000",
+      "target": "10000",
+      "ceiling": "12000"
+    }
+  },
+  "projects": {
+    "A": {
+      "hours": 80,
+      "upfront": "10",
+      "savings": "6",
+      "cost": {
+        "S0": "1",
+        "S1": "1"
+      },
+      "income": {
+        "S0": "8",
+        "S1": "8"
+      },
+      "expected": {
+        "patients": {
+          "S0": "1600",
+          "S1": "1300"
+        }
+      },
+      "guaranteed": {
+        "patients": "1000"
+      },
+      "admission": "allowed",
+      "source_allowed": true
+    },
+    "B": {
+      "hours": 60,
+      "savings": "0",
+      "cost": {
+        "S0": "4",
+        "S1": "4"
+      },
+      "income": {
+        "S0": "9.2",
+        "S1": "9.2"
+      },
+      "expected": {
+        "patients": "1200"
+      },
+      "guaranteed": {
+        "patients": "1000"
+      },
+      "admission": "allowed",
+      "source_allowed": true
+    }
+  },
+  "future_years": [
+    {
+      "year": 2028,
+      "limits": {
+        "S0": "5",
+        "S1": "5"
+      },
+      "price_index": "1",
+      "discount_rate": "0.04",
+      "available_hours": {
+        "S0": "110",
+        "S1": "100"
+      },
+      "cash": [
+        {
+          "date": "2028-06-30",
+          "share": {
+            "A": "0.5",
+            "B": "0.75"
+          },
+          "limit": {
+            "S0": "2.5",
+            "S1": "2.25"
+          }
+        }
+      ],
+      "resources": [
+        {
+          "territory": "NORTH",
+          "resource": "laboratory",
+          "unit": "смен",
+          "available": {
+            "S0": "3",
+            "S1": "2"
+          },
+          "needs": {
+            "A": "2",
+            "B": "1"
+          }
+        }
+      ],
+      "projects": {
+        "A": {
+          "hours": 60,
+          "cost": {
+            "S0": "2",
+            "S1": "3"
+          },
+          "income": {
+            "S0": "12.816",
+            "S1": "11.6528"
+          },
+          "savings": "0"
+        },
+        "B": {
+          "hours": 30,
+          "cost": {
+            "S0": "3",
+            "S1": "2"
+          },
+          "income": {
+            "S0": "3",
+            "S1": "2"
+          },
+          "savings": "0"
+        }
+      }
+    }
+  ]
+}

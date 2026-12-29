@@ -77,7 +77,7 @@ export interface AppContextValue {
   modeDialogOpen: boolean;
   setActiveScenario: (code: string) => void;
   updatePlan: (mutator: (draft: Plan) => void) => void;
-  saveDraft: () => Promise<void>;
+  saveDraft: () => Promise<boolean>;
   calculate: () => Promise<Run | null>;
   loadCase: (caseId: string) => Promise<void>;
   loadExample: (example: 'budget' | 'cash') => Promise<void>;
@@ -105,11 +105,12 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Основной режим — серверный (ТЗ, задача B1). Локальные примеры человек выбирает сам. */
 function readMode(): ApiMode {
   try {
-    return window.localStorage.getItem('nordgard.mode') === 'server' ? 'server' : 'examples';
+    return window.localStorage.getItem('nordgard.mode') === 'examples' ? 'examples' : 'server';
   } catch {
-    return 'examples';
+    return 'server';
   }
 }
 
@@ -304,7 +305,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const retry =
         error.status === 409
           ? 'workspace'
-          : error.status === 422 || error.status === 404
+          : [401, 403, 404, 422].includes(error.status ?? 0)
             ? null
             : options?.retry ?? null;
       const appError: AppError = {
@@ -321,6 +322,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setFieldErrorsState([]);
       }
       setGlobalError(appError);
+      // Планы на сервере открыты только Минфину: сразу предлагаем войти.
+      if (error.status === 401 || error.status === 403) setModeDialogOpen(true);
       if (error.errors.length > 0) {
         const route = routeForFieldError(options?.plan ?? currentPlan, error.errors[0]);
         if (route) navigate(route);
@@ -416,11 +419,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setGlobalError((previous) => (previous?.kind === 'validation' ? null : previous));
   }
 
-  async function saveDraft(): Promise<void> {
-    if (!currentPlan || savingRef.current || runningRef.current) return;
+  async function saveDraft(): Promise<boolean> {
+    if (!currentPlan || savingRef.current || runningRef.current || loadingRef.current) return false;
     if (!dirty) {
       showToast('Изменений нет — черновик уже сохранён.', 'info');
-      return;
+      return true;
     }
     savingRef.current = true;
     setIsSaving(true);
@@ -436,8 +439,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSavedFingerprint(planFingerprint(updated));
       setFieldErrorsState([]);
       showToast(`Черновик сохранён · версия ${result.revision}`, 'success');
+      return true;
     } catch (error) {
       handleApiError(error, { plan: currentPlan, retry: 'save' });
+      return false;
     } finally {
       savingRef.current = false;
       setIsSaving(false);
@@ -590,7 +595,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFieldErrorsState([]);
       setGlobalError(null);
       writeStorage(lastPlanKey('examples'), result.plan.id);
-      showToast(`Пример ${caseId} загружен`, 'success');
+      showToast('Учебный пример загружен.', 'success');
       navigateForCase({ plan: result.plan, runs: sorted, latestRun: latest }, caseId);
     } catch (error) {
       handleApiError(error, { retry: 'workspace' });
@@ -641,7 +646,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const confirmed = await requestConfirm({
         title: 'Создать новый черновик?',
         message:
-          'Несохранённые изменения текущего черновика будут потеряны. Сохранённые версии останутся в списке планов.',
+          'Несохранённые изменения текущего черновика будут потеряны. Сохранённые версии останутся в разделе «Мои расчёты».',
         confirmLabel: 'Создать черновик',
       });
       if (!confirmed) return;
@@ -700,10 +705,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     if (dirty) {
       const confirmed = await requestConfirm({
-        title: 'Открыть другой план?',
+        title: 'Открыть другой расчёт?',
         message:
           'Несохранённые изменения текущего черновика будут потеряны. Сохранённые расчёты останутся в списке.',
-        confirmLabel: 'Открыть план',
+        confirmLabel: 'Открыть расчёт',
       });
       if (!confirmed) return;
     }

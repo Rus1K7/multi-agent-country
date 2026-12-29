@@ -1,11 +1,12 @@
 from typing import Any, Dict
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Depends
 
 from ..schemas import CreatePlanRequest, RunRequest
 from ..services import plan_service, run_service
+from .access import finance_desk
 
-router = APIRouter(prefix="/plans", tags=["plans"])
+router = APIRouter(prefix="/plans", tags=["plans"], dependencies=[Depends(finance_desk)])
 
 
 @router.get("")
@@ -19,8 +20,8 @@ def create_plan(payload: CreatePlanRequest):
 
 
 @router.get("/{plan_id}")
-def get_plan(plan_id: int):
-    return plan_service.get_plan(plan_id)
+def get_plan(plan_id: int, revision: int | None = None):
+    return plan_service.get_plan(plan_id, revision)
 
 
 @router.put("/{plan_id}")

@@ -1,17 +1,27 @@
 """Интеграционные проверки API с PostgreSQL (нужен запущенный сервис db)."""
 import copy
 import threading
+import uuid
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.dao import health
 from app.main import app
-from app.services import run_service
+from app.services import auth_service, run_service
 
 pytestmark = pytest.mark.skipif(not health(), reason="PostgreSQL недоступна (docker compose up -d db)")
 
 client = TestClient(app)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def signed_in():
+    """Старые маршруты открыты только Минфину."""
+    password = uuid.uuid4().hex
+    auth_service.ensure_demo_users(password)
+    reply = client.post("/api/v2/sessions", json={"login": "minfin", "password": password})
+    client.headers["Authorization"] = f"Bearer {reply.json()['token']}"
 
 
 def _create(name, example="budget", year=2027):
@@ -228,3 +238,56 @@ def test_concurrent_edit_returns_409_and_model_failure_rolls_back():
     assert client.get(f"/api/plans/{plan['id']}/runs").json()["items"] == []
     retry = _run(plan["id"], revision, ["S1"])
     assert retry.status_code == 201
+
+
+def test_repeated_obligation_code_returns_422_and_keeps_plan():
+    plan = _create("duplicate-obligation")
+    broken = copy.deepcopy(plan)
+    broken["obligations"].append(copy.deepcopy(broken["obligations"][0]))
+    response = _save(broken)
+    assert response.status_code == 422, response.text
+    assert response.json()["errors"][0]["path"] == f"obligations.{len(plan['obligations'])}.id"
+    assert client.get(f"/api/plans/{plan['id']}").json()["revision"] == plan["revision"]
+
+
+def test_lost_payment_does_not_create_run():
+    plan = _create("lost-payment", example="cash")
+    plan["obligations"][0]["schedule"][1]["date"] = "2027-06-29"
+    revision = _save(plan).json()["revision"]
+    response = _run(plan["id"], revision, ["S1"])
+    assert response.status_code == 422, response.text
+    assert response.json()["errors"][0]["path"] == "obligations.0.schedule.1.date"
+    assert client.get(f"/api/plans/{plan['id']}/runs").json()["items"] == []
+
+
+def test_legacy_scenario_terms_survive_save_calculation_and_copy():
+    plan = _create("separate-terms")
+    plan["discountRate"] = "0.04"
+    plan["resource"]["emergencyUsed"] = "3"
+    s2 = plan["scenarios"][1]
+    s2["incomes"][0]["amount"] = "6815"
+    s2["incomes"][1]["collectionPct"] = "90"
+    s2["newLoans"] = "81"
+    response = _save(plan)
+    assert response.status_code == 200, response.text
+    result = _run(plan["id"], response.json()["revision"], ["S2", "S1", "S3", "S4"])
+    assert result.status_code == 201, result.text
+    run = result.json()
+    assert run["limits"] == {"S1": "150", "S2": "144", "S3": "129", "S4": "109"}
+    assert run["selected"] == ["B"]
+    assert run["worstEffect"] == run["effectByScenario"]["S4"] == "2.5"
+    new = client.post(f"/api/runs/{run['run_id']}/copy", json={}).json()
+    assert new["discountRate"] == "0.04"
+    assert new["resource"]["emergencyUsed"] == "3"
+
+
+def test_reopen_saved_draft_by_revision_without_running_it():
+    plan = _create("draft-history")
+    endpoint = f"/api/plans/{plan['id']}"
+    assert _save({**plan, "name": "new-draft", "discountRate": "0.05"}).status_code == 200
+    assert client.get(endpoint + "?revision=1").json() == plan
+    current = client.get(endpoint).json()
+    assert current == client.get(endpoint + "?revision=2").json()
+    assert current["name"] == "new-draft" and current["discountRate"] == "0.05"
+    assert [p["id"] for p in current["projects"]] == [p["id"] for p in plan["projects"]]
+    assert client.get(endpoint + "?revision=3").status_code == 404

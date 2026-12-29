@@ -1,9 +1,10 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from ..schemas import FactRequest
 from ..services import fact_service, run_service
+from .access import finance_desk
 
-router = APIRouter(prefix="/runs", tags=["runs"])
+router = APIRouter(prefix="/runs", tags=["runs"], dependencies=[Depends(finance_desk)])
 
 
 @router.get("/{run_id}")

@@ -1,5 +1,5 @@
 import type { FieldError, Plan } from '../types';
-import { parseDecimal } from './money';
+import { isBlank, parseDecimal, round, sumNumbers, toMoneyString } from './money';
 
 function isNumeric(value: string | undefined): boolean {
   return Number.isFinite(parseDecimal(value));
@@ -115,6 +115,55 @@ function validateBudgetScenario(plan: Plan, scenarioCode: string): FieldError[] 
   return errors;
 }
 
+/** Ни один платёж не выпадает из кассы: даты входят в календарь, а сумма графика равна обязательству. */
+function validatePayments(plan: Plan, obligationIndex: number): FieldError[] {
+  const errors: FieldError[] = [];
+  const obligation = plan.obligations[obligationIndex];
+  const flexible = obligation.paymentKind === 'flexible';
+  const path = `obligations.${obligationIndex}.${flexible ? 'requested' : 'schedule'}`;
+  const calendar = plan.cash?.dates ?? [];
+  const payments = flexible
+    ? Object.entries(obligation.requested).map(([date, amount]) => ({
+        date,
+        amount,
+        datePath: `${path}.${date}`,
+        amountPath: `${path}.${date}`,
+      }))
+    : obligation.schedule.map((cell, index) => ({
+        ...cell,
+        datePath: `${path}.${index}.date`,
+        amountPath: `${path}.${index}.amount`,
+      }));
+
+  for (const payment of payments) {
+    if (isIsoDate(payment.date) && !calendar.includes(payment.date)) {
+      errors.push(
+        error(
+          payment.datePath,
+          `Даты платежа ${payment.date} нет в кассовом календаре, платёж не попадёт в расчёт. Проверьте дату.`,
+        ),
+      );
+    }
+    if (parseDecimal(payment.amount) < 0) {
+      errors.push(error(payment.amountPath, 'Сумма платежа не может быть отрицательной.'));
+    }
+  }
+
+  const parts = [obligation.volume, obligation.tariff, obligation.fixed].map(parseDecimal);
+  const total = parts[0] * parts[1] + parts[2];
+  const scheduled = sumNumbers(payments.map((payment) => payment.amount));
+  if (Number.isFinite(total) && Math.abs(round(scheduled - total, 6)) > 0) {
+    const name = obligation.basis || obligation.recipient || obligation.id;
+    errors.push(
+      error(
+        path,
+        `«${name}»: по датам указано ${toMoneyString(scheduled, 6)} млн, а обязательство составляет ${toMoneyString(total, 6)} млн. Суммы должны совпадать.`,
+      ),
+    );
+  }
+  return errors;
+}
+
 function validateCash(plan: Plan): FieldError[] {
   const errors: FieldError[] = [];
   if (!plan.cash) {
@@ -183,6 +232,7 @@ function validateCash(plan: Plan): FieldError[] {
         }
       }
     }
+    errors.push(...validatePayments(plan, obligationIndex));
   });
   return errors;
 }
@@ -225,6 +275,15 @@ function validateProject(plan: Plan, projectIndex: number, scenarioCodes: string
       ),
     );
   }
+  if (isBlank(project.fundingSource)) {
+    errors.push(
+      error(
+        `projects.${projectIndex}.funding_source`,
+        `Укажите источник финансирования проекта ${code}. Без него заявка не считается разрешённой.`,
+        { projectCode: code, field: 'fundingSource' },
+      ),
+    );
+  }
   if (project.schedule.length === 0) {
     errors.push(
       error(
@@ -250,6 +309,15 @@ function validateProject(plan: Plan, projectIndex: number, scenarioCodes: string
       );
     }
     project.schedule.forEach((cell, cellIndex) => {
+      if (shares[cellIndex] < 0) {
+        errors.push(
+          error(
+            `projects.${projectIndex}.schedule.${cellIndex}.sharePct`,
+            `Доля оплаты проекта ${code} не может быть отрицательной.`,
+            { projectCode: code, field: 'schedule' },
+          ),
+        );
+      }
       if (!isIsoDate(cell.date)) {
         errors.push(
           error(
@@ -323,6 +391,13 @@ export function validateForRun(plan: Plan, scenarioCodes: string[]): FieldError[
 
   for (const scenarioCode of uniqueCodes) {
     errors.push(...validateBudgetScenario(plan, scenarioCode));
+  }
+  if (plan.discountRate !== undefined && (!isNumeric(plan.discountRate) || parseDecimal(plan.discountRate) < 0)) {
+    errors.push(error('discountRate', 'Введите неотрицательную ставку дисконтирования.'));
+  }
+  const used = plan.resource.emergencyUsed;
+  if (used !== undefined && (!/^\d+$/.test(used) || !Number.isSafeInteger(Number(used)))) {
+    errors.push(error('resource.emergencyUsed', 'Укажите целое число часов от нуля.', { field: 'emergencyUsed' }));
   }
   if (!isNumeric(plan.service.base)) {
     errors.push(error('service.base', 'Укажите базовое значение услуги числом.'));

@@ -136,6 +136,10 @@ export class ExamplesClient implements ApiClient {
           nextRunId: parsed.nextRunId ?? INITIAL_RUN_ID,
           nextPlanId: parsed.nextPlanId ?? 1,
         };
+        // Хеш мог быть сохранён прежней версией приложения.
+        for (const run of Object.values(this.store.runs)) {
+          run.dataHash = planDataHash(run.snapshot);
+        }
       }
     } catch {
       this.store = emptyStore();

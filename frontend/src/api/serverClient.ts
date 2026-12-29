@@ -12,6 +12,7 @@ import {
   type RunSummary,
 } from '../types';
 import { planDataHash } from '../lib/fingerprint';
+import { readToken } from './session';
 
 const API_URL_KEY = 'nordgard.apiUrl';
 const DEFAULT_API_URL = 'http://localhost:8000';
@@ -100,6 +101,7 @@ function normalizePlan(raw: unknown): Plan {
       new Date().toISOString(),
     ),
     kind: nested.kind === 'cash' ? 'cash' : 'budget',
+    discountRate: text(nested.discountRate ?? nested.discount_rate, '0'),
     selectedScenarios,
     scenarios: scenarioList.map((entry) => {
       const item = asObject(entry);
@@ -153,8 +155,9 @@ function normalizePlan(raw: unknown): Plan {
       period: text(resourceRaw.period ?? nested.year),
       total: text(resourceRaw.total ?? nested.hours ?? nested.available_hours),
       committed: text(resourceRaw.committed ?? nested.committed_hours, '0'),
+      emergencyUsed: text(resourceRaw.emergencyUsed ?? resourceRaw.emergency_used ?? nested.emergency_used, '0'),
       emergencyReserved: text(
-        resourceRaw.emergencyReserved ?? nested.emergency_reserved,
+        resourceRaw.emergencyReserved ?? resourceRaw.emergency_reserved ?? nested.emergency_reserved,
         '0',
       ),
     },
@@ -375,12 +378,14 @@ export class ServerClient implements ApiClient {
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
     const url = `${getServerBaseUrl()}${path}`;
+    const token = readToken();
     let response: Response;
     try {
       response = await fetch(url, {
         ...init,
         headers: {
           Accept: 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
           ...(init?.headers ?? {}),
         },
@@ -407,7 +412,7 @@ export class ServerClient implements ApiClient {
                 ? 'Версия устарела. Загрузите актуальные данные и повторите действие.'
                 : 'Сервер не смог обработать запрос.';
       throw new ApiError({
-        message: detail,
+        message: response.status === 401 ? 'Чтобы работать с сервером, войдите как сотрудник Минфина.' : detail,
         status: response.status,
         kind: response.status === 422 ? 'validation' : 'http',
         errors: normalizeFactErrors(body),

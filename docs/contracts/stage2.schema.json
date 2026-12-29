@@ -1,0 +1,1257 @@
+{
+  "source.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "source_code": {
+        "minLength": 1,
+        "title": "Source Code",
+        "type": "string"
+      },
+      "purpose": {
+        "minLength": 1,
+        "title": "Purpose",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "source_code",
+      "purpose"
+    ],
+    "title": "SourceRequest",
+    "type": "object"
+  },
+  "source.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "source_code": {
+        "minLength": 1,
+        "title": "Source Code",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "source_code",
+      "decision",
+      "rule_code"
+    ],
+    "title": "SourceDecision",
+    "type": "object"
+  },
+  "source.unknown": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "source_code": {
+        "minLength": 1,
+        "title": "Source Code",
+        "type": "string"
+      },
+      "reason_code": {
+        "minLength": 1,
+        "title": "Reason Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "source_code",
+      "reason_code"
+    ],
+    "title": "SourceUnknown",
+    "type": "object"
+  },
+  "overlap.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "other_project": {
+        "minLength": 1,
+        "title": "Other Project",
+        "type": "string"
+      },
+      "group_code": {
+        "minLength": 1,
+        "title": "Group Code",
+        "type": "string"
+      },
+      "period": {
+        "minLength": 1,
+        "title": "Period",
+        "type": "string"
+      },
+      "seats": {
+        "minimum": 0,
+        "title": "Seats",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "other_project",
+      "group_code",
+      "period",
+      "seats"
+    ],
+    "title": "OverlapRequest",
+    "type": "object"
+  },
+  "overlap.response": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "other_project": {
+        "minLength": 1,
+        "title": "Other Project",
+        "type": "string"
+      },
+      "group_code": {
+        "minLength": 1,
+        "title": "Group Code",
+        "type": "string"
+      },
+      "overlap": {
+        "title": "Overlap",
+        "type": "boolean"
+      },
+      "people": {
+        "minimum": 0,
+        "title": "People",
+        "type": "integer"
+      },
+      "evidence_code": {
+        "minLength": 1,
+        "title": "Evidence Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "other_project",
+      "group_code",
+      "overlap",
+      "people",
+      "evidence_code"
+    ],
+    "title": "OverlapResponse",
+    "type": "object"
+  },
+  "overlap.unknown": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "other_project": {
+        "minLength": 1,
+        "title": "Other Project",
+        "type": "string"
+      },
+      "group_code": {
+        "minLength": 1,
+        "title": "Group Code",
+        "type": "string"
+      },
+      "reason_code": {
+        "minLength": 1,
+        "title": "Reason Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "other_project",
+      "group_code",
+      "reason_code"
+    ],
+    "title": "OverlapUnknown",
+    "type": "object"
+  },
+  "joint.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "other_project": {
+        "minLength": 1,
+        "title": "Other Project",
+        "type": "string"
+      },
+      "group_code": {
+        "minLength": 1,
+        "title": "Group Code",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "other_project",
+      "group_code",
+      "decision",
+      "rule_code"
+    ],
+    "title": "JointDecision",
+    "type": "object"
+  },
+  "readiness.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied",
+          "unknown"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      },
+      "required": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Required"
+      },
+      "confirmed": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Confirmed"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "decision",
+      "rule_code"
+    ],
+    "title": "ReadinessDecision",
+    "type": "object"
+  },
+  "dispute.statistics": {
+    "additionalProperties": false,
+    "description": "Сводка судов по территории поставщика. Дел и сторон в ней нет.",
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "supplier": {
+        "minLength": 1,
+        "title": "Supplier",
+        "type": "string"
+      },
+      "disputes": {
+        "minimum": 0,
+        "title": "Disputes",
+        "type": "integer"
+      },
+      "cases": {
+        "minimum": 0,
+        "title": "Cases",
+        "type": "integer"
+      },
+      "period": {
+        "minLength": 1,
+        "title": "Period",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "supplier",
+      "disputes",
+      "cases",
+      "period"
+    ],
+    "title": "DisputeStatistics",
+    "type": "object"
+  },
+  "supply.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "needed_by": {
+        "title": "Needed By",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "needed_by"
+    ],
+    "title": "SupplyRequest",
+    "type": "object"
+  },
+  "supply.response": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "delivery_date": {
+        "title": "Delivery Date",
+        "type": "string"
+      },
+      "evidence_code": {
+        "minLength": 1,
+        "title": "Evidence Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "delivery_date",
+      "evidence_code"
+    ],
+    "title": "SupplyResponse",
+    "type": "object"
+  },
+  "supply.unknown": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "reason_code": {
+        "minLength": 1,
+        "title": "Reason Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "reason_code"
+    ],
+    "title": "SupplyUnknown",
+    "type": "object"
+  },
+  "supply.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "needed_by": {
+        "title": "Needed By",
+        "type": "string"
+      },
+      "delivery_date": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Delivery Date"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "decision",
+      "needed_by",
+      "rule_code"
+    ],
+    "title": "SupplyDecision",
+    "type": "object"
+  },
+  "acceptance.report": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "indicator_code": {
+        "minLength": 1,
+        "title": "Indicator Code",
+        "type": "string"
+      },
+      "accepted_count": {
+        "minimum": 0,
+        "title": "Accepted Count",
+        "type": "integer"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "indicator_code",
+      "accepted_count",
+      "rule_code"
+    ],
+    "title": "AcceptanceReport",
+    "type": "object"
+  },
+  "cofinancing.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "full_cost": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Full Cost",
+        "type": "string"
+      },
+      "share_pct": {
+        "minimum": 0,
+        "title": "Share Pct",
+        "type": "integer"
+      },
+      "required_regional": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Required Regional",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "full_cost",
+      "share_pct",
+      "required_regional"
+    ],
+    "title": "CofinancingRequest",
+    "type": "object"
+  },
+  "cofinancing.response": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "regional": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Regional",
+        "type": "string"
+      },
+      "evidence_code": {
+        "minLength": 1,
+        "title": "Evidence Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "regional",
+      "evidence_code"
+    ],
+    "title": "CofinancingResponse",
+    "type": "object"
+  },
+  "cofinancing.unknown": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "reason_code": {
+        "minLength": 1,
+        "title": "Reason Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "reason_code"
+    ],
+    "title": "CofinancingUnknown",
+    "type": "object"
+  },
+  "subsidy.decision": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "full_cost": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Full Cost",
+        "type": "string"
+      },
+      "regional": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Regional",
+        "type": "string"
+      },
+      "federal": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Federal"
+      },
+      "shortage": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Shortage"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "decision",
+      "full_cost",
+      "regional",
+      "rule_code"
+    ],
+    "title": "SubsidyDecision",
+    "type": "object"
+  },
+  "fund.report": {
+    "additionalProperties": false,
+    "description": "Итог проверки капитала. Состав портфеля и сделки остаются у управляющего.",
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied",
+          "unknown"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "net_assets": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Net Assets"
+      },
+      "real_return_pct": {
+        "anyOf": [
+          {
+            "pattern": "^-?\\d{1,3}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Real Return Pct"
+      },
+      "liquidity": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Liquidity"
+      },
+      "paid": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Paid"
+      },
+      "capital_gap": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Capital Gap"
+      },
+      "stressed_scenarios": {
+        "anyOf": [
+          {
+            "items": {
+              "enum": [
+                "S0",
+                "S1",
+                "S2",
+                "S3"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Stressed Scenarios"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "decision",
+      "rule_code"
+    ],
+    "title": "FundReport",
+    "type": "object"
+  },
+  "emergency.report": {
+    "additionalProperties": false,
+    "description": "Годовые суммы потерь. Сведений о событиях и пострадавших в них нет.",
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "history",
+          "no_history",
+          "unknown"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "old_claims": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Old Claims"
+      },
+      "losses": {
+        "anyOf": [
+          {
+            "items": {
+              "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Losses"
+      },
+      "hours_used": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Hours Used"
+      },
+      "hours_reserved": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Hours Reserved"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "decision",
+      "rule_code"
+    ],
+    "title": "EmergencyReport",
+    "type": "object"
+  },
+  "cash.decision": {
+    "additionalProperties": false,
+    "description": "Хватает ли целевых денег к сроку. Выписок и реквизитов получателей в нём нет.",
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "allowed",
+          "denied",
+          "unknown"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "date": {
+        "title": "Date",
+        "type": "string"
+      },
+      "required": {
+        "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+        "title": "Required",
+        "type": "string"
+      },
+      "available": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Available"
+      },
+      "shortage": {
+        "anyOf": [
+          {
+            "pattern": "^\\d{1,12}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Shortage"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "decision",
+      "date",
+      "required",
+      "rule_code"
+    ],
+    "title": "CashDecision",
+    "type": "object"
+  },
+  "rate.report": {
+    "additionalProperties": false,
+    "description": "Опубликованные решения о ключевой ставке. Нет нового решения — нет и трёх полей о нём.",
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "decision": {
+        "enum": [
+          "known",
+          "unknown"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "rate_pct": {
+        "anyOf": [
+          {
+            "pattern": "^-?\\d{1,3}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Rate Pct"
+      },
+      "next_rate_pct": {
+        "anyOf": [
+          {
+            "pattern": "^-?\\d{1,3}(\\.\\d{1,6})?$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Next Rate Pct"
+      },
+      "announced": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Announced"
+      },
+      "effective": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Effective"
+      },
+      "rule_code": {
+        "minLength": 1,
+        "title": "Rule Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "decision",
+      "rule_code"
+    ],
+    "title": "RateReport",
+    "type": "object"
+  },
+  "capacity.request": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "unit": {
+        "const": "trip",
+        "title": "Unit",
+        "type": "string"
+      },
+      "shortage": {
+        "exclusiveMinimum": 0,
+        "title": "Shortage",
+        "type": "integer"
+      },
+      "needed_by": {
+        "title": "Needed By",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "unit",
+      "shortage",
+      "needed_by"
+    ],
+    "title": "CapacityRequest",
+    "type": "object"
+  },
+  "capacity.response": {
+    "additionalProperties": false,
+    "properties": {
+      "project_code": {
+        "minLength": 1,
+        "title": "Project Code",
+        "type": "string"
+      },
+      "territory": {
+        "minLength": 1,
+        "title": "Territory",
+        "type": "string"
+      },
+      "resource_code": {
+        "minLength": 1,
+        "title": "Resource Code",
+        "type": "string"
+      },
+      "unit": {
+        "const": "trip",
+        "title": "Unit",
+        "type": "string"
+      },
+      "confirmed_total": {
+        "minimum": 0,
+        "title": "Confirmed Total",
+        "type": "integer"
+      },
+      "evidence_code": {
+        "minLength": 1,
+        "title": "Evidence Code",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_code",
+      "territory",
+      "resource_code",
+      "unit",
+      "confirmed_total",
+      "evidence_code"
+    ],
+    "title": "CapacityResponse",
+    "type": "object"
+  }
+}

@@ -1,0 +1,380 @@
+{
+  "profile": "expanded_v2",
+  "confirmation_roles": [
+    {"kind":"admission","subject":"B","resource":"OUTAGE","owner":"EDU","mode":"notify"}
+  ],
+  "note": "Учебные данные. Ответа о резервной мощности Б в начале опыта нет.",
+  "agencies": [
+    "HEALTH",
+    "SCIENCE",
+    "EDU",
+    "LABOUR",
+    "TREASURY",
+    "FINANCE",
+    "COURTS",
+    "NORTH",
+    "SOUTH",
+    "FUND",
+    "EMERGENCY",
+    "BANK"
+  ],
+  "coordinator": "FINANCE",
+  "wait_seconds": 30,
+  "retries": 1,
+  "valid_until": "2027-12-31T23:59:59Z",
+  "risks": ["OUTAGE"],
+  "guarantee": {"goal": "health", "scale": 100},
+  "facts": [
+    {
+      "owner": "HEALTH",
+      "name": "coverage",
+      "project_code": null,
+      "version": 1,
+      "source": "HEALTH01",
+      "values": {"base": 8000, "minimum": 9000, "unit": "patient", "territory": "NG", "deadline": "2027-12-31"},
+      "title": "Наблюдение после выписки"
+    },
+    {
+      "owner": "HEALTH",
+      "name": "project_effect",
+      "project_code": "B",
+      "version": 1,
+      "source": "Заявка Б",
+      "values": {"forecast": 9600, "depends_on_reserve": true},
+      "title": "Влияние проекта на охват"
+    },
+    {
+      "owner": "FINANCE",
+      "name": "funding",
+      "project_code": "A",
+      "version": 1,
+      "title": "Источник проекта",
+      "source": "Заявка",
+      "values": {"source_code": "S-HEALTH", "purpose": "наблюдение пациентов", "territory": "NG"}
+    },
+    {
+      "owner": "FINANCE",
+      "name": "funding",
+      "project_code": "B",
+      "version": 1,
+      "title": "Источник проекта",
+      "source": "Заявка",
+      "values": {"source_code": "S-SCIENCE", "purpose": "внедрение систем", "territory": "NG"}
+    },
+    {
+      "owner": "FINANCE",
+      "name": "funding",
+      "project_code": "C",
+      "version": 1,
+      "title": "Источник проекта",
+      "source": "Заявка",
+      "values": {"source_code": "S-EDU", "purpose": "обучение", "territory": "NG"}
+    },
+    {
+      "owner": "FINANCE",
+      "name": "funding",
+      "project_code": "D",
+      "version": 1,
+      "title": "Источник проекта",
+      "source": "Заявка",
+      "values": {"source_code": "S-EDU", "purpose": "стажировки", "territory": "NG"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "source_terms",
+      "key": "S-HEALTH",
+      "project_code": null,
+      "projects": ["A"],
+      "version": 1,
+      "title": "Источник S-HEALTH",
+      "source": "Закрытый перечень целей",
+      "values": {"allowed_purposes": ["наблюдение пациентов"]},
+      "editable": {"allowed_purposes": "list"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "source_terms",
+      "key": "S-SCIENCE",
+      "project_code": null,
+      "projects": ["B"],
+      "version": 1,
+      "title": "Источник S-SCIENCE",
+      "source": "Закрытый перечень целей",
+      "values": {"allowed_purposes": ["внедрение систем"]},
+      "editable": {"allowed_purposes": "list"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "source_terms",
+      "key": "S-EDU",
+      "project_code": null,
+      "projects": ["C", "D"],
+      "version": 1,
+      "title": "Источник S-EDU",
+      "source": "Закрытый перечень целей",
+      "values": {"allowed_purposes": ["обучение", "стажировки"]},
+      "editable": {"allowed_purposes": "list"}
+    },
+    {
+      "owner": "EDU",
+      "name": "recruitment",
+      "project_code": "C",
+      "version": 1,
+      "title": "Набор группы",
+      "source": "Заявка В",
+      "values": {"own_group": "GRP-7", "period": "2027", "seats": 120, "territory": "NG"}
+    },
+    {
+      "owner": "EDU",
+      "name": "workshop",
+      "project_code": "C",
+      "version": 1,
+      "title": "Материал для мастерской: Север поставляет Югу",
+      "source": "Договор поставки Север — Юг",
+      "values": {
+        "resource_name": "материал для мастерской, поставка Север — Юг",
+        "required": 10,
+        "confirmed": 10,
+        "territory": "NG",
+        "needed_by": "2027-04-01"
+      },
+      "editable": {"confirmed": "count"}
+    },
+    {
+      "owner": "LABOUR",
+      "name": "places",
+      "project_code": "D",
+      "version": 1,
+      "title": "Места стажировок",
+      "source": "Соглашения с предприятиями",
+      "values": {"resource_name": "места стажировок", "required": 120, "confirmed": 120, "territory": "NG"},
+      "editable": {"confirmed": "count"}
+    },
+    {
+      "owner": "LABOUR",
+      "name": "group_check",
+      "project_code": "C",
+      "version": 1,
+      "title": "Пересечение группы GRP-7 для проектов C и D",
+      "source": "Сверка реестров",
+      "values": {"overlap": true, "people": 120, "evidence_code": "GRP-7/1"},
+      "editable": {"overlap": "flag"}
+    },
+    {
+      "owner": "EDU",
+      "name": "supply_policy",
+      "project_code": "C",
+      "version": 1,
+      "title": "Порог споров о поставках",
+      "source": "Норма NG-SUPPLY-01",
+      "values": {"dispute_threshold_pct": 10}
+    },
+    {
+      "owner": "COURTS",
+      "name": "disputes",
+      "key": "NORTH",
+      "project_code": null,
+      "projects": ["C"],
+      "version": 1,
+      "title": "Споры о поставках, Север",
+      "source": "Судебная статистика",
+      "values": {"disputes": 8, "cases": 100, "period": "2026 год", "territory": "NG"},
+      "editable": {"disputes": "count", "cases": "count"}
+    },
+    {
+      "owner": "SCIENCE",
+      "name": "acceptance",
+      "project_code": "B",
+      "version": 1,
+      "title": "Приёмка внедрения по проекту B",
+      "source": "Акт внедрения",
+      "values": {"accepted": false, "base": 4, "added": 1, "territory": "NG"},
+      "editable": {"accepted": "flag"}
+    },
+    {
+      "owner": "FUND",
+      "name": "fund",
+      "project_code": "FUND",
+      "version": 1,
+      "title": "Инвестиционный фонд",
+      "source": "Отчёт управляющего, капитал в постоянных ценах",
+      "values": {
+        "net_assets": "1000",
+        "real_return_pct": "4",
+        "liquidity": "30",
+        "paid": "0",
+        "protected": "1000",
+        "real_capital": "1000",
+        "stressed_scenarios": ["S3"],
+        "territory": "NG"
+      },
+      "editable": {
+        "net_assets": "money",
+        "real_return_pct": "rate",
+        "liquidity": "money",
+        "paid": "money",
+        "protected": "money",
+        "real_capital": "money",
+        "stressed_scenarios": "scenarios"
+      }
+    },
+    {
+      "owner": "EMERGENCY",
+      "name": "losses",
+      "project_code": "RESERVE",
+      "version": 1,
+      "title": "Чрезвычайный резерв",
+      "source": "Реестр требований, пять полных лет в ценах 2027 года",
+      "values": {
+        "old_claims": "10",
+        "losses": ["40", "0", "60", "20", "10"],
+        "hours_used": 20,
+        "hours_reserved": 30,
+        "territory": "NG"
+      },
+      "editable": {"old_claims": "money", "losses": "series", "hours_used": "count", "hours_reserved": "count"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "cash",
+      "project_code": "CASH-2027-03-31",
+      "version": 1,
+      "title": "Целевые деньги на договоры к 31.03.2027",
+      "source": "Кассовый план, нарастающим итогом с начала года",
+      "values": {"available": "30", "territory": "NG"},
+      "editable": {"available": "money"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "cash",
+      "project_code": "CASH-2027-06-30",
+      "version": 1,
+      "title": "Целевые деньги на договоры к 30.06.2027",
+      "source": "Кассовый план, нарастающим итогом с начала года",
+      "values": {"available": "90", "territory": "NG"},
+      "editable": {"available": "money"}
+    },
+    {
+      "owner": "TREASURY",
+      "name": "cash",
+      "project_code": "CASH-2027-12-31",
+      "version": 1,
+      "title": "Целевые деньги на договоры к 31.12.2027",
+      "source": "Кассовый план, нарастающим итогом с начала года",
+      "values": {"available": "180", "territory": "NG"},
+      "editable": {"available": "money"}
+    },
+    {
+      "owner": "BANK",
+      "name": "rate",
+      "project_code": "RATE",
+      "version": 1,
+      "title": "Ключевая ставка",
+      "source": "Решения Центрального банка",
+      "values": {"rate_pct": "8", "next_rate_pct": null, "announced": null, "effective": null, "territory": "NG"},
+      "editable": {"rate_pct": "rate", "next_rate_pct": "rate", "announced": "day", "effective": "day"}
+    }
+  ],
+  "edges": [
+    {"from": "risk:OUTAGE", "relation": "affects", "to": "project:B", "since": 1, "actors": ["ROUTER", "LIMITED"]},
+    {
+      "from": "project:B",
+      "relation": "changes",
+      "to": "kpi:HEALTH01",
+      "since": 1,
+      "actors": ["ROUTER", "LIMITED"]
+    },
+    {"from": "project:B", "relation": "changes", "to": "kpi:EDU01", "since": 2, "actors": ["ROUTER"]},
+    {"from": "project:B", "relation": "changes", "to": "kpi:PRIVATE", "since": 1, "actors": []},
+    {
+      "from": "kpi:HEALTH01",
+      "relation": "owned_by",
+      "to": "agency:HEALTH",
+      "since": 1,
+      "actors": ["ROUTER", "LIMITED"]
+    },
+    {"from": "kpi:EDU01", "relation": "owned_by", "to": "agency:EDU", "since": 1, "actors": ["ROUTER"]},
+    {"from": "kpi:PRIVATE", "relation": "owned_by", "to": "agency:LABOUR", "since": 1, "actors": []},
+    {"from": "project:A", "relation": "proposed_by", "to": "agency:HEALTH", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:B", "relation": "proposed_by", "to": "agency:SCIENCE", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:C", "relation": "proposed_by", "to": "agency:EDU", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:D", "relation": "proposed_by", "to": "agency:LABOUR", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:C", "relation": "recruits", "to": "group:GRP-7", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:D", "relation": "recruits", "to": "group:GRP-7", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:C", "relation": "requires", "to": "resource:WORKSHOP", "since": 1, "actors": ["ROUTER"]},
+    {"from": "resource:WORKSHOP", "relation": "managed_by", "to": "agency:EDU", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:D", "relation": "requires", "to": "resource:PLACES", "since": 1, "actors": ["ROUTER"]},
+    {"from": "resource:PLACES", "relation": "managed_by", "to": "agency:LABOUR", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:A", "relation": "funded_by", "to": "source:S-HEALTH", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:B", "relation": "funded_by", "to": "source:S-SCIENCE", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:C", "relation": "funded_by", "to": "source:S-EDU", "since": 1, "actors": ["ROUTER"]},
+    {"from": "project:D", "relation": "funded_by", "to": "source:S-EDU", "since": 1, "actors": ["ROUTER"]},
+    {
+      "from": "source:S-HEALTH",
+      "relation": "controlled_by",
+      "to": "agency:TREASURY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {
+      "from": "source:S-SCIENCE",
+      "relation": "controlled_by",
+      "to": "agency:TREASURY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {
+      "from": "source:S-EDU",
+      "relation": "controlled_by",
+      "to": "agency:TREASURY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {"from": "project:B", "relation": "delivers", "to": "kpi:SCIENCE01", "since": 1, "actors": ["ROUTER"]},
+    {"from": "kpi:SCIENCE01", "relation": "owned_by", "to": "agency:SCIENCE", "since": 1, "actors": ["ROUTER"]},
+    {
+      "from": "resource:WORKSHOP",
+      "relation": "supplied_from",
+      "to": "territory:NORTH",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {"from": "territory:NORTH", "relation": "governed_by", "to": "agency:NORTH", "since": 1, "actors": ["ROUTER"]},
+    {"from": "territory:SOUTH", "relation": "governed_by", "to": "agency:SOUTH", "since": 1, "actors": ["ROUTER"]},
+    {
+      "from": "territory:NORTH",
+      "relation": "observed_by",
+      "to": "agency:COURTS",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {"from": "source:FUND", "relation": "controlled_by", "to": "agency:FUND", "since": 1, "actors": ["ROUTER"]},
+    {
+      "from": "source:RESERVE",
+      "relation": "controlled_by",
+      "to": "agency:EMERGENCY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {
+      "from": "source:CONTRACTS",
+      "relation": "controlled_by",
+      "to": "agency:TREASURY",
+      "since": 1,
+      "actors": ["ROUTER"]
+    },
+    {"from": "kpi:RATE", "relation": "owned_by", "to": "agency:BANK", "since": 1, "actors": ["ROUTER"]}
+  ],
+  "indicators": {
+    "health": {
+      "code": "HEALTH01",
+      "title": "Наблюдение после выписки",
+      "owner": "HEALTH",
+      "unit": "пациентов",
+      "scale": 100
+    },
+    "science": {"code": "SCIENCE01", "title": "Действующие внедрения", "owner": "SCIENCE", "unit": "внедрений", "scale": 1},
+    "education": {"code": "EDU01", "title": "Сдавшие экзамен", "owner": "EDU", "unit": "человек", "scale": 1},
+    "jobs": {"code": "LABOUR01", "title": "Работающие 90 дней", "owner": "LABOUR", "unit": "человек", "scale": 1}
+  }
+}

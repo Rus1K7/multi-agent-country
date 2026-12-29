@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { getCase, CASES, CASE_GROUPS } from '../data/cases';
 import { formatDateTime } from '../lib/dates';
-import { getServerBaseUrl } from '../api/serverClient';
+import { exchangeApi, type SessionUser } from '../api/exchangeClient';
+import { getServerBaseUrl, setServerBaseUrl } from '../api/serverClient';
+import { readToken, writeToken } from '../api/session';
+import { messageOf } from '../lib/actions';
 import { useApp } from '../state/AppContext';
 import type { ApiMode, PlanSummary } from '../types';
+import { TextField } from './fields';
 import { Badge, Button, Icon, InfoNote, Modal } from './ui';
 
 export function ModeDialog() {
@@ -25,18 +29,44 @@ function ModeDialogContent() {
   const [selectedMode, setSelectedMode] = useState<ApiMode>(mode);
   const [serverUrl, setServerUrl] = useState(() => getServerBaseUrl());
   const [saving, setSaving] = useState(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [login, setLogin] = useState('minfin');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const signedIn = user?.agency === 'FINANCE';
+
+  // Во вкладке мог остаться вход, в том числе другого ведомства.
+  useEffect(() => {
+    if (!readToken()) return;
+    let active = true;
+    exchangeApi.me().then((next) => { if (active) setUser(next); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function apply(): Promise<void> {
     if (saving) return;
     setSaving(true);
+    setError(null);
     try {
       if (selectedMode === 'server') {
+        setServerBaseUrl(serverUrl);
+        if (!signedIn) {
+          const reply = await exchangeApi.login(login.trim(), password);
+          if (reply.user.agency !== 'FINANCE') {
+            setError('Это рабочее место Минфина. Другие ведомства работают в разделе «Обмен агентов».');
+            return;
+          }
+          writeToken(reply.token);
+          setUser(reply.user);
+        }
         await updateServerUrl(serverUrl);
       }
       if (selectedMode !== mode) {
         await setMode(selectedMode);
       }
       closeModeDialog();
+    } catch (reason) {
+      setError(messageOf(reason));
     } finally {
       setSaving(false);
     }
@@ -55,7 +85,7 @@ function ModeDialogContent() {
           </Button>
           <Button
             onClick={() => void apply()}
-            disabled={saving || isLoadingPlan || !ready}
+            disabled={saving || isLoadingPlan || !ready || (selectedMode === 'server' && !signedIn && (!login.trim() || !password))}
           >
             {saving || isLoadingPlan ? 'Применяем…' : 'Применить'}
           </Button>
@@ -63,8 +93,7 @@ function ModeDialogContent() {
       }
     >
       <p className="dialog-text">
-        Режим определяет, откуда интерфейс получает планы, расчёты и историю. Активный режим
-        всегда указан рядом с заголовком.
+        Выберите, где будут храниться черновики и история расчётов. Для согласования с ведомствами откройте кабинет Минфина.
       </p>
       <div className="mode-options" role="radiogroup" aria-label="Режим работы">
         <label className={`mode-option ${selectedMode === 'examples' ? 'is-selected' : ''}`}>
@@ -81,8 +110,7 @@ function ModeDialogContent() {
           <span>
             <strong>Локальные примеры</strong>
             <span>
-              {CASES.length} контрольных примеров ТЗ встроены в приложение. Работает без
-              сервера; демонстрационный расчёт выполняется в браузере.
+              {CASES.length} учебных примеров. Расчёты выполняются и сохраняются в этом браузере.
             </span>
           </span>
         </label>
@@ -98,10 +126,9 @@ function ModeDialogContent() {
             <Icon name="external" size={22} />
           </span>
           <span>
-            <strong>Сервер FastAPI</strong>
+            <strong>Сервер калькулятора</strong>
             <span>
-              Все планы, запуски, проверки и факты приходят по API. Ответы примеров в этом
-              режиме не подменяют ответ сервера.
+              Открывайте и сохраняйте расчёты на сервере. Потребуется войти под учётной записью Минфина.
             </span>
           </span>
         </label>
@@ -109,7 +136,7 @@ function ModeDialogContent() {
       {selectedMode === 'server' ? (
         <div className="server-config">
           <label className="field-label" htmlFor="server-url">
-            Адрес API
+            Адрес сервера
           </label>
           <div className="server-url-row">
             <div className="input-wrap">
@@ -123,9 +150,33 @@ function ModeDialogContent() {
             </div>
           </div>
           <p className="field-hint">
-            Путь /api добавляется автоматически. Сервер должен реализовывать контракт из
-            docs/API.md и разрешать CORS для этого адреса.
+            Меняйте адрес, только если калькулятор работает на другом сервере. Добавлять /api не нужно.
           </p>
+          {signedIn ? (
+            <p className="field-hint">Вход выполнен: {user.name}.</p>
+          ) : (
+            <div className="form-grid form-grid--2">
+              <TextField label="Логин Минфина" value={login} onValueChange={setLogin} disabled={saving} required />
+              <div className="field">
+                <label htmlFor="mode-password" className="field-label">
+                  Пароль<span className="required" aria-hidden="true"> *</span>
+                </label>
+                <div className="input-wrap">
+                  <input
+                    id="mode-password"
+                    type="password"
+                    className="input"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    disabled={saving}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+          {signedIn ? null : <p className="field-hint">Учебный пароль задан в файле .env.example.</p>}
+          {error ? <p className="field-error" role="alert">{error}</p> : null}
         </div>
       ) : null}
       {selectedMode === 'examples' ? (
@@ -169,7 +220,7 @@ function PlansDialogContent({ onClose }: { onClose: () => void }) {
       })
       .catch((caught: unknown) => {
         if (active) {
-          setError(caught instanceof Error ? caught.message : 'Не удалось загрузить список планов.');
+          setError(caught instanceof Error ? caught.message : 'Не удалось загрузить расчёты.');
         }
       });
     return () => {
@@ -189,8 +240,8 @@ function PlansDialogContent({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Сохранённые планы"
-      kicker={mode === 'examples' ? 'Локальное рабочее место' : 'Сервер FastAPI'}
+      title="Мои расчёты"
+      kicker={mode === 'examples' ? 'В этом браузере' : 'На сервере калькулятора'}
       size="lg"
       onClose={onClose}
       footer={
@@ -199,16 +250,17 @@ function PlansDialogContent({ onClose }: { onClose: () => void }) {
         </Button>
       }
     >
+      <p className="dialog-text">Эти черновики хранятся отдельно от планов Минфина. Отправить их ведомствам на согласование нельзя.</p>
       {error ? <InfoNote tone="danger">{error}</InfoNote> : null}
       {!plans && !error ? (
         <div className="loading-inline">
           <span className="spinner spinner--small" aria-hidden="true" />
-          Загружаем планы…
+          Загружаем расчёты…
         </div>
       ) : null}
       {plans && plans.length === 0 ? (
         <p className="dialog-text">
-          Сохранённых планов пока нет. Создайте черновик или откройте учебный пример.
+          Сохранённых расчётов пока нет. Создайте черновик или откройте учебный пример.
         </p>
       ) : null}
       {plans && plans.length > 0 ? (
@@ -224,11 +276,11 @@ function PlansDialogContent({ onClose }: { onClose: () => void }) {
                     {plan.name}
                     {isCurrent ? <Badge tone="success">текущий</Badge> : null}
                     {plan.kind === 'cash' ? <Badge tone="gold">касса</Badge> : null}
-                    {caseId ? <Badge tone="info">{caseId}</Badge> : null}
+                    {caseId ? <Badge tone="info">Пример</Badge> : null}
                   </div>
                   <div className="plan-list-meta">
                     {plan.year} г. · версия {plan.revision} · {formatDateTime(plan.updatedAt)}
-                    {caseDefinition ? ` · ${caseDefinition.label}` : ''}
+                    {caseDefinition ? ` · ${caseDefinition.title}` : ''}
                   </div>
                 </div>
                 <Button

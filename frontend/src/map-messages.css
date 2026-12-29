@@ -1,0 +1,176 @@
+.network-messages {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.network-inbox-head {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.network-inbox-title,
+.network-inbox-meta,
+.network-inbox-title h3,
+.network-messages :is(a:not(.network-dialog), button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.network-inbox-title,
+.network-inbox-meta {
+  justify-content: space-between;
+}
+.network-inbox-title h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+}
+.network-inbox-title .desk-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  flex: none;
+}
+.network-inbox-title .desk-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.network-inbox-meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.network-messages :is(a:not(.network-dialog), button) {
+  width: fit-content;
+  color: var(--teal-dark);
+  background: transparent;
+  border: 0;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 32px;
+  padding: 0;
+  gap: 4px;
+}
+.network-inbox-meta button svg {
+  transform: rotate(180deg);
+}
+.network-messages .network-inbox-title .network-action {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--teal-line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+.network-messages :is(button, a):hover {
+  text-decoration: underline;
+}
+.network-messages .network-inbox-title .network-action:hover {
+  background: var(--teal-soft);
+  text-decoration: none;
+}
+.network-messages :is(a, button):focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+.network-inbox-list {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.network-messages .network-dialog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px 12px 8px 16px;
+  text-decoration: none;
+  color: var(--muted);
+}
+.network-messages .network-dialog + .network-dialog {
+  border-top: 1px solid var(--border-soft);
+}
+.network-route {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.network-route strong {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--ink);
+}
+.network-dialog b {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: right;
+}
+.network-dialog svg {
+  color: var(--teal-dark);
+}
+.network-messages .network-dialog:hover,
+.network-messages .network-dialog:focus-visible {
+  background: var(--teal-soft);
+  text-decoration: none;
+}
+.network-messages .network-dialog:hover strong {
+  color: var(--teal-dark);
+}
+.network-inbox-list h4 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  border-block: 1px solid var(--border);
+  background: var(--surface-2);
+  margin: 0;
+  padding: 8px 16px;
+}
+.network-inbox-note {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.network-inbox-empty {
+  padding: 16px;
+  color: var(--muted);
+}
+.network-inbox-empty strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.network-inbox-empty p {
+  margin: 4px 0 8px;
+}
+@media (max-width: 720px) {
+  .network-messages {
+    max-height: 448px;
+  }
+  .network-messages :is(a:not(.network-dialog), button),
+  .network-messages .network-inbox-title .network-action {
+    min-height: 40px;
+  }
+  .network-inbox-title h3 {
+    font-size: 15px;
+  }
+}
+@media (max-width: 374px) {
+  .network-inbox-title {
+    flex-wrap: wrap;
+  }
+}

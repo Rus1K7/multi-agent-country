@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ComponentProps,
   type ReactNode,
 } from 'react';
@@ -374,9 +375,11 @@ export function MoneyBreakdown({
   label?: string;
   defaultOpen?: boolean;
 }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <details className="breakdown" open={defaultOpen}>
-      <summary>{label}</summary>
+    <div className="breakdown">
+      <button type="button" className="text-link" onClick={() => setOpen(true)}>{label} ↗</button>
+      {open && <Modal title={label} onClose={() => setOpen(false)}>
       <div className="breakdown-body">
         {rows.map((row) => (
           <div className="breakdown-row" key={row.label}>
@@ -395,7 +398,8 @@ export function MoneyBreakdown({
         ) : null}
         {footnote ? <p className="breakdown-note">{footnote}</p> : null}
       </div>
-    </details>
+      </Modal>}
+    </div>
   );
 }
 

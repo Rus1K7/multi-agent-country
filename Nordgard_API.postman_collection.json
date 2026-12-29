@@ -1,10 +1,62 @@
 {
   "info": {
     "name": "Nordgard API",
-    "description": "27 запросов Нордгарда: ставка и история (01–08), проекты и факт (09–16), проверки данных (17–22), календарь (23–27).\n\nЗапускайте папки по порядку 01–27: запросы создают учебные записи и передают id, revision и run_id между запросами через переменные коллекции.\nПеременная base_url — адрес API с префиксом /api без завершающего слеша. По умолчанию: http://localhost:8000/api\n\nПроверки выполняются в скриптах Tests. Перед запуском поднимите сервер: docker compose up -d --build",
+    "description": "28 запросов Нордгарда: вход (00), ставка и история (01–08), проекты и факт (09–16), проверки данных (17–22), календарь (23–27).\n\nЗапускайте папки по порядку 00–27: запросы создают учебные записи и передают id, revision и run_id между запросами через переменные коллекции.\nПеременная base_url — адрес API с префиксом /api без завершающего слеша. По умолчанию: http://localhost:8000/api\n\nПроверки выполняются в скриптах Tests. Перед запуском поднимите сервер: docker compose up -d --build\n\nПланы открыты только Минфину. Задайте переменную password — это DEMO_PASSWORD из файла .env (по умолчанию из .env.example). Запрос «00. Вход» сохранит токен для остальных.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "00. Вход",
+      "item": [
+        {
+          "name": "00. Войти как Минфин",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: вход выполнен (если 401, задайте переменную password)', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v2/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v2",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{login}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
     {
       "name": "01–08. Ставка и история",
       "description": "Создание бюджета, два расчёта S1 (8 % и 10 %), отказ при устаревшей revision и чтение первого результата.",
@@ -1275,6 +1327,18 @@
       "value": "http://localhost:8000/api"
     },
     {
+      "key": "login",
+      "value": "minfin"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
       "key": "plan_id_rate",
       "value": ""
     },
@@ -1366,5 +1430,15 @@
       "key": "run_id_cash_gap",
       "value": ""
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  }
 }

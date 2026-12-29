@@ -1,0 +1,117 @@
+views '02 · C4 – компоненты' {
+  // =====================================================================
+  // C3. Frontend – компоненты (основной обзор)
+  // =====================================================================
+  view c3-frontend of nordgard.web {
+    title 'C3 · Frontend – компоненты'
+    order 3
+    description '''
+      **C3. Компоненты веб-интерфейса.**
+
+      Одно React SPA с двумя оболочками:
+      • `Layout` + `AppContext` – рабочее место Минфина первой версии;
+      • `SeatShell` + `sessionStorage` – кабинет ведомства (обмен, знания,
+        показатели, протокол).
+
+      Режимы: `server` – `AppContext` получает данные через `ServerClient`
+      из `/api`; `examples` – через `ExamplesClient`, TypeScript-движок
+      и `localStorage`, без API. Кабинет ведомства всегда работает с `/api/v2`
+      через `exchangeClient` и Bearer-сессию; `HashRouter`, клиенты знаний и
+      каталога, а также граница nginx и `localStorage` вынесены в
+      [[view:c3-frontend-detail|детализацию]].
+      `ChecksPage` всегда проверяет локальный движок.
+
+      Экраны: нажмите **Navigate to view** на группах «Экраны Минфина»
+      и «Экраны ведомств» → [[view:c3-finance-screens|экраны Минфина]] и
+      [[view:c3-seat-screens|экраны ведомств]]. Контейнеры и протоколы –
+      [[view:c2-containers|C2]].
+    '''
+    routing ortho
+    include *
+    exclude router, knowledgeClient, catalogClient, localStorage
+    exclude sharedUi, exchangeUi, knowledgeUi, localData
+    autoLayout LeftRight 140 110
+  }
+
+  // =====================================================================
+  // C3. Frontend – полная детализация компонентов
+  // =====================================================================
+  view c3-frontend-detail {
+    title 'C3 · Frontend – детализация'
+    order 4
+    description '''
+      **C3. Frontend: полная схема компонентов.**
+
+      Дополняет [[view:c3-frontend|основной обзор]]: `HashRouter`, все пять
+      API-клиентов (`ServerClient`, `ExamplesClient`, `exchangeClient`,
+      `knowledgeClient`, `catalogClient`), обе оболочки, состояние и локальный
+      движок. Это полный компонентный состав SPA; экраны – на
+      [[view:c3-finance-screens|экранах Минфина]] и
+      [[view:c3-seat-screens|экранах ведомств]].
+    '''
+    routing ortho
+    include nordgard.web, nordgard.web.router, nordgard.web.financeShell
+    include nordgard.web.seatShell, nordgard.web.financePages, nordgard.web.seatPages
+    include nordgard.web.appContext, nordgard.web.session
+    include nordgard.web.serverClient, nordgard.web.examplesClient
+    include nordgard.web.exchangeClient, nordgard.web.knowledgeClient, nordgard.web.catalogClient
+    include nordgard.web.localEngine, nordgard.web.localStorage
+    include nordgard.edge
+    exclude nordgard.web.sharedUi, nordgard.web.exchangeUi, nordgard.web.knowledgeUi
+    exclude nordgard.web.localData
+    autoLayout LeftRight 160 130
+  }
+
+  // =====================================================================
+  // C3. Frontend – экраны Минфина (каталог экранов)
+  // =====================================================================
+  view c3-finance-screens of nordgard.web.financePages {
+    title 'C3 · Frontend – экраны Минфина'
+    order 5
+    description '''
+      **Семь экранов рабочего места Минфина первой версии.**
+
+      `/overview`, `/budget`, `/obligations`, `/applications`, `/result`,
+      `/history` работают через `AppContext` в режимах server/examples;
+      `/checks` всегда проверяет локальный движок. Вход – сотрудник Минфина.
+
+      Это каталог экранов; состояние, API-клиенты и локальный движок показаны на
+      [[view:c3-frontend|C3 · Frontend]]. Маршруты и ответственность экранов –
+      в `frontend/src/App.tsx` и `frontend/src/pages/`.
+    '''
+    routing ortho
+    include *
+    include nordgard.web.financeShell
+    exclude nordgard.web.appContext, nordgard.web.serverClient
+    exclude nordgard.web.examplesClient, nordgard.web.sharedUi
+    exclude nordgard.web.exchangeUi, nordgard.web.knowledgeUi, nordgard.web.localData
+    autoLayout LeftRight 160 130
+  }
+
+  // =====================================================================
+  // C3. Frontend – экраны ведомств (каталог экранов)
+  // =====================================================================
+  view c3-seat-screens of nordgard.web.seatPages {
+    title 'C3 · Frontend – экраны ведомств'
+    order 6
+    description '''
+      **Четыре экрана кабинета ведомства.**
+
+      `/exchange` – обмен и утверждение, `/knowledge` – граф и нормы,
+      `/indicators` – показатели (только каталоговым ведомствам),
+      `/protocol` – протокол. Работают только с сервером; сессия – своя
+      на вкладку (`sessionStorage`).
+
+      Это каталог экранов; сессия, API-клиенты и оболочка показаны на
+      [[view:c3-frontend|C3 · Frontend]].
+    '''
+    routing ortho
+    include *
+    include nordgard.web.seatShell
+    exclude nordgard.web.session, nordgard.web.exchangeClient
+    exclude nordgard.web.knowledgeClient, nordgard.web.catalogClient
+    exclude nordgard.web.exchangeUi, nordgard.web.knowledgeUi
+    exclude nordgard.web.sharedUi, nordgard.web.localData
+    autoLayout TopBottom 140 120
+  }
+}

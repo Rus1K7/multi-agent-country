@@ -1,0 +1,640 @@
+/* Решение и адресат видны одновременно. На карте тот же маршрут идёт слева направо. */
+.ng-work .review-board.card {
+  padding: 0;
+  overflow: clip;
+  overflow-wrap: anywhere;
+}
+.ng-work .review-board.card .card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-flow: row wrap;
+  gap: 8px;
+  padding: 16px 20px;
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+}
+.review-board .text-link,
+.review-count,
+.review-destination,
+.review-subject,
+.verdict-buttons,
+.review-retry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(266px, 28%, 360px);
+}
+.review-layout .verdict {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 20px;
+  gap: 16px;
+}
+.review-subject,
+.verdict-buttons,
+.review-retry {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.review-board .review-subject h3 {
+  font-size: clamp(20px, 1.65vw, 26px);
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.review-count {
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: var(--success);
+  background: var(--success-soft);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.review-figures,
+.review-caps dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.review-figures {
+  align-items: end;
+}
+.review-figures > div {
+  flex: 1 1 124px;
+  padding-right: 10px;
+}
+.review-board dt,
+.review-caps p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.review-board dd {
+  color: var(--navy);
+  font-weight: 600;
+  font-size: 19px;
+  margin: 2px 0 0;
+  line-height: 1.3;
+}
+.review-caps {
+  padding: 12px 16px;
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+.review-caps dl {
+  margin-top: 8px;
+}
+.review-caps dl > div {
+  flex: 1 1 135px;
+  align-self: end;
+  padding-right: 6px;
+}
+.review-caps dd {
+  font-size: 16px;
+}
+.review-destination,
+.review-retry p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.42;
+  color: var(--ink);
+}
+.review-destination svg {
+  color: var(--teal);
+  flex-shrink: 0;
+}
+.review-mismatch,
+.bad .review-count,
+.review-checks li.bad {
+  color: var(--danger-dark);
+  background: var(--danger-soft);
+}
+.review-mismatch {
+  display: grid;
+  gap: 4px;
+  border-left: 3px solid var(--danger);
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.review-board .return-form {
+  display: grid;
+  gap: 12px;
+}
+.review-route {
+  display: grid;
+  row-gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.review-board > .review-route {
+  padding: 20px 20px;
+}
+.review-route li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+}
+.review-route li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 28px auto -8px 12px;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+.review-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+.review-route .approved .review-dot {
+  color: var(--success);
+  border-color: transparent;
+}
+.review-route .returned .review-dot {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: transparent;
+}
+.review-route .current .review-dot {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.review-route .current .review-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.review-route strong,
+.review-route small {
+  display: block;
+}
+.review-route strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.review-route small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.review-route time {
+  display: block;
+}
+.review-mismatch + .review-route {
+  margin-top: 12px;
+}
+.review-board .review-mismatch + .review-route {
+  margin-top: 0;
+}
+.review-route .current strong,
+.review-route .current {
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+.review-route .returned {
+  color: var(--danger-dark);
+}
+.review-layout .review-route {
+  padding: 20px;
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.review-checks {
+  border-top: 1px solid var(--border);
+  padding: 16px 20px;
+}
+.review-checks h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.review-checks h3 span {
+  margin-left: 10px;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+.review-checks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  column-gap: 20px;
+}
+.review-checks li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  border-top: 1px solid var(--border-soft);
+  padding: 8px 0;
+}
+.review-checks li svg {
+  color: var(--success);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.review-checks li.bad {
+  grid-column: 1/-1;
+  padding-inline: 8px;
+}
+.review-checks li.bad svg {
+  color: inherit;
+}
+.review-checks small {
+  display: block;
+  font-size: 12px;
+}
+@media (min-width: 761px) {
+  :not(.review-layout) > .review-route {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  :not(.review-layout) > .review-route li {
+    padding-right: 12px;
+    gap: 8px;
+  }
+  :not(.review-layout) > .review-route li + li {
+    border-left: 1px solid var(--border);
+    padding-left: 12px;
+  }
+  :not(.review-layout) > .review-route li:not(:last-child)::after {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .review-layout {
+    grid-template-columns: 1fr;
+  }
+  .review-layout .review-route {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 760px) {
+  .ng-work .review-board.card .card-head {
+    padding: 12px 16px;
+  }
+  .ng-work .review-board.card .card-actions {
+    width: auto;
+  }
+  .review-layout .verdict,
+  .review-board .review-route,
+  .review-checks {
+    padding: 16px;
+  }
+  .review-layout .verdict {
+    gap: 12px;
+  }
+  .review-caps {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 510px) {
+  .verdict-buttons .btn {
+    width: 100%;
+  }
+  .review-figures > div {
+    flex-basis: 0;
+    padding-right: 4px;
+  }
+  .review-figures > div:last-child {
+    flex-grow: 1.4;
+  }
+  .review-board dd {
+    font-size: 16px;
+  }
+  .review-board dt {
+    font-size: 12px;
+  }
+  .review-caps dl > div {
+    flex-basis: 50%;
+  }
+}
+
+.plan-work .plan-correction.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.85fr);
+  gap: 16px;
+  align-items: center;
+  padding: 16px 20px;
+}
+.plan-work .plan-correction .card-head,
+.plan-work .plan-correction .field {
+  margin: 0;
+}
+.plan-work .plan-correction .card-subtitle {
+  margin: 4px 0 0;
+}
+.aid-balance {
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+}
+.aid-balance li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--surface-2);
+  padding: 16px;
+}
+.aid-balance dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  text-align: right;
+  margin: 0;
+}
+.aid-balance dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.aid-balance dd {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.aid-balance strong {
+  font-weight: 600;
+}
+.aid-balance dl > div:last-child dd {
+  color: var(--teal-dark);
+}
+.plan-work .table-scroll .data-table.plan-figures :is(td, th) {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 12px 16px;
+  vertical-align: middle;
+}
+.plan-work .table-scroll .data-table.plan-figures thead th {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 13px;
+  background: var(--surface-2);
+}
+.plan-work .table-scroll .data-table.plan-figures th:first-child {
+  text-align: left;
+}
+.plan-work .table-scroll .data-table.plan-figures tbody th {
+  font-weight: 500;
+}
+.plan-work .data-table.plan-figures .muted-text {
+  font-weight: 400;
+  font-size: 12px;
+}
+.plan-work .table-scroll .data-table.plan-figures td {
+  background: var(--surface);
+}
+.plan-work .table-scroll .data-table.plan-figures .is-viewed td {
+  background: var(--teal-soft);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .plan-work .plan-correction.card {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 12px;
+  }
+  .aid-balance dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    text-align: left;
+  }
+  .plan-work .table-scroll .data-table.plan-figures :is(td, th) {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .plan-work .table-scroll .data-table.plan-figures th:first-child {
+    position: sticky;
+    left: 0;
+    min-width: 112px;
+    max-width: 136px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+  }
+}
+
+/* Исполнение подписанной росписи */
+#exec-deviations {
+  scroll-margin-top: 80px;
+}
+.exec-head,
+.exec-actions,
+.exec-role,
+.exec-receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.exec-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.exec-head > div:first-child {
+  flex: 1 1 440px;
+}
+.exec-head h2, .exec-work h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+  margin: 0;
+}
+.exec-head p, .exec-payment p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.exec-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.exec-role {
+  display: inline-flex;
+  color: var(--teal-dark);
+  font-weight: 500;
+  gap: 4px;
+  text-decoration: none;
+}
+.exec-role:hover, .exec-schedule .exec-fill:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.exec-work .plan-sub {
+  margin-bottom: 12px;
+}
+.exec-work .exchange-riskform {
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  gap: 16px;
+}
+.exec-work .card-footer-actions {
+  margin: 0;
+}
+.exec-payment {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.exec-payment-grid {
+  display: grid;
+  grid-template-columns: minmax(216px, 2fr) repeat(3, minmax(132px, 1fr)) minmax(144px, 1.2fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+.exec-payment-grid .field, .exec-work .form-grid .field {
+  min-width: 0;
+}
+.exec-payment-grid .btn {
+  margin-top: 24px;
+}
+.exec-payment p {
+  margin-top: 8px;
+}
+.exec-payment .field-error {
+  color: var(--danger);
+}
+.exec-payment .exec-receipt {
+  color: var(--success);
+  font-weight: 500;
+}
+.exec-payments h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.exec-payments h3 span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.plan-work .exec-payments .table-scroll .data-table.exec-schedule :is(th,td) {
+  padding: 8px 12px;
+}
+.exec-schedule td span, .exec-schedule th span {
+  color: var(--muted);
+}
+.exec-schedule .exec-fill {
+  padding: 4px;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  border: 0;
+  color: var(--teal-dark);
+  font-variant-numeric: tabular-nums;
+}
+.exec-schedule .exec-fill span {
+  color: inherit;
+}
+.plan-work .table-scroll .data-table.exec-schedule td.picked {
+  background: var(--teal-soft);
+}
+@media (max-width: 1120px) {
+  .exec-payment-grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .exec-work .plan-sub {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exec-work .plan-sub button {
+    font-size: 13px;
+  }
+  .exec-head {
+    padding: 16px;
+  }
+  .exec-payment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exec-payment-grid > :first-child, .exec-payment-grid > .btn {
+    grid-column: 1/-1;
+  }
+  .exec-payment-grid .btn {
+    margin-top: 0;
+  }
+  .plan-work .exec-work .table-scroll :is(.exec-schedule, .exec-facts, .exec-claims) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .exec-work :is(.exec-schedule, .exec-facts, .exec-claims) thead {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .exec-work :is(.exec-schedule, .exec-facts, .exec-claims) :is(tbody,tr) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-work .exec-work .table-scroll :is(.exec-schedule, .exec-facts, .exec-claims) tbody th:first-child {
+    background: var(--surface-2);
+    position: static;
+    width: auto;
+    max-width: none;
+    padding: 12px;
+  }
+  .plan-work .exec-work .table-scroll td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    white-space: normal;
+    gap: 4px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+  .exec-work td[data-label]::before {
+    content: attr(data-label);
+    margin-right: auto;
+    color: var(--muted);
+  }
+}

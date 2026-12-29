@@ -21,16 +21,7 @@ import { statusLabel } from '../lib/engine';
 import type { FactInput, Run } from '../types';
 
 export default function HistoryPage() {
-  const {
-    currentPlan,
-    runs,
-    latestRun,
-    api,
-    calculate,
-    copyRun,
-    isBusy,
-    isRunning,
-  } = useApp();
+  const { currentPlan, runs, latestRun, api, calculate, copyRun, isBusy, isRunning } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const runParam = searchParams.get('run');
   const factParam = searchParams.get('fact');
@@ -74,8 +65,7 @@ export default function HistoryPage() {
     let active = true;
     setDetailLoading(true);
     setDetailError(null);
-    const load =
-      latestRun?.id === runParam ? Promise.resolve(latestRun) : api.getRun(runParam);
+    const load = latestRun?.id === runParam ? Promise.resolve(latestRun) : api.getRun(runParam);
     load
       .then((run) => {
         if (!active) return;
@@ -168,9 +158,7 @@ export default function HistoryPage() {
       });
     };
     push('Общий лимит', formatMoney(left.result.commonLimit), formatMoney(right.result.commonLimit));
-    const codes = Array.from(
-      new Set([...left.scenarioCodes, ...right.scenarioCodes]),
-    );
+    const codes = Array.from(new Set([...left.scenarioCodes, ...right.scenarioCodes]));
     for (const code of codes) {
       if (left.result.limits[code] === undefined && right.result.limits[code] === undefined) continue;
       push(
@@ -179,7 +167,11 @@ export default function HistoryPage() {
         right.result.limits[code] ? formatMoney(right.result.limits[code]) : '—',
       );
     }
-    push('Выбранные проекты', left.result.selected.join(' + ') || '—', right.result.selected.join(' + ') || '—');
+    push(
+      'Выбранные проекты',
+      left.result.selected.join(' + ') || '—',
+      right.result.selected.join(' + ') || '—',
+    );
     push(
       'Худший чистый эффект',
       left.result.worstEffect !== null ? formatSignedMoney(left.result.worstEffect) : '—',
@@ -238,7 +230,7 @@ export default function HistoryPage() {
         />
         <EmptyState
           icon="history"
-          title="Нет плана"
+          title="Нет черновика расчёта"
           description="Откройте учебный пример или создайте черновик на обзоре — после первого расчёта история появится здесь."
           actions={
             <Link to="/overview" className="btn btn--primary btn--md">
@@ -256,11 +248,6 @@ export default function HistoryPage() {
         <PageHeader
           title="История"
           description="Сохранённые запуски, сравнение версий и фактические показатели."
-          actions={
-            <Button size="sm" onClick={() => void calculate()} disabled={isBusy}>
-              {isRunning ? 'Расчёт…' : 'Рассчитать'}
-            </Button>
-          }
         />
         <EmptyState
           icon="history"
@@ -280,11 +267,10 @@ export default function HistoryPage() {
     <>
       <PageHeader
         title="История"
-        description={`${runs.length} ${pluralRu(runs.length, 'запуск', 'запуска', 'запусков')} текущего плана. Снимки входов и результатов сохраняются; для правок создаётся копия.`}
-        actions={
-          <Button size="sm" onClick={() => void calculate()} disabled={isBusy}>
-            {isRunning ? 'Расчёт…' : 'Новый запуск'}
-          </Button>
+        description={
+          runs.length < 2
+            ? 'После следующего расчёта вы сможете сравнить результаты'
+            : 'Отметьте два расчёта, чтобы сравнить условия и результаты'
         }
       />
 
@@ -327,105 +313,96 @@ export default function HistoryPage() {
         </Card>
       ) : null}
 
-      <Card>
-        <CardHead
-          title="Запуски"
-          kicker="Снимки и сравнение"
-          actions={
-            <>
-              <Badge tone={selectedIds.length === 2 ? 'info' : 'neutral'}>
-                Выбрано для сравнения: {selectedIds.length} из 2
-              </Badge>
-              <Button
-                size="sm"
-                onClick={() => setCompareRequested(true)}
-                disabled={selectedIds.length !== 2 || isBusy}
-              >
-                Сравнить
-              </Button>
-            </>
-          }
-        />
-        <div className="history-list">
-          {runs.map((run) => {
-            const checked = selectedIds.includes(run.id);
-            const canSelect = checked || selectedIds.length < 2;
-            const isDetail = detailRun?.id === run.id;
-            return (
-              <article key={run.id} className={`history-run ${isDetail ? 'is-detail' : ''}`}>
-                <div className="history-run-select">
-                  <label className="checkbox-inline">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(event) => toggleSelect(run.id, event.target.checked)}
-                      disabled={!canSelect || isBusy}
-                      aria-label={`Выбрать расчёт № ${run.id} для сравнения`}
-                    />
-                  </label>
-                </div>
-                <div className="history-run-main">
-                  <div className="history-run-title">
-                    <strong>Расчёт № {run.id}</strong>
-                    <StatusBadge status={run.status} />
-                    {run.label ? <Badge tone="info">{run.label}</Badge> : null}
-                    {run.factsCount ? <Badge tone="success">фактов: {run.factsCount}</Badge> : null}
+      {!compareRequested && (
+        <Card>
+          <CardHead
+            title={`Расчёты по плану · ${runs.length}`}
+            actions={
+              <>
+                <Badge tone={selectedIds.length === 2 ? 'info' : 'neutral'}>
+                  Выбрано для сравнения: {selectedIds.length} из 2
+                </Badge>
+                <Button
+                  size="sm"
+                  onClick={() => setCompareRequested(true)}
+                  disabled={selectedIds.length !== 2 || isBusy}
+                >
+                  Сравнить
+                </Button>
+              </>
+            }
+          />
+          <div className="history-list">
+            {runs.map((run) => {
+              const checked = selectedIds.includes(run.id);
+              const canSelect = checked || selectedIds.length < 2;
+              const isDetail = detailRun?.id === run.id;
+              return (
+                <article key={run.id} className={`history-run ${isDetail ? 'is-detail' : ''}`}>
+                  <div className="history-run-select">
+                    <label className="checkbox-inline">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(event) => toggleSelect(run.id, event.target.checked)}
+                        disabled={!canSelect || isBusy}
+                        aria-label={`Выбрать расчёт № ${run.id} для сравнения`}
+                      />
+                    </label>
                   </div>
-                  <div className="history-run-meta">
-                    <span>{formatDateTime(run.createdAt)}</span>
-                    <span>версия {run.revision}</span>
-                    <span>
-                      сценарии:{' '}
-                      {run.scenarioCodes.length > 0 ? run.scenarioCodes.join(', ') : '—'}
-                    </span>
+                  <div className="history-run-main">
+                    <div className="history-run-title">
+                      <strong>Расчёт № {run.id}</strong>
+                      <StatusBadge status={run.status} />
+                      {run.label ? <Badge tone="info">{run.label}</Badge> : null}
+                      {run.factsCount ? <Badge tone="success">фактов: {run.factsCount}</Badge> : null}
+                    </div>
+                    <div className="history-run-meta">
+                      <span>{formatDateTime(run.createdAt)}</span>
+                      <span>версия {run.revision}</span>
+                      <span>
+                        сценарии: {run.scenarioCodes.length > 0 ? run.scenarioCodes.join(', ') : '—'}
+                      </span>
+                    </div>
+                    <div className="history-run-values">
+                      <span>
+                        <small>Лимит</small>
+                        <strong>{run.commonLimit ? formatMoney(run.commonLimit) : '—'}</strong>
+                      </span>
+                      <span>
+                        <small>Выбрано</small>
+                        <strong>{run.selected.length > 0 ? run.selected.join(' + ') : '—'}</strong>
+                      </span>
+                      <span>
+                        <small>Худший эффект</small>
+                        <strong>
+                          {run.worstEffect !== null && run.worstEffect !== undefined
+                            ? formatSignedMoney(run.worstEffect)
+                            : '—'}
+                        </strong>
+                      </span>
+                    </div>
                   </div>
-                  <div className="history-run-values">
-                    <span>
-                      <small>Лимит</small>
-                      <strong>{run.commonLimit ? formatMoney(run.commonLimit) : '—'}</strong>
-                    </span>
-                    <span>
-                      <small>Выбрано</small>
-                      <strong>{run.selected.length > 0 ? run.selected.join(' + ') : '—'}</strong>
-                    </span>
-                    <span>
-                      <small>Худший эффект</small>
-                      <strong>
-                        {run.worstEffect !== null && run.worstEffect !== undefined
-                          ? formatSignedMoney(run.worstEffect)
-                          : '—'}
-                      </strong>
-                    </span>
-                  </div>
-                </div>
-                <div className="history-run-actions">
-                  <Link to={`/result?run=${run.id}`} className="btn btn--secondary btn--sm">
-                    Открыть
-                  </Link>
-                  {currentPlan.kind !== 'cash' ? (
-                    <Link to={`/history?run=${run.id}&fact=1`} className="btn btn--ghost btn--sm">
-                      Внести факт
+                  <div className="history-run-actions">
+                    <Link to={`/result?run=${run.id}`} className="btn btn--secondary btn--sm">
+                      Открыть
                     </Link>
-                  ) : null}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void copyRun(run.id)}
-                    disabled={isBusy}
-                  >
-                    <Icon name="copy" size={15} />
-                    Копия
-                  </Button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-        <p className="field-hint">
-          Отметьте два расчёта и нажмите «Сравнить». Отличия входных параметров, лимитов, выбора и
-          эффекта будут подсвечены.
-        </p>
-      </Card>
+                    {currentPlan.kind !== 'cash' ? (
+                      <Link to={`/history?run=${run.id}&fact=1`} className="btn btn--ghost btn--sm">
+                        Внести факт
+                      </Link>
+                    ) : null}
+                    <Button variant="ghost" size="sm" onClick={() => void copyRun(run.id)} disabled={isBusy}>
+                      <Icon name="copy" size={16} />
+                      Копия
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {compareRequested ? (
         <Card className="compare-panel">
@@ -434,7 +411,7 @@ export default function HistoryPage() {
             kicker={compareRuns ? `№ ${compareRuns[0]?.id} и № ${compareRuns[1]?.id}` : 'Загружаем'}
             actions={
               <Button variant="ghost" size="sm" onClick={() => setCompareRequested(false)}>
-                Скрыть
+                К списку расчётов
               </Button>
             }
           />
@@ -463,7 +440,7 @@ export default function HistoryPage() {
                           <span className="diff-label">{item.label}</span>
                           <span className="diff-values">
                             <span>{item.before}</span>
-                            <Icon name="arrow" size={14} />
+                            <Icon name="arrow" size={16} />
                             <strong>{item.after}</strong>
                           </span>
                         </li>

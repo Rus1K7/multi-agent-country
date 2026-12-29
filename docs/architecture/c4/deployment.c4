@@ -1,0 +1,73 @@
+// Фактическая схема развёртывания по docker-compose.yml.
+// Docker-сервисы: db, backend, frontend; tests и postman – профиль tests.
+// C4-контейнер web исполняется в браузере; Docker-сервис frontend – это nginx.
+
+deployment {
+  userPlace = environment 'Рабочее место пользователя' {
+    description 'Рабочий компьютер с браузером; в нём исполняется React SPA.'
+
+    browser = browserNode 'Браузер пользователя' {
+      technology 'Chrome / Edge / Firefox; HashRouter'
+      description 'Загружает SPA с nginx по HTTP :5173 и выполняет React-код локально.'
+      spa = instanceOf nordgard.web
+    }
+  }
+
+  dockerHost = environment 'Docker host (127.0.0.1)' {
+    description 'Локальный Docker Engine; все сервисы Compose опубликованы только на loopback.'
+
+    compose = host 'Docker Compose' {
+      description 'Проект Compose: три рабочих сервиса и два one-off профиля tests.'
+
+      composeNetwork = networkZone 'default-сеть Compose (bridge)' {
+        description 'Явных сетей в Compose нет; сервисы общаются по DNS-именам db, backend, frontend. Наружу – только 127.0.0.1.'
+
+        frontend = containerRuntime 'frontend' {
+          technology 'nginx:stable-alpine; 127.0.0.1:5173 → :80'
+          description 'Стадия сборки – node:24-alpine + pnpm; runtime – nginx. Отдаёт статику SPA и проксирует /api/ на backend:8000. Healthcheck не задан.'
+          edgeInst = instanceOf nordgard.edge
+        }
+
+        backend = containerRuntime 'backend' {
+          technology 'python:3.11-slim; uvicorn :8000; 127.0.0.1:8000 → :8000'
+          description 'Один процесс Uvicorn/FastAPI и daemon-поток Worker; миграции и demo-пользователи создаются в lifespan. Healthcheck – /api/health.'
+          apiInst = instanceOf nordgard.backend
+        }
+
+        db = containerRuntime 'db' {
+          technology 'postgres:15-alpine; 127.0.0.1:5433 → :5432'
+          description 'Единственное persistent-хранилище. Healthcheck pg_isready; данные – в named volume pgdata.'
+          dbInst = instanceOf nordgard.db
+        }
+
+        tests = containerRuntime 'tests' {
+          technology 'образ backend; pytest; профиль tests'
+          description 'One-off: docker compose run --rm tests. Создаёт временную БД и удаляет её; монтирует репозиторий read-only в /repo.'
+        }
+
+        postman = containerRuntime 'postman' {
+          technology 'postman/newman:alpine; профиль tests'
+          description 'One-off: docker compose run --rm postman. Прогоняет коллекцию по http://backend:8000/api; монтирует репозиторий read-only в /etc/newman.'
+        }
+      }
+
+      pgdata = volumeNode 'pgdata' {
+        technology 'named volume: pgdata'
+        description 'Том PostgreSQL /var/lib/postgresql/data. Таблицы создаёт и обновляет backend при старте; том переживает остановку контейнеров.'
+      }
+    }
+  }
+
+  dockerHost.compose.composeNetwork.tests -[sql]-> dockerHost.compose.composeNetwork.db.dbInst 'SQL' {
+    #container
+    technology 'PostgreSQL'
+  }
+  dockerHost.compose.composeNetwork.postman -[http]-> dockerHost.compose.composeNetwork.backend.apiInst 'HTTP /api :8000' {
+    #container
+    technology 'Newman; http://backend:8000/api'
+  }
+  dockerHost.compose.composeNetwork.db.dbInst -[sql]-> dockerHost.compose.pgdata 'pgdata' {
+    #container
+    technology 'volume'
+  }
+}

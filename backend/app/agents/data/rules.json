@@ -1,0 +1,1350 @@
+{
+  "version": 8,
+  "rules": [
+    {
+      "code": "H01",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "obligation",
+      "trigger": "risk.detected",
+      "all": [{"op": "lt", "left": "base", "right": "minimum"}],
+      "then": [{"action": "derive", "field": "deficit", "subtract": ["minimum", "base"]}],
+      "explain": "Охват $base ниже минимума $minimum. Дефицит — $deficit.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
+      "math_ref": "β4 (10)",
+      "tests": ["M04"]
+    },
+    {
+      "code": "H02",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "evidence",
+      "trigger": "risk.detected",
+      "all": [
+        {"op": "exists", "field": "deficit"},
+        {"op": "eq", "field": "depends_on_reserve", "value": true},
+        {"op": "missing", "field": "guaranteed"}
+      ],
+      "then": [
+        {"action": "derive", "field": "health_admission", "value": "unknown"},
+        {"action": "emit", "type": "guarantee.request", "recipient": "SCIENCE"}
+      ],
+      "explain": "Проект $project_code зависит от резервного порядка, гарантия неизвестна. Запрошена сводная гарантия не ниже $minimum. До ответа проект не допускается.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
+      "math_ref": "β4 (10)",
+      "tests": ["M04"]
+    },
+    {
+      "code": "H03",
+      "version": 2,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "obligation",
+      "trigger": "guarantee.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_unit", "same_territory", "confirmation"],
+      "all": [
+        {"op": "eq", "field": "confirmation", "value": "confirmed"},
+        {"op": "gte", "left": "guaranteed", "right": "minimum"}
+      ],
+      "then": [
+        {"action": "derive", "field": "health_admission", "value": "allowed"},
+        {
+          "action": "emit",
+          "type": "admission.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "health_admission"}
+        }
+      ],
+      "explain": "Гарантия $guaranteed ≥ минимума $minimum, подтверждение $evidence_code действует. Проект $project_code прошёл медицинскую проверку.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
+      "math_ref": "β4 (10)",
+      "tests": ["M04", "M05", "M06", "M09"]
+    },
+    {
+      "code": "H04",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "obligation",
+      "trigger": "guarantee.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_unit", "same_territory", "confirmation"],
+      "all": [
+        {"op": "eq", "field": "confirmation", "value": "confirmed"},
+        {"op": "lt", "left": "guaranteed", "right": "minimum"}
+      ],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["minimum", "guaranteed"]},
+        {"action": "derive", "field": "health_admission", "value": "denied"},
+        {
+          "action": "emit",
+          "type": "admission.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "health_admission"}
+        }
+      ],
+      "explain": "Гарантия $guaranteed ниже минимума $minimum, не хватает $shortage. Подтверждение $evidence_code. Проект $project_code не допущен.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
+      "math_ref": "β4 (10)",
+      "tests": ["M06"]
+    },
+    {
+      "code": "H05",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "evidence",
+      "trigger": "guarantee.unknown",
+      "requires": ["valid_sender", "same_revision"],
+      "all": [{"op": "exists", "field": "reason_code"}],
+      "then": [{"action": "derive", "field": "health_admission", "value": "unknown"}],
+      "explain": "Подтверждения по проекту $project_code пока нет ($reason_code). Нет ответа — нет согласия, ожидание продолжается.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
+      "math_ref": "β4 (10)",
+      "tests": ["M04"]
+    },
+    {
+      "code": "H06",
+      "version": 1,
+      "owner": "HEALTH",
+      "applies_to": "check_guarantee",
+      "level": "obligation",
+      "trigger": "risk.detected",
+      "all": [{"op": "gte", "left": "base", "right": "minimum"}],
+      "then": [
+        {"action": "derive", "field": "health_admission", "value": "allowed"},
+        {
+          "action": "emit",
+          "type": "admission.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "health_admission", "guaranteed": "base"}
+        }
+      ],
+      "explain": "Охват $base без проекта не ниже минимума $minimum. Гарантия от резерва проекта $project_code не требуется.",
+      "basis_code": "NG-HEALTH-01",
+      "basis": "Гарантированный охват наблюдением: не меньше 9 000 пациентов.",
+      "math_ref": "β4 (10)",
+      "tests": []
+    },
+    {
+      "code": "S01",
+      "version": 1,
+      "owner": "SCIENCE",
+      "applies_to": "check_guarantee",
+      "level": "evidence",
+      "trigger": ["guarantee.request", "evidence.recorded"],
+      "all": [
+        {"op": "eq", "field": "confirmation", "value": "confirmed"},
+        {"op": "exists", "field": "guaranteed"},
+        {"op": "exists", "field": "evidence_code"}
+      ],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "sent"},
+        {"action": "emit", "type": "guarantee.response", "recipient": "HEALTH", "valid_until": "evidence_valid_until"}
+      ],
+      "explain": "Резерв по проекту $project_code подтверждён документом $evidence_code. Передана сводная гарантия $guaranteed.",
+      "basis_code": "NG-DATA-01",
+      "basis": "Минимум сведений в обмене: передаются итоговое число, срок и код документа.",
+      "math_ref": "β4 (10)",
+      "tests": ["M05", "M06"]
+    },
+    {
+      "code": "S02",
+      "version": 1,
+      "owner": "SCIENCE",
+      "applies_to": "check_guarantee",
+      "level": "evidence",
+      "trigger": "guarantee.request",
+      "all": [{"op": "missing", "field": "guaranteed"}],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "awaiting_evidence"},
+        {"action": "emit", "type": "guarantee.unknown", "recipient": "HEALTH", "payload": {"reason_code": "answer"}}
+      ],
+      "explain": "Действующего подтверждения резерва по проекту $project_code нет. Вопрос передан сотруднику ведомства.",
+      "basis_code": "NG-DATA-01",
+      "basis": "Минимум сведений в обмене: передаются итоговое число, срок и код документа.",
+      "math_ref": "β4 (10)",
+      "tests": ["M04"]
+    },
+    {
+      "code": "F00",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "evidence",
+      "trigger": "process.started",
+      "all": [{"op": "exists", "field": "profile"}],
+      "then": [{"action": "recalculate"}],
+      "explain": "Процесс начат, профиль $profile. Отбор идёт среди подтверждённых заявок.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β5 (11)",
+      "tests": ["M04"]
+    },
+    {
+      "code": "F01",
+      "version": 2,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "evidence",
+      "trigger": "admission.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [
+        {"action": "derive", "field": "admission", "from": "decision"},
+        {"action": "derive", "field": "confirmed_guarantee", "from": "guaranteed"},
+        {"action": "recalculate"}
+      ],
+      "explain": "Получено решение по проекту $project_code: $decision, правило $rule_code. Отбор повторяется.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β5 (11)",
+      "tests": ["M05", "M06"]
+    },
+    {
+      "code": "F02",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "check_source",
+      "level": "obligation",
+      "trigger": "project.submitted",
+      "all": [{"op": "exists", "field": "source_code"}, {"op": "exists", "field": "purpose"}],
+      "then": [{"action": "emit", "type": "source.request", "recipient": "TREASURY"}],
+      "explain": "Проект $project_code хочет использовать источник $source_code на цель «$purpose». Запрошено разрешение Казначейства.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "F03",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "source.decision",
+      "requires": ["valid_sender", "same_revision", "unexpired"],
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "source", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Казначейство решило по источнику проекта $project_code: $decision, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "F04",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "source.unknown",
+      "requires": ["valid_sender", "same_revision"],
+      "all": [{"op": "exists", "field": "reason_code"}],
+      "then": [{"action": "derive", "field": "source", "value": "unknown"}, {"action": "recalculate"}],
+      "explain": "Перечня целей источника $source_code пока нет. Проект $project_code ждёт разрешения.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "F05",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "readiness.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "readiness", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Готовность проекта $project_code: $decision, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β4 (10)",
+      "tests": ["M21", "M41"]
+    },
+    {
+      "code": "F06",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "joint.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "joint_choice", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Совместный выбор $project_code и $other_project: $decision, правило $rule_code. Оба проекта остаются кандидатами.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β4 (10)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "K01",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_source",
+      "level": "obligation",
+      "trigger": ["source.request", "evidence.recorded"],
+      "all": [{"op": "not_in", "left": "purpose", "right": "allowed_purposes"}],
+      "then": [
+        {"action": "derive", "field": "source_permission", "value": "denied"},
+        {
+          "action": "emit",
+          "type": "source.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "source_permission"}
+        }
+      ],
+      "explain": "Источник $source_code не разрешает цель «$purpose». В перечне: $allowed_purposes.",
+      "basis_code": "NG-SRC-01",
+      "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "K02",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_source",
+      "level": "obligation",
+      "trigger": ["source.request", "evidence.recorded"],
+      "all": [{"op": "in", "left": "purpose", "right": "allowed_purposes"}],
+      "then": [
+        {"action": "derive", "field": "source_permission", "value": "allowed"},
+        {
+          "action": "emit",
+          "type": "source.decision",
+          "recipient": "FINANCE",
+          "payload": {"decision": "source_permission"}
+        }
+      ],
+      "explain": "Источник $source_code разрешает цель «$purpose».",
+      "basis_code": "NG-SRC-01",
+      "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "K03",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_source",
+      "level": "obligation",
+      "trigger": "source.request",
+      "all": [{"op": "missing", "field": "allowed_purposes"}],
+      "then": [
+        {"action": "derive", "field": "source_permission", "value": "awaiting_evidence"},
+        {
+          "action": "emit",
+          "type": "source.unknown",
+          "recipient": "FINANCE",
+          "payload": {"reason_code": "source_permission"}
+        }
+      ],
+      "explain": "Перечня целей источника $source_code нет. Отсутствие перечня — не разрешение, вопрос передан сотруднику.",
+      "basis_code": "NG-SRC-01",
+      "basis": "NG-SRC-01: источник расходуется только на цели из утверждённого закрытого перечня.",
+      "math_ref": "β4 (10)",
+      "tests": ["M10"]
+    },
+    {
+      "code": "E01",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.suspected",
+      "all": [{"op": "eq", "left": "group_code", "right": "own_group"}],
+      "then": [
+        {"action": "derive", "field": "joint_choice", "value": "unknown"},
+        {"action": "emit", "type": "overlap.request", "recipient": "LABOUR"}
+      ],
+      "explain": "Проекты $project_code и $other_project набирают одну группу $group_code на период $period. Запрошена проверка пересечения.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "E02",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [{"op": "eq", "field": "overlap", "value": true}],
+      "then": [{"action": "derive", "field": "joint_choice", "value": "denied"}],
+      "explain": "Минтруд подтвердил пересечение: $people человек. Вместе $project_code и $other_project выбирать нельзя, по отдельности можно.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "E03",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [{"op": "eq", "field": "overlap", "value": false}],
+      "then": [{"action": "derive", "field": "joint_choice", "value": "allowed"}],
+      "explain": "Пересечения группы $group_code нет. Проекты $project_code и $other_project можно выбрать вместе.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "E04",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.unknown",
+      "requires": ["valid_sender", "same_revision"],
+      "all": [{"op": "exists", "field": "reason_code"}],
+      "then": [{"action": "derive", "field": "joint_choice", "value": "unknown"}],
+      "explain": "Минтруд ещё не проверил группу $group_code. Ожидание продолжается.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "L01",
+      "version": 1,
+      "owner": "LABOUR",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": ["overlap.request", "evidence.recorded"],
+      "all": [{"op": "eq", "field": "overlap", "value": true}, {"op": "exists", "field": "people"}],
+      "then": [
+        {"action": "derive", "field": "joint_choice", "value": "denied"},
+        {"action": "emit", "type": "overlap.response", "recipient": "EDU"},
+        {"action": "emit", "type": "joint.decision", "recipient": "FINANCE", "payload": {"decision": "joint_choice"}}
+      ],
+      "explain": "Группа $group_code общая: $people человек. Одни и те же люди не засчитываются дважды, совместный выбор $project_code и $other_project запрещён.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "L02",
+      "version": 1,
+      "owner": "LABOUR",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": ["overlap.request", "evidence.recorded"],
+      "all": [{"op": "eq", "field": "overlap", "value": false}, {"op": "exists", "field": "people"}],
+      "then": [
+        {"action": "derive", "field": "joint_choice", "value": "allowed"},
+        {"action": "emit", "type": "overlap.response", "recipient": "EDU"},
+        {"action": "emit", "type": "joint.decision", "recipient": "FINANCE", "payload": {"decision": "joint_choice"}}
+      ],
+      "explain": "Пересечения группы $group_code не найдено. Совместный выбор $project_code и $other_project разрешён.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "L03",
+      "version": 1,
+      "owner": "LABOUR",
+      "applies_to": "check_overlap",
+      "level": "obligation",
+      "trigger": "overlap.request",
+      "all": [{"op": "missing", "field": "overlap"}],
+      "then": [
+        {"action": "derive", "field": "joint_choice", "value": "awaiting_evidence"},
+        {"action": "emit", "type": "overlap.unknown", "recipient": "EDU", "payload": {"reason_code": "joint_choice"}}
+      ],
+      "explain": "Группа $group_code ещё не сверена. Вопрос передан сотруднику.",
+      "basis_code": "NG-UNIQ-01",
+      "basis": "Один получатель учитывается один раз.",
+      "math_ref": "β3 (8)",
+      "tests": ["M07"]
+    },
+    {
+      "code": "C01",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_resource",
+      "level": "obligation",
+      "trigger": "resource.check",
+      "all": [{"op": "gte", "left": "confirmed", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "readiness", "value": "allowed"},
+        {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
+      ],
+      "explain": "Проекту $project_code нужно $required, подтверждено $confirmed ($resource_name). Мощности хватает.",
+      "basis_code": "NG-CAP-01",
+      "basis": "Проект запускается только при подтверждённой мощности.",
+      "math_ref": "α5 (5)",
+      "tests": ["M21", "M41"]
+    },
+    {
+      "code": "C02",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_resource",
+      "level": "obligation",
+      "trigger": "resource.check",
+      "all": [{"op": "lt", "left": "confirmed", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["required", "confirmed"]},
+        {"action": "derive", "field": "readiness", "value": "denied"},
+        {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
+      ],
+      "explain": "Проекту $project_code нужно $required, подтверждено $confirmed ($resource_name). Не хватает $shortage, запускать нельзя.",
+      "basis_code": "NG-CAP-01",
+      "basis": "Проект запускается только при подтверждённой мощности.",
+      "math_ref": "α5 (5)",
+      "tests": ["M21", "M41"]
+    },
+    {
+      "code": "C03",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_resource",
+      "level": "obligation",
+      "trigger": "resource.check",
+      "all": [{"op": "missing", "field": "confirmed"}],
+      "then": [
+        {"action": "derive", "field": "readiness", "value": "unknown"},
+        {"action": "emit", "type": "readiness.decision", "recipient": "FINANCE", "payload": {"decision": "readiness"}}
+      ],
+      "explain": "Мощность для проекта $project_code не подтверждена. Нужно разрешённое подтверждение.",
+      "basis_code": "NG-CAP-01",
+      "basis": "Проект запускается только при подтверждённой мощности.",
+      "math_ref": "α5 (5)",
+      "tests": ["M41"]
+    },
+    {
+      "code": "J01",
+      "version": 1,
+      "owner": "COURTS",
+      "applies_to": "check_supply",
+      "level": "obligation",
+      "trigger": "supply.check",
+      "all": [{"op": "exists", "field": "disputes"}, {"op": "exists", "field": "cases"}],
+      "then": [{"action": "emit", "type": "dispute.statistics", "recipient_from": "manager"}],
+      "explain": "Передана сводка за $period: $disputes споров о поставках из $cases дел. Сведений о делах и сторонах в ней нет.",
+      "basis_code": "NG-SUPPLY-01",
+      "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
+      "math_ref": "β1",
+      "tests": ["M20"]
+    },
+    {
+      "code": "E05",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_supply",
+      "level": "obligation",
+      "trigger": "dispute.statistics",
+      "all": [{"op": "share_over", "part": "disputes", "whole": "cases", "right": "dispute_threshold_pct"}],
+      "then": [
+        {"action": "derive", "field": "supply", "value": "unknown"},
+        {"action": "emit", "type": "supply.request", "recipient_from": "supplier"}
+      ],
+      "explain": "Споров о поставках $disputes из $cases, это больше порога $dispute_threshold_pct %. Поставщика спросили о сроке. До ответа ничего не списывается и смета не меняется.",
+      "basis_code": "NG-SUPPLY-01",
+      "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
+      "math_ref": "β1",
+      "tests": ["M20"]
+    },
+    {
+      "code": "E06",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_supply",
+      "level": "obligation",
+      "trigger": "dispute.statistics",
+      "all": [{"op": "share_within", "part": "disputes", "whole": "cases", "right": "dispute_threshold_pct"}],
+      "then": [
+        {"action": "derive", "field": "supply", "value": "allowed"},
+        {"action": "emit", "type": "supply.decision", "recipient": "FINANCE", "payload": {"decision": "supply"}}
+      ],
+      "explain": "Споров о поставках $disputes из $cases, это не больше порога $dispute_threshold_pct %. Дополнительный вопрос поставщику не нужен.",
+      "basis_code": "NG-SUPPLY-01",
+      "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
+      "math_ref": "β1",
+      "tests": ["M20"]
+    },
+    {
+      "code": "E07",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_supply",
+      "level": "obligation",
+      "trigger": "supply.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [{"op": "lte", "left": "delivery_date", "right": "needed_by"}],
+      "then": [
+        {"action": "derive", "field": "supply", "value": "allowed"},
+        {"action": "emit", "type": "supply.decision", "recipient": "FINANCE", "payload": {"decision": "supply"}}
+      ],
+      "explain": "Поставщик подтвердил поставку $delivery_date, нужна к $needed_by. Проект $project_code можно запускать в срок.",
+      "basis_code": "NG-SUPPLY-01",
+      "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
+      "math_ref": "β1",
+      "tests": ["M20"]
+    },
+    {
+      "code": "E08",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_supply",
+      "level": "obligation",
+      "trigger": "supply.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [{"op": "gt", "left": "delivery_date", "right": "needed_by"}],
+      "then": [
+        {"action": "derive", "field": "supply", "value": "denied"},
+        {"action": "emit", "type": "supply.decision", "recipient": "FINANCE", "payload": {"decision": "supply"}}
+      ],
+      "explain": "Поставка задержится до $delivery_date, а нужна к $needed_by. Проект $project_code с прежним сроком не допущен, срок нужно обновить.",
+      "basis_code": "NG-SUPPLY-01",
+      "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
+      "math_ref": "β1",
+      "tests": ["M20"]
+    },
+    {
+      "code": "E09",
+      "version": 1,
+      "owner": "EDU",
+      "applies_to": "check_supply",
+      "level": "obligation",
+      "trigger": "supply.unknown",
+      "requires": ["valid_sender", "same_revision"],
+      "all": [{"op": "exists", "field": "reason_code"}],
+      "then": [{"action": "derive", "field": "supply", "value": "unknown"}],
+      "explain": "Поставщик ещё не ответил о сроке для проекта $project_code. Ожидание продолжается.",
+      "basis_code": "NG-SUPPLY-01",
+      "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
+      "math_ref": "β1",
+      "tests": ["M20"]
+    },
+    {
+      "code": "G01",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_supply",
+      "level": "obligation",
+      "trigger": ["supply.request", "evidence.recorded"],
+      "all": [{"op": "exists", "field": "delivery_date"}, {"op": "exists", "field": "evidence_code"}],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "sent"},
+        {"action": "emit", "type": "supply.response", "recipient": "EDU", "valid_until": "evidence_valid_until"}
+      ],
+      "explain": "Срок поставки для проекта $project_code подтверждён документом $evidence_code: $delivery_date.",
+      "basis_code": "NG-SUPPLY-01",
+      "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
+      "math_ref": "β1",
+      "tests": ["M20"]
+    },
+    {
+      "code": "G02",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_supply",
+      "level": "obligation",
+      "trigger": "supply.request",
+      "all": [{"op": "missing", "field": "delivery_date"}],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "awaiting_evidence"},
+        {"action": "emit", "type": "supply.unknown", "recipient": "EDU", "payload": {"reason_code": "answer"}}
+      ],
+      "explain": "Подтверждённого срока поставки для проекта $project_code нет. Вопрос передан сотруднику.",
+      "basis_code": "NG-SUPPLY-01",
+      "basis": "Вопрос поставщику, если доля споров о поставках выше порога.",
+      "math_ref": "β1",
+      "tests": ["M20"]
+    },
+    {
+      "code": "S03",
+      "version": 1,
+      "owner": "SCIENCE",
+      "applies_to": "report_acceptance",
+      "level": "obligation",
+      "trigger": "acceptance.check",
+      "all": [{"op": "eq", "field": "accepted", "value": true}],
+      "then": [
+        {"action": "derive", "field": "accepted_count", "from": "added"},
+        {"action": "emit", "type": "acceptance.report", "recipient": "FINANCE"}
+      ],
+      "explain": "Внедрение по проекту $project_code принято. Показатель $indicator_code учитывает $base и ещё $added.",
+      "basis_code": "NG-ACCEPT-01",
+      "basis": "Результат засчитывается только после приёмки.",
+      "math_ref": "β3 (7)",
+      "tests": ["M08"]
+    },
+    {
+      "code": "S04",
+      "version": 1,
+      "owner": "SCIENCE",
+      "applies_to": "report_acceptance",
+      "level": "obligation",
+      "trigger": "acceptance.check",
+      "any": [{"op": "eq", "field": "accepted", "value": false}, {"op": "missing", "field": "accepted"}],
+      "then": [
+        {"action": "derive", "field": "accepted_count", "value": 0},
+        {"action": "emit", "type": "acceptance.report", "recipient": "FINANCE"}
+      ],
+      "explain": "Приёмки по проекту $project_code ещё не было. Показатель $indicator_code остаётся на уровне $base.",
+      "basis_code": "NG-ACCEPT-01",
+      "basis": "Результат засчитывается только после приёмки.",
+      "math_ref": "β3 (7)",
+      "tests": ["M08"]
+    },
+    {
+      "code": "K04",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_subsidy",
+      "level": "obligation",
+      "trigger": "subsidy.check",
+      "all": [{"op": "exists", "field": "full_cost"}, {"op": "exists", "field": "share_pct"}],
+      "then": [
+        {"action": "derive", "field": "required_regional", "percent_of": ["share_pct", "full_cost"]},
+        {"action": "derive", "field": "subsidy", "value": "unknown"},
+        {"action": "emit", "type": "cofinancing.request", "recipient_from": "region"}
+      ],
+      "explain": "Субсидия $project_code стоит $full_cost млн. Регион должен подтвердить не меньше $share_pct %, это $required_regional млн.",
+      "basis_code": "NG-COFIN-01",
+      "basis": "Субсидия региону требует софинансирования.",
+      "math_ref": "β4 (10)",
+      "tests": ["M22"]
+    },
+    {
+      "code": "K05",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_subsidy",
+      "level": "obligation",
+      "trigger": "cofinancing.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [
+        {"op": "gte", "left": "regional", "right": "required_regional"},
+        {"op": "lte", "left": "regional", "right": "full_cost"}
+      ],
+      "then": [
+        {"action": "derive", "field": "federal", "subtract": ["full_cost", "regional"]},
+        {"action": "derive", "field": "subsidy", "value": "allowed"},
+        {"action": "emit", "type": "subsidy.decision", "recipient": "FINANCE", "payload": {"decision": "subsidy"}}
+      ],
+      "explain": "Регион подтвердил $regional млн при нужных $required_regional. Федеральная часть субсидии $project_code — $federal млн.",
+      "basis_code": "NG-COFIN-01",
+      "basis": "Субсидия региону требует софинансирования.",
+      "math_ref": "β4 (10)",
+      "tests": ["M22"]
+    },
+    {
+      "code": "K06",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_subsidy",
+      "level": "obligation",
+      "trigger": "cofinancing.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [{"op": "lt", "left": "regional", "right": "required_regional"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["required_regional", "regional"]},
+        {"action": "derive", "field": "subsidy", "value": "denied"},
+        {"action": "emit", "type": "subsidy.decision", "recipient": "FINANCE", "payload": {"decision": "subsidy"}}
+      ],
+      "explain": "Регион подтвердил $regional млн при нужных $required_regional, не хватает $shortage млн. Субсидия $project_code не разрешена.",
+      "basis_code": "NG-COFIN-01",
+      "basis": "Субсидия региону требует софинансирования.",
+      "math_ref": "β4 (10)",
+      "tests": ["M22"]
+    },
+    {
+      "code": "K07",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_subsidy",
+      "level": "obligation",
+      "trigger": "cofinancing.unknown",
+      "requires": ["valid_sender", "same_revision"],
+      "all": [{"op": "exists", "field": "reason_code"}],
+      "then": [{"action": "derive", "field": "subsidy", "value": "unknown"}],
+      "explain": "Регион ещё не подтвердил свою часть субсидии $project_code. Ожидание продолжается.",
+      "basis_code": "NG-COFIN-01",
+      "basis": "Субсидия региону требует софинансирования.",
+      "math_ref": "β4 (10)",
+      "tests": ["M22"]
+    },
+    {
+      "code": "K08",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_subsidy",
+      "level": "obligation",
+      "trigger": "cofinancing.response",
+      "requires": ["valid_sender", "same_revision", "unexpired", "same_territory"],
+      "all": [{"op": "gt", "left": "regional", "right": "full_cost"}],
+      "then": [{"action": "derive", "field": "subsidy", "value": "unknown"}],
+      "explain": "Регион указал $regional млн, это больше полной стоимости $full_cost млн. Ответ нужно исправить.",
+      "basis_code": "NG-COFIN-01",
+      "basis": "Субсидия региону требует софинансирования.",
+      "math_ref": "β4 (10)",
+      "tests": ["M22"]
+    },
+    {
+      "code": "G03",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_subsidy",
+      "level": "obligation",
+      "trigger": ["cofinancing.request", "evidence.recorded"],
+      "all": [{"op": "exists", "field": "regional"}, {"op": "exists", "field": "evidence_code"}],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "sent"},
+        {
+          "action": "emit",
+          "type": "cofinancing.response",
+          "recipient": "TREASURY",
+          "valid_until": "evidence_valid_until"
+        }
+      ],
+      "explain": "Регион подтверждает $regional млн по субсидии $project_code, документ $evidence_code.",
+      "basis_code": "NG-COFIN-01",
+      "basis": "Субсидия региону требует софинансирования.",
+      "math_ref": "β4 (10)",
+      "tests": ["M22"]
+    },
+    {
+      "code": "G04",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "check_subsidy",
+      "level": "obligation",
+      "trigger": "cofinancing.request",
+      "all": [{"op": "missing", "field": "regional"}],
+      "then": [
+        {"action": "derive", "field": "answer", "value": "awaiting_evidence"},
+        {
+          "action": "emit",
+          "type": "cofinancing.unknown",
+          "recipient": "TREASURY",
+          "payload": {"reason_code": "answer"}
+        }
+      ],
+      "explain": "Подтверждения региональной части субсидии $project_code нет. Вопрос передан сотруднику.",
+      "basis_code": "NG-COFIN-01",
+      "basis": "Субсидия региону требует софинансирования.",
+      "math_ref": "β4 (10)",
+      "tests": ["M22"]
+    },
+    {
+      "code": "F07",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "supply.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "supply", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Срок поставки для проекта $project_code: $decision, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β4 (10)",
+      "tests": ["M20"]
+    },
+    {
+      "code": "F08",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "acceptance.report",
+      "all": [{"op": "exists", "field": "accepted_count"}],
+      "then": [{"action": "derive", "field": "accepted_count", "from": "accepted_count"}, {"action": "recalculate"}],
+      "explain": "Принятых внедрений по проекту $project_code: $accepted_count.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β3 (7)",
+      "tests": ["M08"]
+    },
+    {
+      "code": "F09",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "subsidy.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [
+        {"action": "derive", "field": "cofinancing", "from": "decision"},
+        {"action": "derive", "field": "regional", "from": "regional"},
+        {"action": "recalculate"}
+      ],
+      "explain": "Субсидия $project_code: $decision, правило $rule_code. Региональная часть — $regional млн.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "β4 (10)",
+      "tests": ["M22"]
+    },
+    {
+      "code": "I01",
+      "version": 1,
+      "owner": "FUND",
+      "applies_to": "check_fund",
+      "level": "obligation",
+      "trigger": "fund.check",
+      "all": [{"op": "lt", "left": "real_capital", "right": "protected"}, {"op": "exists", "field": "paid"}],
+      "then": [
+        {"action": "derive", "field": "capital_gap", "subtract": ["protected", "real_capital"]},
+        {"action": "derive", "field": "transfer", "value": "denied"},
+        {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
+      ],
+      "explain": "Капитал фонда в постоянных ценах $real_capital млн, это меньше защищённой базы $protected. Не хватает $capital_gap млн, новые переводы остановлены. Уже перечисленные $paid млн остаются в казне.",
+      "basis_code": "NG-FUND-01",
+      "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
+      "math_ref": "(ИФ1), (ИФ3)",
+      "tests": ["A10"]
+    },
+    {
+      "code": "I02",
+      "version": 1,
+      "owner": "FUND",
+      "applies_to": "check_fund",
+      "level": "obligation",
+      "trigger": "fund.check",
+      "all": [
+        {"op": "gte", "left": "real_capital", "right": "protected"},
+        {"op": "exists", "field": "paid"},
+        {"op": "exists", "field": "net_assets"},
+        {"op": "exists", "field": "real_return_pct"},
+        {"op": "exists", "field": "liquidity"}
+      ],
+      "then": [
+        {"action": "derive", "field": "capital_gap", "value": "0"},
+        {"action": "derive", "field": "transfer", "value": "allowed"},
+        {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
+      ],
+      "explain": "Капитал фонда $real_capital млн не ниже защищённой базы $protected. Перевод возможен в пределах доходности, ликвидности и разрешения парламента.",
+      "basis_code": "NG-FUND-01",
+      "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
+      "math_ref": "(ИФ1), (ИФ1а)",
+      "tests": ["S0", "S3"]
+    },
+    {
+      "code": "I03",
+      "version": 1,
+      "owner": "FUND",
+      "applies_to": "check_fund",
+      "level": "obligation",
+      "trigger": "fund.check",
+      "any": [
+        {"op": "missing", "field": "protected"},
+        {"op": "missing", "field": "real_capital"},
+        {"op": "missing", "field": "paid"}
+      ],
+      "then": [
+        {"action": "derive", "field": "transfer", "value": "unknown"},
+        {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
+      ],
+      "explain": "Капитал или исполненные переводы фонда не подтверждены. Будущий перевод в расчёт не входит.",
+      "basis_code": "NG-FUND-01",
+      "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
+      "math_ref": "(ИФ1)",
+      "tests": ["A10"]
+    },
+    {
+      "code": "I04",
+      "version": 1,
+      "owner": "FUND",
+      "applies_to": "check_fund",
+      "level": "obligation",
+      "trigger": "fund.check",
+      "all": [{"op": "gte", "left": "real_capital", "right": "protected"}, {"op": "exists", "field": "paid"}],
+      "any": [
+        {"op": "missing", "field": "net_assets"},
+        {"op": "missing", "field": "real_return_pct"},
+        {"op": "missing", "field": "liquidity"}
+      ],
+      "then": [
+        {"action": "derive", "field": "transfer", "value": "unknown"},
+        {"action": "emit", "type": "fund.report", "recipient": "FINANCE", "payload": {"decision": "transfer"}}
+      ],
+      "explain": "Капитал сохранён, но активы, доходность или ликвидность фонда не подтверждены. Будущий перевод в расчёт не входит.",
+      "basis_code": "NG-FUND-01",
+      "basis": "При дефиците защищённого капитала будущие переводы останавливаются.",
+      "math_ref": "(ИФ1)",
+      "tests": ["A10"]
+    },
+    {
+      "code": "N01",
+      "version": 1,
+      "owner": "EMERGENCY",
+      "applies_to": "check_reserve",
+      "level": "obligation",
+      "trigger": "emergency.check",
+      "all": [
+        {"op": "exists", "field": "losses"},
+        {"op": "exists", "field": "old_claims"},
+        {"op": "exists", "field": "hours_used"},
+        {"op": "exists", "field": "hours_reserved"}
+      ],
+      "then": [
+        {"action": "derive", "field": "history", "value": "history"},
+        {"action": "emit", "type": "emergency.report", "recipient": "FINANCE", "payload": {"decision": "history"}}
+      ],
+      "explain": "История чистых потерь по годам: $losses млн. Старые непогашенные требования — $old_claims млн.",
+      "basis_code": "NG-RESERVE-01",
+      "basis": "Резерв ЧС считают по истории годовых потерь, без неё нужна утверждённая сумма.",
+      "math_ref": "α4, (4)",
+      "tests": ["A06"]
+    },
+    {
+      "code": "N02",
+      "version": 1,
+      "owner": "EMERGENCY",
+      "applies_to": "check_reserve",
+      "level": "obligation",
+      "trigger": "emergency.check",
+      "all": [
+        {"op": "missing", "field": "losses"},
+        {"op": "exists", "field": "old_claims"},
+        {"op": "exists", "field": "hours_used"},
+        {"op": "exists", "field": "hours_reserved"}
+      ],
+      "then": [
+        {"action": "derive", "field": "history", "value": "no_history"},
+        {"action": "emit", "type": "emergency.report", "recipient": "FINANCE", "payload": {"decision": "history"}}
+      ],
+      "explain": "Сопоставимой истории потерь нет. Это не означает, что потерь не будет: сумму резерва должно утвердить правительство.",
+      "basis_code": "NG-RESERVE-01",
+      "basis": "Резерв ЧС считают по истории годовых потерь, без неё нужна утверждённая сумма.",
+      "math_ref": "α4, (4)",
+      "tests": ["M12"]
+    },
+    {
+      "code": "N03",
+      "version": 1,
+      "owner": "EMERGENCY",
+      "applies_to": "check_reserve",
+      "level": "obligation",
+      "trigger": "emergency.check",
+      "any": [
+        {"op": "missing", "field": "old_claims"},
+        {"op": "missing", "field": "hours_used"},
+        {"op": "missing", "field": "hours_reserved"}
+      ],
+      "then": [
+        {"action": "derive", "field": "history", "value": "unknown"},
+        {"action": "emit", "type": "emergency.report", "recipient": "FINANCE", "payload": {"decision": "history"}}
+      ],
+      "explain": "Старые требования или занятые часы не подтверждены. Резерв посчитать нельзя.",
+      "basis_code": "NG-RESERVE-01",
+      "basis": "Резерв ЧС считают по истории годовых потерь, без неё нужна утверждённая сумма.",
+      "math_ref": "α4, (4)",
+      "tests": ["A06"]
+    },
+    {
+      "code": "F10",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "fund.report",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "fund", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Получен отчёт инвестиционного фонда, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "(1), (Б1)",
+      "tests": ["S3", "A10"]
+    },
+    {
+      "code": "F11",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "emergency.report",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "reserve", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Получен отчёт службы ЧС, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "(1), (4)",
+      "tests": ["A06", "M12"]
+    },
+    {
+      "code": "K09",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_cash",
+      "level": "obligation",
+      "trigger": "cash.check",
+      "all": [{"op": "gte", "left": "available", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "cash", "value": "allowed"},
+        {"action": "emit", "type": "cash.decision", "recipient": "FINANCE", "payload": {"decision": "cash"}}
+      ],
+      "explain": "К $date по договорам нужно $required млн, доступно $available. Денег хватает.",
+      "basis_code": "NG-CASH-01",
+      "basis": "К каждому сроку денег должно хватать на обязательные платежи.",
+      "math_ref": "α3, (3)",
+      "tests": ["A01", "A03"]
+    },
+    {
+      "code": "K10",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_cash",
+      "level": "obligation",
+      "trigger": "cash.check",
+      "all": [{"op": "lt", "left": "available", "right": "required"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["required", "available"]},
+        {"action": "derive", "field": "cash", "value": "denied"},
+        {"action": "emit", "type": "cash.decision", "recipient": "FINANCE", "payload": {"decision": "cash"}}
+      ],
+      "explain": "К $date по договорам нужно $required млн, доступно $available. Не хватает $shortage млн. Обязательство и срок сохраняются.",
+      "basis_code": "NG-CASH-01",
+      "basis": "К каждому сроку денег должно хватать на обязательные платежи.",
+      "math_ref": "α3, (14)",
+      "tests": ["A02"]
+    },
+    {
+      "code": "K11",
+      "version": 1,
+      "owner": "TREASURY",
+      "applies_to": "check_cash",
+      "level": "obligation",
+      "trigger": "cash.check",
+      "all": [{"op": "missing", "field": "available"}],
+      "then": [
+        {"action": "derive", "field": "cash", "value": "unknown"},
+        {"action": "emit", "type": "cash.decision", "recipient": "FINANCE", "payload": {"decision": "cash"}}
+      ],
+      "explain": "Остаток целевых денег к $date не подтверждён. По договорам нужно $required млн.",
+      "basis_code": "NG-CASH-01",
+      "basis": "К каждому сроку денег должно хватать на обязательные платежи.",
+      "math_ref": "α3, (3)",
+      "tests": ["A02"]
+    },
+    {
+      "code": "F12",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "cash.decision",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "cash", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Казначейство ответило о деньгах к $date, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "(1), (К1)",
+      "tests": ["A02"]
+    },
+    {
+      "code": "V01",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [
+        {"op": "exists", "field": "rate_pct"},
+        {"op": "missing", "field": "next_rate_pct"},
+        {"op": "missing", "field": "announced"},
+        {"op": "missing", "field": "effective"}
+      ],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "known"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Ставка ЦБ $rate_pct %, новых решений нет.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["S0", "M19"]
+    },
+    {
+      "code": "V02",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [
+        {"op": "exists", "field": "rate_pct"},
+        {"op": "exists", "field": "next_rate_pct"},
+        {"op": "exists", "field": "announced"},
+        {"op": "exists", "field": "effective"},
+        {"op": "lte", "left": "announced", "right": "effective"}
+      ],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "known"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Ставка ЦБ $rate_pct %. С $effective она станет $next_rate_pct %, решение объявлено $announced. Купон изменится в ближайшую дату пересмотра.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04", "A05"]
+    },
+    {
+      "code": "V03",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [{"op": "missing", "field": "rate_pct"}],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "unknown"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Действующая ставка ЦБ не указана.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04"]
+    },
+    {
+      "code": "V04",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [{"op": "exists", "field": "rate_pct"}, {"op": "exists", "field": "next_rate_pct"}],
+      "any": [{"op": "missing", "field": "announced"}, {"op": "missing", "field": "effective"}],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "unknown"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "О новой ставке не хватает даты объявления или вступления в силу.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04"]
+    },
+    {
+      "code": "V05",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [{"op": "exists", "field": "rate_pct"}, {"op": "missing", "field": "next_rate_pct"}],
+      "any": [{"op": "exists", "field": "announced"}, {"op": "exists", "field": "effective"}],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "unknown"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Указаны даты решения, но нет самой новой ставки.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04"]
+    },
+    {
+      "code": "V06",
+      "version": 1,
+      "owner": "BANK",
+      "applies_to": "check_rate",
+      "level": "obligation",
+      "trigger": "rate.check",
+      "all": [
+        {"op": "exists", "field": "rate_pct"},
+        {"op": "exists", "field": "next_rate_pct"},
+        {"op": "exists", "field": "announced"},
+        {"op": "exists", "field": "effective"},
+        {"op": "gt", "left": "announced", "right": "effective"}
+      ],
+      "then": [
+        {"action": "derive", "field": "rate", "value": "unknown"},
+        {"action": "emit", "type": "rate.report", "recipient": "FINANCE", "payload": {"decision": "rate"}}
+      ],
+      "explain": "Решение объявлено $announced, позже дня вступления в силу $effective. Даты нужно сверить.",
+      "basis_code": "NG-RATE-01",
+      "basis": "Купон меняется только в дату пересмотра по договору.",
+      "math_ref": "(ЦБ2)",
+      "tests": ["A04"]
+    },
+    {
+      "code": "F13",
+      "version": 1,
+      "owner": "FINANCE",
+      "applies_to": "select_portfolio",
+      "level": "obligation",
+      "trigger": "rate.report",
+      "all": [{"op": "exists", "field": "decision"}],
+      "then": [{"action": "derive", "field": "rate", "from": "decision"}, {"action": "recalculate"}],
+      "explain": "Получено решение ЦБ о ставке, правило $rule_code.",
+      "basis_code": "NG-SELECT-01",
+      "basis": "Выбор набора проектов: лучший результат в худшем сценарии в пределах выплат.",
+      "math_ref": "(1), (ДГ2)",
+      "tests": ["A04", "A05", "M19"]
+    },
+    {
+      "code": "D01",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "monitor_goals",
+      "level": "obligation",
+      "trigger": "fact.recorded",
+      "all": [{"op": "lt", "left": "value", "right": "guaranteed"}, {"op": "lt", "left": "value", "right": "forecast"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["forecast", "value"]},
+        {"action": "derive", "field": "below", "subtract": ["guaranteed", "value"]},
+        {"action": "derive", "field": "level", "value": "below_guarantee"}
+      ],
+      "explain": "Факт $value ниже прогноза $forecast на $shortage и ниже гарантии $guaranteed на $below ($unit). Нужны причина, мера, ответственный и срок.",
+      "basis_code": "NG-MON-01",
+      "basis": "Факт ниже прогноза или гарантии требует причины, меры и срока.",
+      "math_ref": "(20)",
+      "tests": ["M28"]
+    },
+    {
+      "code": "D02",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "monitor_goals",
+      "level": "obligation",
+      "trigger": "fact.recorded",
+      "all": [{"op": "gte", "left": "value", "right": "guaranteed"}, {"op": "lt", "left": "value", "right": "forecast"}],
+      "then": [
+        {"action": "derive", "field": "shortage", "subtract": ["forecast", "value"]},
+        {"action": "derive", "field": "level", "value": "below_forecast"}
+      ],
+      "explain": "Гарантия $guaranteed выполнена, но факт $value ниже прогноза $forecast на $shortage ($unit). Нужны причина и мера: прогноз мог быть завышен.",
+      "basis_code": "NG-MON-01",
+      "basis": "Факт ниже прогноза или гарантии требует причины, меры и срока.",
+      "math_ref": "(20)",
+      "tests": ["M28"]
+    },
+    {
+      "code": "D03",
+      "version": 1,
+      "owner": "*",
+      "applies_to": "monitor_goals",
+      "level": "obligation",
+      "trigger": "fact.recorded",
+      "all": [{"op": "gte", "left": "value", "right": "forecast"}],
+      "then": [{"action": "derive", "field": "level", "value": "met"}],
+      "explain": "Факт $value не ниже прогноза $forecast ($unit).",
+      "basis_code": "NG-MON-01",
+      "basis": "Факт ниже прогноза или гарантии требует причины, меры и срока.",
+      "math_ref": "(20)",
+      "tests": ["M28"]
+    }
+  ]
+}

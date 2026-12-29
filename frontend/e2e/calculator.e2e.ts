@@ -1,0 +1,36 @@
+import { expect, test } from './seat';
+
+test('калькулятор сохраняет ставку, учитывает использованные часы и открывает результат', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const section = (name: string) => page.getByRole('link', { name: new RegExp(name) }).first();
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Калькулятор бюджета без согласования' }).click();
+  const login = page.getByRole('dialog', { name: 'Режим работы' });
+  await login.getByLabel('Логин Минфина').fill('minfin');
+  await login.getByLabel('Пароль').fill(process.env.DEMO_PASSWORD!);
+  await button('Применить').click();
+  await expect(login).toBeHidden();
+  await button('Примеры').click();
+  await button('Бюджет на год').click();
+  await expect(button('Рассчитать')).toBeEnabled();
+  await section('Заявки').click();
+  await button('Условия отбора').click();
+  const rate = page.getByLabel('Ставка дисконтирования');
+  await rate.fill('0,04');
+  await section('Обязательства').click();
+  await button('Мощность').click();
+  const used = page.getByLabel('Потрачено на помощь');
+  await used.fill('3');
+  await button('Сохранить').click();
+  await expect(page.getByText(/^Версия 2 ·/)).toBeVisible();
+  await button('Рассчитать').click();
+  await expect(page.getByText('Проект B · Миннауки').first()).toBeVisible();
+  await expect(page.getByText(/\+2,5 млн/).first()).toBeVisible();
+  await page.reload();
+  await section('Заявки').click();
+  await button('Условия отбора').click();
+  await expect(rate).toHaveValue(/^0[,.]04$/);
+  await section('Обязательства').click();
+  await button('Мощность').click();
+  await expect(used).toHaveValue('3');
+});

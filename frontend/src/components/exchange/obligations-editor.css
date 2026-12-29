@@ -1,0 +1,147 @@
+.ob-register .ob-editor {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.ob-register .card-head,
+.ob-register .ob-editor h3,
+.ob-register .ob-editor h4,
+.ob-register .ob-editor p {
+  margin: 0;
+}
+.ob-register > .card-head {
+  margin-bottom: 16px;
+}
+.ob-register .ob-editor h3 {
+  color: var(--navy);
+  font-size: 19px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ob-register .ob-editor h4 {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.ob-editor .card-head {
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 12px;
+}
+.ob-editor .card-title {
+  font-size: 16px;
+}
+.ob-actions,
+.ob-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ob-limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--ink);
+}
+.ob-limit .btn {
+  color: var(--teal-dark);
+  border-color: var(--teal-line);
+}
+.ob-editor .field {
+  min-width: 0;
+}
+.ob-editor small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ob-totals {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  gap: 16px 24px;
+  overflow-wrap: anywhere;
+}
+.ob-totals > div {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ob-totals > div span,
+.ob-totals small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ob-totals b {
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--navy);
+}
+.ob-totals .ob-verdict {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+}
+.ob-verdict b,
+.ob-verdict small {
+  color: inherit;
+}
+.ob-gap .ob-verdict,
+.ob-notice {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.ob-covered .ob-verdict {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.ob-notice {
+  padding: 12px;
+}
+@media (min-width: 1051px) {
+  .ob-totals:is(.ob-gap, .ob-covered) {
+    display: grid;
+    grid-template-columns: 0.9fr 1.24fr 1fr 0.96fr 1.38fr;
+    gap: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .ob-register .ob-editor {
+    gap: 12px;
+  }
+  .ob-editor .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ob-editor .card-head {
+    align-items: stretch;
+  }
+  .ob-editor .card-head > :last-child {
+    width: 100%;
+  }
+  .ob-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .ob-actions .btn {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+  }
+  .ob-totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .ob-totals .ob-verdict,
+  .ob-totals p {
+    grid-column: 1/-1;
+  }
+  .ob-totals b {
+    font-size: 15px;
+  }
+}

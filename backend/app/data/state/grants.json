@@ -1,0 +1,7488 @@
+[
+  {
+    "route_id": "R001",
+    "sender": "TRANSPORT",
+    "recipient": "INTERIOR",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R001",
+    "sender": "INTERIOR",
+    "recipient": "TRANSPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R002",
+    "sender": "INTERIOR",
+    "recipient": "EMERGENCY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R002",
+    "sender": "EMERGENCY",
+    "recipient": "INTERIOR",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R003",
+    "sender": "CULTURE",
+    "recipient": "FOREIGN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R003",
+    "sender": "FOREIGN",
+    "recipient": "CULTURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R004",
+    "sender": "FOREIGN",
+    "recipient": "COOP",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R004",
+    "sender": "COOP",
+    "recipient": "FOREIGN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R005",
+    "sender": "EMERGENCY",
+    "recipient": "DEFENCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R005",
+    "sender": "DEFENCE",
+    "recipient": "EMERGENCY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R006",
+    "sender": "DEFENCE",
+    "recipient": "TECH_CONTROL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R006",
+    "sender": "TECH_CONTROL",
+    "recipient": "DEFENCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R007",
+    "sender": "FINANCE",
+    "recipient": "JUSTICE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R007",
+    "sender": "JUSTICE",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R008",
+    "sender": "JUSTICE",
+    "recipient": "PENITENTIARY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R008",
+    "sender": "PENITENTIARY",
+    "recipient": "JUSTICE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R009",
+    "sender": "JUSTICE",
+    "recipient": "BAILIFFS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R009",
+    "sender": "BAILIFFS",
+    "recipient": "JUSTICE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R010",
+    "sender": "PRES_ADMIN",
+    "recipient": "COURIER",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R010",
+    "sender": "COURIER",
+    "recipient": "PRES_ADMIN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R011",
+    "sender": "SEC_COUNCIL",
+    "recipient": "INTEL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R011",
+    "sender": "INTEL",
+    "recipient": "SEC_COUNCIL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R012",
+    "sender": "SEC_COUNCIL",
+    "recipient": "FSB",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R012",
+    "sender": "FSB",
+    "recipient": "SEC_COUNCIL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R013",
+    "sender": "INTERIOR",
+    "recipient": "GUARD",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R013",
+    "sender": "GUARD",
+    "recipient": "INTERIOR",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R014",
+    "sender": "PRES_ADMIN",
+    "recipient": "PROTECTION",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R014",
+    "sender": "PROTECTION",
+    "recipient": "PRES_ADMIN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R015",
+    "sender": "DEFENCE",
+    "recipient": "MIL_COOP",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R015",
+    "sender": "MIL_COOP",
+    "recipient": "DEFENCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R016",
+    "sender": "FINANCE",
+    "recipient": "AML",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R016",
+    "sender": "AML",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R017",
+    "sender": "PRES_ADMIN",
+    "recipient": "ARCHIVE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R017",
+    "sender": "ARCHIVE",
+    "recipient": "PRES_ADMIN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R018",
+    "sender": "HEALTH",
+    "recipient": "BIOMED",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R018",
+    "sender": "BIOMED",
+    "recipient": "HEALTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R019",
+    "sender": "PRES_ADMIN",
+    "recipient": "SPECIAL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R019",
+    "sender": "SPECIAL",
+    "recipient": "PRES_ADMIN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R020",
+    "sender": "PRES_ADMIN",
+    "recipient": "PRES_PROPERTY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R020",
+    "sender": "PRES_PROPERTY",
+    "recipient": "PRES_ADMIN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R021",
+    "sender": "LABOUR",
+    "recipient": "HEALTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R021",
+    "sender": "HEALTH",
+    "recipient": "LABOUR",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R022",
+    "sender": "HEALTH",
+    "recipient": "HEALTH_CTRL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R022",
+    "sender": "HEALTH_CTRL",
+    "recipient": "HEALTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R023",
+    "sender": "FOREIGN",
+    "recipient": "CULTURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R023",
+    "sender": "CULTURE",
+    "recipient": "FOREIGN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R024",
+    "sender": "HEALTH",
+    "recipient": "SCIENCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R024",
+    "sender": "SCIENCE",
+    "recipient": "HEALTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R025",
+    "sender": "BUILD",
+    "recipient": "NATURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R025",
+    "sender": "NATURE",
+    "recipient": "BUILD",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R026",
+    "sender": "NATURE",
+    "recipient": "WEATHER",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R026",
+    "sender": "WEATHER",
+    "recipient": "NATURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R027",
+    "sender": "NATURE",
+    "recipient": "NATURE_CTRL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R027",
+    "sender": "NATURE_CTRL",
+    "recipient": "NATURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R028",
+    "sender": "NATURE",
+    "recipient": "WATER",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R028",
+    "sender": "WATER",
+    "recipient": "NATURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R029",
+    "sender": "NATURE",
+    "recipient": "FOREST",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R029",
+    "sender": "FOREST",
+    "recipient": "NATURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R030",
+    "sender": "NATURE",
+    "recipient": "MINERALS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R030",
+    "sender": "MINERALS",
+    "recipient": "NATURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R031",
+    "sender": "SCIENCE",
+    "recipient": "INDUSTRY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R031",
+    "sender": "INDUSTRY",
+    "recipient": "SCIENCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R032",
+    "sender": "INDUSTRY",
+    "recipient": "STANDARDS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R032",
+    "sender": "STANDARDS",
+    "recipient": "INDUSTRY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R033",
+    "sender": "SPORT",
+    "recipient": "EDU",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R033",
+    "sender": "EDU",
+    "recipient": "SPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R034",
+    "sender": "ECONOMY",
+    "recipient": "EAST",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R034",
+    "sender": "EAST",
+    "recipient": "ECONOMY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R035",
+    "sender": "EAST",
+    "recipient": "AGRO",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R035",
+    "sender": "AGRO",
+    "recipient": "EAST",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R036",
+    "sender": "AGRO",
+    "recipient": "VET",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R036",
+    "sender": "VET",
+    "recipient": "AGRO",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R037",
+    "sender": "AGRO",
+    "recipient": "FISH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R037",
+    "sender": "FISH",
+    "recipient": "AGRO",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R038",
+    "sender": "EDU",
+    "recipient": "SPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R038",
+    "sender": "SPORT",
+    "recipient": "EDU",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R039",
+    "sender": "EDU",
+    "recipient": "BUILD",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R039",
+    "sender": "BUILD",
+    "recipient": "EDU",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R040",
+    "sender": "AGRO",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R040",
+    "sender": "TRANSPORT",
+    "recipient": "AGRO",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R041",
+    "sender": "TRANSPORT",
+    "recipient": "TRANSPORT_CTRL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R041",
+    "sender": "TRANSPORT_CTRL",
+    "recipient": "TRANSPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R042",
+    "sender": "TRANSPORT",
+    "recipient": "AIR",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R042",
+    "sender": "AIR",
+    "recipient": "TRANSPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R043",
+    "sender": "TRANSPORT",
+    "recipient": "ROADS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R043",
+    "sender": "ROADS",
+    "recipient": "TRANSPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R044",
+    "sender": "TRANSPORT",
+    "recipient": "RAIL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R044",
+    "sender": "RAIL",
+    "recipient": "TRANSPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R045",
+    "sender": "TRANSPORT",
+    "recipient": "SHIP",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R045",
+    "sender": "SHIP",
+    "recipient": "TRANSPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R046",
+    "sender": "INDUSTRY",
+    "recipient": "LABOUR",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R046",
+    "sender": "LABOUR",
+    "recipient": "INDUSTRY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R047",
+    "sender": "LABOUR",
+    "recipient": "LABOUR_CTRL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R047",
+    "sender": "LABOUR_CTRL",
+    "recipient": "LABOUR",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R048",
+    "sender": "JUSTICE",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R048",
+    "sender": "FINANCE",
+    "recipient": "JUSTICE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R049",
+    "sender": "FINANCE",
+    "recipient": "TAX",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R049",
+    "sender": "TAX",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R050",
+    "sender": "FINANCE",
+    "recipient": "ASSAY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R050",
+    "sender": "ASSAY",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R051",
+    "sender": "FINANCE",
+    "recipient": "ALCOHOL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R051",
+    "sender": "ALCOHOL",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R052",
+    "sender": "FINANCE",
+    "recipient": "CUSTOMS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R052",
+    "sender": "CUSTOMS",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R053",
+    "sender": "FINANCE",
+    "recipient": "TREASURY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R053",
+    "sender": "TREASURY",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R054",
+    "sender": "FINANCE",
+    "recipient": "PROPERTY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R054",
+    "sender": "PROPERTY",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R055",
+    "sender": "SCIENCE",
+    "recipient": "DIGITAL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R055",
+    "sender": "DIGITAL",
+    "recipient": "SCIENCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R056",
+    "sender": "DIGITAL",
+    "recipient": "COMMS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R056",
+    "sender": "COMMS",
+    "recipient": "DIGITAL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R057",
+    "sender": "FINANCE",
+    "recipient": "ECONOMY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R057",
+    "sender": "ECONOMY",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R058",
+    "sender": "ECONOMY",
+    "recipient": "ACCREDIT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R058",
+    "sender": "ACCREDIT",
+    "recipient": "ECONOMY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R059",
+    "sender": "ECONOMY",
+    "recipient": "STATS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R059",
+    "sender": "STATS",
+    "recipient": "ECONOMY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R060",
+    "sender": "ECONOMY",
+    "recipient": "PATENTS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R060",
+    "sender": "PATENTS",
+    "recipient": "ECONOMY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R061",
+    "sender": "DIGITAL",
+    "recipient": "ENERGY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R061",
+    "sender": "ENERGY",
+    "recipient": "DIGITAL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R062",
+    "sender": "GOVERNMENT",
+    "recipient": "COMPETITION",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R062",
+    "sender": "COMPETITION",
+    "recipient": "GOVERNMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R063",
+    "sender": "BUILD",
+    "recipient": "REGISTRY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R063",
+    "sender": "REGISTRY",
+    "recipient": "BUILD",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R064",
+    "sender": "HEALTH",
+    "recipient": "CONSUMER",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R064",
+    "sender": "CONSUMER",
+    "recipient": "HEALTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R065",
+    "sender": "EDU",
+    "recipient": "EDU_CTRL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R065",
+    "sender": "EDU_CTRL",
+    "recipient": "EDU",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R066",
+    "sender": "ENERGY",
+    "recipient": "TECH_SUP",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R066",
+    "sender": "TECH_SUP",
+    "recipient": "ENERGY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R067",
+    "sender": "EMERGENCY",
+    "recipient": "RESERVE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R067",
+    "sender": "RESERVE",
+    "recipient": "EMERGENCY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R068",
+    "sender": "EDU",
+    "recipient": "YOUTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R068",
+    "sender": "YOUTH",
+    "recipient": "EDU",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R069",
+    "sender": "CULTURE",
+    "recipient": "ETHNIC",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R069",
+    "sender": "ETHNIC",
+    "recipient": "CULTURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R070",
+    "sender": "GOVERNMENT",
+    "recipient": "PRESIDENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R070",
+    "sender": "PRESIDENT",
+    "recipient": "GOVERNMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R071",
+    "sender": "PRESIDENT",
+    "recipient": "PRES_ADMIN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R071",
+    "sender": "PRES_ADMIN",
+    "recipient": "PRESIDENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R072",
+    "sender": "PRESIDENT",
+    "recipient": "STATE_COUNCIL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R072",
+    "sender": "STATE_COUNCIL",
+    "recipient": "PRESIDENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R073",
+    "sender": "PRESIDENT",
+    "recipient": "SEC_COUNCIL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R073",
+    "sender": "SEC_COUNCIL",
+    "recipient": "PRESIDENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R074",
+    "sender": "PRESIDENT",
+    "recipient": "GOVERNMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R074",
+    "sender": "GOVERNMENT",
+    "recipient": "PRESIDENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R075",
+    "sender": "GOVERNMENT",
+    "recipient": "CABINET_OFFICE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R075",
+    "sender": "CABINET_OFFICE",
+    "recipient": "GOVERNMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R076",
+    "sender": "GOVERNMENT",
+    "recipient": "PARLIAMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R076",
+    "sender": "PARLIAMENT",
+    "recipient": "GOVERNMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R077",
+    "sender": "PARLIAMENT",
+    "recipient": "DUMA",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R077",
+    "sender": "DUMA",
+    "recipient": "PARLIAMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R078",
+    "sender": "PARLIAMENT",
+    "recipient": "SENATE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R078",
+    "sender": "SENATE",
+    "recipient": "PARLIAMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R079",
+    "sender": "JUSTICE",
+    "recipient": "CONST_COURT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R079",
+    "sender": "CONST_COURT",
+    "recipient": "JUSTICE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R080",
+    "sender": "JUSTICE",
+    "recipient": "SUPREME",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R080",
+    "sender": "SUPREME",
+    "recipient": "JUSTICE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R081",
+    "sender": "COURTS",
+    "recipient": "GENERAL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R081",
+    "sender": "GENERAL",
+    "recipient": "COURTS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R082",
+    "sender": "COURTS",
+    "recipient": "ARBITRATION",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R082",
+    "sender": "ARBITRATION",
+    "recipient": "COURTS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R083",
+    "sender": "COURTS",
+    "recipient": "MAGISTRATES",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R083",
+    "sender": "MAGISTRATES",
+    "recipient": "COURTS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R084",
+    "sender": "EDU",
+    "recipient": "COURTS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R084",
+    "sender": "COURTS",
+    "recipient": "EDU",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R085",
+    "sender": "JUSTICE",
+    "recipient": "PROSECUTION",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R085",
+    "sender": "PROSECUTION",
+    "recipient": "JUSTICE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R086",
+    "sender": "PROSECUTION",
+    "recipient": "INVESTIGATE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R086",
+    "sender": "INVESTIGATE",
+    "recipient": "PROSECUTION",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R087",
+    "sender": "FINANCE",
+    "recipient": "BANK",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R087",
+    "sender": "BANK",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R088",
+    "sender": "DUMA",
+    "recipient": "AUDIT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R088",
+    "sender": "AUDIT",
+    "recipient": "DUMA",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R089",
+    "sender": "PARLIAMENT",
+    "recipient": "ELECTIONS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R089",
+    "sender": "ELECTIONS",
+    "recipient": "PARLIAMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R090",
+    "sender": "DUMA",
+    "recipient": "OMBUD",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R090",
+    "sender": "OMBUD",
+    "recipient": "DUMA",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R091",
+    "sender": "GOVERNMENT",
+    "recipient": "CONTROL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R091",
+    "sender": "CONTROL",
+    "recipient": "GOVERNMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R092",
+    "sender": "FINANCE",
+    "recipient": "FUND",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R092",
+    "sender": "FUND",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R093",
+    "sender": "TRANSPORT",
+    "recipient": "NORTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R093",
+    "sender": "NORTH",
+    "recipient": "TRANSPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R094",
+    "sender": "EAST",
+    "recipient": "SOUTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R094",
+    "sender": "SOUTH",
+    "recipient": "EAST",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R095",
+    "sender": "NORTH",
+    "recipient": "NORTH_LEG",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R095",
+    "sender": "NORTH_LEG",
+    "recipient": "NORTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R096",
+    "sender": "SOUTH",
+    "recipient": "SOUTH_LEG",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R096",
+    "sender": "SOUTH_LEG",
+    "recipient": "SOUTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R097",
+    "sender": "NORTH",
+    "recipient": "NORTH_MUN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R097",
+    "sender": "NORTH_MUN",
+    "recipient": "NORTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R098",
+    "sender": "SOUTH",
+    "recipient": "SOUTH_MUN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R098",
+    "sender": "SOUTH_MUN",
+    "recipient": "SOUTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R099",
+    "sender": "COOP",
+    "recipient": "FOREIGN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R099",
+    "sender": "FOREIGN",
+    "recipient": "COOP",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R100",
+    "sender": "TECH_CONTROL",
+    "recipient": "DEFENCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R100",
+    "sender": "DEFENCE",
+    "recipient": "TECH_CONTROL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R101",
+    "sender": "PENITENTIARY",
+    "recipient": "JUSTICE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R101",
+    "sender": "JUSTICE",
+    "recipient": "PENITENTIARY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R102",
+    "sender": "BAILIFFS",
+    "recipient": "JUSTICE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R102",
+    "sender": "JUSTICE",
+    "recipient": "BAILIFFS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R103",
+    "sender": "COURIER",
+    "recipient": "PRES_ADMIN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R103",
+    "sender": "PRES_ADMIN",
+    "recipient": "COURIER",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R104",
+    "sender": "INTEL",
+    "recipient": "SEC_COUNCIL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R104",
+    "sender": "SEC_COUNCIL",
+    "recipient": "INTEL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R105",
+    "sender": "FSB",
+    "recipient": "SEC_COUNCIL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R105",
+    "sender": "SEC_COUNCIL",
+    "recipient": "FSB",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R106",
+    "sender": "GUARD",
+    "recipient": "INTERIOR",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R106",
+    "sender": "INTERIOR",
+    "recipient": "GUARD",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R107",
+    "sender": "PROTECTION",
+    "recipient": "PRES_ADMIN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R107",
+    "sender": "PRES_ADMIN",
+    "recipient": "PROTECTION",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R108",
+    "sender": "MIL_COOP",
+    "recipient": "DEFENCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R108",
+    "sender": "DEFENCE",
+    "recipient": "MIL_COOP",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R109",
+    "sender": "AML",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R109",
+    "sender": "FINANCE",
+    "recipient": "AML",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R110",
+    "sender": "ARCHIVE",
+    "recipient": "PRES_ADMIN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R110",
+    "sender": "PRES_ADMIN",
+    "recipient": "ARCHIVE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R111",
+    "sender": "BIOMED",
+    "recipient": "HEALTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R111",
+    "sender": "HEALTH",
+    "recipient": "BIOMED",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R112",
+    "sender": "SPECIAL",
+    "recipient": "PRES_ADMIN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R112",
+    "sender": "PRES_ADMIN",
+    "recipient": "SPECIAL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R113",
+    "sender": "PRES_PROPERTY",
+    "recipient": "PRES_ADMIN",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R113",
+    "sender": "PRES_ADMIN",
+    "recipient": "PRES_PROPERTY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R114",
+    "sender": "HEALTH_CTRL",
+    "recipient": "HEALTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R114",
+    "sender": "HEALTH",
+    "recipient": "HEALTH_CTRL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R115",
+    "sender": "WEATHER",
+    "recipient": "NATURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R115",
+    "sender": "NATURE",
+    "recipient": "WEATHER",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R116",
+    "sender": "NATURE_CTRL",
+    "recipient": "NATURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R116",
+    "sender": "NATURE",
+    "recipient": "NATURE_CTRL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R117",
+    "sender": "WATER",
+    "recipient": "NATURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R117",
+    "sender": "NATURE",
+    "recipient": "WATER",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R118",
+    "sender": "FOREST",
+    "recipient": "NATURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R118",
+    "sender": "NATURE",
+    "recipient": "FOREST",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R119",
+    "sender": "MINERALS",
+    "recipient": "NATURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R119",
+    "sender": "NATURE",
+    "recipient": "MINERALS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R120",
+    "sender": "STANDARDS",
+    "recipient": "INDUSTRY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R120",
+    "sender": "INDUSTRY",
+    "recipient": "STANDARDS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R121",
+    "sender": "VET",
+    "recipient": "AGRO",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R121",
+    "sender": "AGRO",
+    "recipient": "VET",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R122",
+    "sender": "FISH",
+    "recipient": "AGRO",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R122",
+    "sender": "AGRO",
+    "recipient": "FISH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R123",
+    "sender": "TRANSPORT_CTRL",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R123",
+    "sender": "TRANSPORT",
+    "recipient": "TRANSPORT_CTRL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R124",
+    "sender": "AIR",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R124",
+    "sender": "TRANSPORT",
+    "recipient": "AIR",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R125",
+    "sender": "ROADS",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R125",
+    "sender": "TRANSPORT",
+    "recipient": "ROADS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R126",
+    "sender": "RAIL",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R126",
+    "sender": "TRANSPORT",
+    "recipient": "RAIL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R127",
+    "sender": "SHIP",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R127",
+    "sender": "TRANSPORT",
+    "recipient": "SHIP",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R128",
+    "sender": "LABOUR_CTRL",
+    "recipient": "LABOUR",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R128",
+    "sender": "LABOUR",
+    "recipient": "LABOUR_CTRL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R129",
+    "sender": "TAX",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R129",
+    "sender": "FINANCE",
+    "recipient": "TAX",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R130",
+    "sender": "ASSAY",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R130",
+    "sender": "FINANCE",
+    "recipient": "ASSAY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R131",
+    "sender": "ALCOHOL",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R131",
+    "sender": "FINANCE",
+    "recipient": "ALCOHOL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R132",
+    "sender": "CUSTOMS",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R132",
+    "sender": "FINANCE",
+    "recipient": "CUSTOMS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R133",
+    "sender": "TREASURY",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R133",
+    "sender": "FINANCE",
+    "recipient": "TREASURY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R134",
+    "sender": "PROPERTY",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R134",
+    "sender": "FINANCE",
+    "recipient": "PROPERTY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R135",
+    "sender": "COMMS",
+    "recipient": "DIGITAL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R135",
+    "sender": "DIGITAL",
+    "recipient": "COMMS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R136",
+    "sender": "ACCREDIT",
+    "recipient": "ECONOMY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R136",
+    "sender": "ECONOMY",
+    "recipient": "ACCREDIT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R137",
+    "sender": "STATS",
+    "recipient": "ECONOMY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R137",
+    "sender": "ECONOMY",
+    "recipient": "STATS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R138",
+    "sender": "PATENTS",
+    "recipient": "ECONOMY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R138",
+    "sender": "ECONOMY",
+    "recipient": "PATENTS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R139",
+    "sender": "COMPETITION",
+    "recipient": "GOVERNMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R139",
+    "sender": "GOVERNMENT",
+    "recipient": "COMPETITION",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R140",
+    "sender": "REGISTRY",
+    "recipient": "BUILD",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R140",
+    "sender": "BUILD",
+    "recipient": "REGISTRY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R141",
+    "sender": "CONSUMER",
+    "recipient": "HEALTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R141",
+    "sender": "HEALTH",
+    "recipient": "CONSUMER",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R142",
+    "sender": "EDU_CTRL",
+    "recipient": "EDU",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R142",
+    "sender": "EDU",
+    "recipient": "EDU_CTRL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R143",
+    "sender": "TECH_SUP",
+    "recipient": "ENERGY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R143",
+    "sender": "ENERGY",
+    "recipient": "TECH_SUP",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R144",
+    "sender": "RESERVE",
+    "recipient": "EMERGENCY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R144",
+    "sender": "EMERGENCY",
+    "recipient": "RESERVE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R145",
+    "sender": "YOUTH",
+    "recipient": "EDU",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R145",
+    "sender": "EDU",
+    "recipient": "YOUTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R146",
+    "sender": "ETHNIC",
+    "recipient": "CULTURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R146",
+    "sender": "CULTURE",
+    "recipient": "ETHNIC",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R147",
+    "sender": "STATE_COUNCIL",
+    "recipient": "PRESIDENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R147",
+    "sender": "PRESIDENT",
+    "recipient": "STATE_COUNCIL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R148",
+    "sender": "CABINET_OFFICE",
+    "recipient": "GOVERNMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R148",
+    "sender": "GOVERNMENT",
+    "recipient": "CABINET_OFFICE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R149",
+    "sender": "SENATE",
+    "recipient": "PARLIAMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R149",
+    "sender": "PARLIAMENT",
+    "recipient": "SENATE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R150",
+    "sender": "CONST_COURT",
+    "recipient": "JUSTICE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R150",
+    "sender": "JUSTICE",
+    "recipient": "CONST_COURT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R151",
+    "sender": "SUPREME",
+    "recipient": "JUSTICE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R151",
+    "sender": "JUSTICE",
+    "recipient": "SUPREME",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R152",
+    "sender": "GENERAL",
+    "recipient": "COURTS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R152",
+    "sender": "COURTS",
+    "recipient": "GENERAL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R153",
+    "sender": "ARBITRATION",
+    "recipient": "COURTS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R153",
+    "sender": "COURTS",
+    "recipient": "ARBITRATION",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R154",
+    "sender": "MAGISTRATES",
+    "recipient": "COURTS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R154",
+    "sender": "COURTS",
+    "recipient": "MAGISTRATES",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R155",
+    "sender": "INVESTIGATE",
+    "recipient": "PROSECUTION",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R155",
+    "sender": "PROSECUTION",
+    "recipient": "INVESTIGATE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R156",
+    "sender": "BANK",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R156",
+    "sender": "FINANCE",
+    "recipient": "BANK",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R157",
+    "sender": "AUDIT",
+    "recipient": "DUMA",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R157",
+    "sender": "DUMA",
+    "recipient": "AUDIT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R158",
+    "sender": "ELECTIONS",
+    "recipient": "PARLIAMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R158",
+    "sender": "PARLIAMENT",
+    "recipient": "ELECTIONS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R159",
+    "sender": "OMBUD",
+    "recipient": "DUMA",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R159",
+    "sender": "DUMA",
+    "recipient": "OMBUD",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R160",
+    "sender": "CONTROL",
+    "recipient": "GOVERNMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R160",
+    "sender": "GOVERNMENT",
+    "recipient": "CONTROL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R161",
+    "sender": "FUND",
+    "recipient": "FINANCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R161",
+    "sender": "FINANCE",
+    "recipient": "FUND",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R162",
+    "sender": "NORTH_LEG",
+    "recipient": "NORTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R162",
+    "sender": "NORTH",
+    "recipient": "NORTH_LEG",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R163",
+    "sender": "SOUTH_LEG",
+    "recipient": "SOUTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R163",
+    "sender": "SOUTH",
+    "recipient": "SOUTH_LEG",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R164",
+    "sender": "NORTH_MUN",
+    "recipient": "NORTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R164",
+    "sender": "NORTH",
+    "recipient": "NORTH_MUN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R165",
+    "sender": "SOUTH_MUN",
+    "recipient": "SOUTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R165",
+    "sender": "SOUTH",
+    "recipient": "SOUTH_MUN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R166",
+    "sender": "EDU",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R166",
+    "sender": "TRANSPORT",
+    "recipient": "EDU",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R167",
+    "sender": "GOVERNMENT",
+    "recipient": "ECONOMY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R167",
+    "sender": "ECONOMY",
+    "recipient": "GOVERNMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R168",
+    "sender": "EMERGENCY",
+    "recipient": "ENERGY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R168",
+    "sender": "ENERGY",
+    "recipient": "EMERGENCY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R169",
+    "sender": "TRANSPORT",
+    "recipient": "BUILD",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R169",
+    "sender": "BUILD",
+    "recipient": "TRANSPORT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R170",
+    "sender": "DUMA",
+    "recipient": "SENATE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R170",
+    "sender": "SENATE",
+    "recipient": "DUMA",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R171",
+    "sender": "PRESIDENT",
+    "recipient": "PARLIAMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R171",
+    "sender": "PARLIAMENT",
+    "recipient": "PRESIDENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R172",
+    "sender": "NORTH",
+    "recipient": "SOUTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R172",
+    "sender": "SOUTH",
+    "recipient": "NORTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R173",
+    "sender": "JUSTICE",
+    "recipient": "INTERIOR",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R173",
+    "sender": "INTERIOR",
+    "recipient": "JUSTICE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R174",
+    "sender": "CULTURE",
+    "recipient": "EDU",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R174",
+    "sender": "EDU",
+    "recipient": "CULTURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R175",
+    "sender": "EAST",
+    "recipient": "NORTH",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R175",
+    "sender": "NORTH",
+    "recipient": "EAST",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R176",
+    "sender": "NATURE",
+    "recipient": "AGRO",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R176",
+    "sender": "AGRO",
+    "recipient": "NATURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R177",
+    "sender": "DIGITAL",
+    "recipient": "JUSTICE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R177",
+    "sender": "JUSTICE",
+    "recipient": "DIGITAL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R178",
+    "sender": "HEALTH",
+    "recipient": "EMERGENCY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R178",
+    "sender": "EMERGENCY",
+    "recipient": "HEALTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R179",
+    "sender": "ECONOMY",
+    "recipient": "ENERGY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R179",
+    "sender": "ENERGY",
+    "recipient": "ECONOMY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R180",
+    "sender": "SCIENCE",
+    "recipient": "EDU",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R180",
+    "sender": "EDU",
+    "recipient": "SCIENCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R181",
+    "sender": "BUILD",
+    "recipient": "DIGITAL",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R181",
+    "sender": "DIGITAL",
+    "recipient": "BUILD",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R182",
+    "sender": "GOVERNMENT",
+    "recipient": "ELECTIONS",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R182",
+    "sender": "ELECTIONS",
+    "recipient": "GOVERNMENT",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R183",
+    "sender": "PROSECUTION",
+    "recipient": "INTERIOR",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R183",
+    "sender": "INTERIOR",
+    "recipient": "PROSECUTION",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R184",
+    "sender": "INTERIOR",
+    "recipient": "INVESTIGATE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R184",
+    "sender": "INVESTIGATE",
+    "recipient": "INTERIOR",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R185",
+    "sender": "DEFENCE",
+    "recipient": "INDUSTRY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R185",
+    "sender": "INDUSTRY",
+    "recipient": "DEFENCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R186",
+    "sender": "FINANCE",
+    "recipient": "GOVERNMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R186",
+    "sender": "GOVERNMENT",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R187",
+    "sender": "ENERGY",
+    "recipient": "ECONOMY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R187",
+    "sender": "ECONOMY",
+    "recipient": "ENERGY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R188",
+    "sender": "SOUTH",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R188",
+    "sender": "TRANSPORT",
+    "recipient": "SOUTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R189",
+    "sender": "SENATE",
+    "recipient": "GOVERNMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R189",
+    "sender": "GOVERNMENT",
+    "recipient": "SENATE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R190",
+    "sender": "PRES_ADMIN",
+    "recipient": "GOVERNMENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R190",
+    "sender": "GOVERNMENT",
+    "recipient": "PRES_ADMIN",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R191",
+    "sender": "SEC_COUNCIL",
+    "recipient": "PRESIDENT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R191",
+    "sender": "PRESIDENT",
+    "recipient": "SEC_COUNCIL",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R192",
+    "sender": "COURTS",
+    "recipient": "JUSTICE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R192",
+    "sender": "JUSTICE",
+    "recipient": "COURTS",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R193",
+    "sender": "EDU",
+    "recipient": "CULTURE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R193",
+    "sender": "CULTURE",
+    "recipient": "EDU",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R194",
+    "sender": "CULTURE",
+    "recipient": "ECONOMY",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R194",
+    "sender": "ECONOMY",
+    "recipient": "CULTURE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R195",
+    "sender": "NORTH",
+    "recipient": "TRANSPORT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R195",
+    "sender": "TRANSPORT",
+    "recipient": "NORTH",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R196",
+    "sender": "FINANCE",
+    "recipient": "AUDIT",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R196",
+    "sender": "AUDIT",
+    "recipient": "FINANCE",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R197",
+    "sender": "INDUSTRY",
+    "recipient": "DEFENCE",
+    "type": "status.request",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  },
+  {
+    "route_id": "R197",
+    "sender": "DEFENCE",
+    "recipient": "INDUSTRY",
+    "type": "status.response",
+    "purpose": "monitor",
+    "fields": [
+      "territory",
+      "topic",
+      "period",
+      "status",
+      "as_of"
+    ],
+    "territories": [
+      "NG"
+    ],
+    "valid_from": "2027-01-01T00:00:00Z",
+    "valid_until": "2028-01-01T00:00:00Z",
+    "basis": "SIM-EXCHANGE-01"
+  }
+]

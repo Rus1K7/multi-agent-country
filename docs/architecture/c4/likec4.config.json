@@ -1,0 +1,43 @@
+{
+  "$schema": "https://likec4.dev/schemas/config.json",
+  "name": "nordgard-c4",
+  "title": "Нордгард – архитектура C4",
+  "metadata": {
+    "project": "Командный проект «Нордгард»",
+    "discipline": "Информационный менеджмент (ПИ03)",
+    "source": "Ветка feature/agents-health, коммит db963c1",
+    "date": "27.12.2026",
+    "method": "C4 model / LikeC4 1.62"
+  },
+  "landingPage": {
+    "redirect": true
+  },
+  "styles": {
+    "theme": {
+      "colors": {
+        "primary": "#2F5D8A",
+        "secondary": "#6F5B93",
+        "blue": "#3D6EA8",
+        "green": "#2E7A67",
+        "amber": "#A66A1F",
+        "indigo": "#4F58A3",
+        "gray": "#6D7684",
+        "slate": "#46566A",
+        "sky": "#347C9B",
+        "red": "#B14B4B",
+        "muted": "#93A0AE"
+      }
+    },
+    "defaults": {
+      "view": {
+        "routing": "spline"
+      }
+    }
+  },
+  "exclude": [
+    "**/node_modules/**",
+    "**/.build/**",
+    "**/.playwright-browsers/**",
+    "**/.likec4/**"
+  ]
+}
