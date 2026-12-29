@@ -253,6 +253,24 @@
 .ng-legacy-link {
   color: #904322;
 }
+.ng-public-links {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.ng-public-links .ng-legacy-link {
+  min-height: 42px;
+  border: 0;
+  padding-block: 8px;
+  font-size: 14px;
+}
+.ng-public-links .ng-c4-link {
+  font-weight: 600;
+  color: var(--teal-dark);
+}
+.ng-public-links svg {
+  flex-shrink: 0;
+}
 
 /* У калькулятора свой маршрут и визуальный стиль. */
 .ng-calculator {
@@ -1300,4 +1318,24 @@
   .desk.ng-work {
     zoom: 1.5;
   }
+}
+
+/* The public route fills the page. Signed-in users keep the state navigation. */
+.ng-c4 {
+  display: block;
+  width: 100%;
+  height: max(540px, calc(100vh - 270px));
+  height: max(540px, calc(100dvh - 270px));
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.ng-c4-public {
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+@media (max-width: 700px) {
+  .ng-c4:not(.ng-c4-public) { height: max(460px, 72dvh); }
 }

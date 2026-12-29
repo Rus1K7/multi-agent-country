@@ -11,6 +11,7 @@ const ApplicationsPage = lazy(() => import('./pages/ApplicationsPage'));
 const ResultPage = lazy(() => import('./pages/ResultPage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 const ChecksPage = lazy(() => import('./pages/ChecksPage'));
+const CountryPage = lazy(() => import('./pages/CountryPage'));
 const ExchangePage = lazy(() => import('./pages/ExchangePage'));
 const IndicatorsPage = lazy(() => import('./pages/IndicatorsPage'));
 const KnowledgePage = lazy(() => import('./pages/KnowledgePage'));
@@ -29,6 +30,7 @@ export default function App() {
         {/* Отдельно от рабочего места Минфина: чужое ведомство не загружает его данные. */}
         <Route element={<SeatShell />}>
           <Route index element={<Navigate to="/exchange" replace />} />
+          <Route path="state" element={<CountryPage />} />
           <Route path="exchange" element={<ExchangePage />} />
           <Route path="knowledge" element={<KnowledgePage />} />
           <Route path="protocol" element={<ProtocolPage />} />
