@@ -28,6 +28,7 @@ export interface Conclusion {
 export interface Task {
   request_id: string;
   type:
+    | 'capacity.request'
     | 'guarantee.request'
     | 'source.request'
     | 'overlap.request'
@@ -135,6 +136,7 @@ export interface ApprovalDecision {
 }
 
 export interface Approval {
+  chambers?: {chamber:string;verdict:string;reason:string|null}[];
   run_id: number;
   /** Можно ли сейчас получить протокол этого расчёта */
   protocol: boolean;

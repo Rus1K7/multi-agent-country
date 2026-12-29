@@ -17,6 +17,7 @@ export interface IndicatorEntry {
   kind: 'plan' | 'fact';
   parts: Parts;
   evidence: string;
+  created_at?: string;
 }
 
 export interface CatalogIndicator {
