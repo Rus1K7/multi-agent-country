@@ -163,7 +163,9 @@ def test_catalog_stays_inside_the_agency(seats):  # noqa: F811
     _value(seats["LABOUR"], "HEALTH02", JAN, _people(A=1), status=404)
     seats["LABOUR"].send("/catalogs/indicators/HEALTH02", {"version": 0, "status": "excluded", "reason": "нет"}, 404)
     # Минфину открыты только четыре согласованных паспорта, без рядов.
-    shown = seats["FINANCE"].get("/catalogs/indicators")["items"]
+    rows = seats["FINANCE"].get("/catalogs/indicators")["items"]
+    assert [r["code"] for r in rows if r["mine"]] == ["GOV18"]
+    shown = [r for r in rows if not r["mine"]]
     assert sorted(x["code"] for x in shown) == ["EDU01", "HEALTH01", "LABOUR01", "SCIENCE01"]
     assert all(not x["mine"] and "fact" not in x and "entries" not in x for x in shown)
     assert seats["NORTH"].get("/catalogs/indicators")["items"] == []

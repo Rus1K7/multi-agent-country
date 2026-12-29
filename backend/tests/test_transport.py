@@ -120,7 +120,7 @@ def test_m41_postgres_routing_and_saved_history():
                     (version, previous))
         for node in ("goal:ACCESS", "program:DELIVERY", "kpi:TR01", "resource:TRIPS",
                      "agency:TRANSPORT"):
-            cur.execute("INSERT INTO kg_nodes(id, kind, title) VALUES (%s, %s, %s)",
+            cur.execute("INSERT INTO kg_nodes(id, kind, title) VALUES (%s, %s, %s) ON CONFLICT (id) DO UPDATE SET actors=ARRAY['ROUTER'], purpose='*'",
                         (node, node.split(":")[0], node))
         for start, relation, end in load("transport")["edges"]:
             cur.execute("INSERT INTO kg_edges(relation, from_id, from_kind, to_id, to_kind, "

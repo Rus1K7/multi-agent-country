@@ -884,10 +884,10 @@ def test_m38_old_database_keeps_its_data():
                              "007_regions", "008_alpha", "009_cash",
                              "010_rate", "011_approval", "012_execution", "013_aid",
                              "014_knowledge_review", "015_catalog", "016_graph_scope", "017_access",
-                             "018_weights", "019_carryover", "020_norm_comparisons"]
+                             "018_weights", "019_carryover", "020_norm_comparisons", "021_state", "022_state_revision"]
         assert migrate() == []
         assert [sql(f"SELECT t::text FROM {t} t ORDER BY 1") for t in tables] == before
-        assert sql("SELECT count(*) FROM agencies") == [(15,)]
+        assert sql("SELECT count(*) FROM agencies") == [(98,)]
         old = plans_dao.get_plan(1)
         assert [r["total"] for r in old["resources"]] == ["8", "17"]
         assert [s["name"] for s in old["services"]] == ["основная", "дополнительная"]
